@@ -81,9 +81,11 @@ class KeystoreDeviceTest {
         val p = protector()
         val w = p.wrap(secret, ad)
         DeviceSupport.deleteKeystoreEntry(p.aliasOf(w)!!)
-        assertEquals(KeystoreKeyException.Reason.KEY_MISSING, reasonOf { p.unwrap(w, ad) })
+        // AR-05: the protector reports an UNCONFIRMED not-found (transient); AndroidE2ee.load confirms.
+        assertEquals(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, reasonOf { p.unwrap(w, ad) })
         assertTrue(p.aliases().isEmpty())
-        assertEquals(KeystoreKeyException.Reason.KEY_MISSING, p.takeLastFailure()?.reason ?: KeystoreKeyException.Reason.KEY_MISSING)
+        val again = try { p.unwrap(w, ad); null } catch (e: us.voidpoint.arqs.e2ee.store.KeyUnavailableException) { e.cause as KeystoreKeyException }
+        assertTrue(again!!.keyNotFound)
     }
 
     @Test fun strongBoxPreferenceFallsBack() {

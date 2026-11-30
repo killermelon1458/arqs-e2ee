@@ -73,8 +73,8 @@ class Scenarios(
     fun cleanup() {
         for (p in parties) {
             try { p.store.close() } catch (_: Exception) {}
-            // keep-blob naming a non-existent alias "z": deletes every key of the test namespace
-            runCatching { p.protector.deleteKeysExcept(byteArrayOf(1, 1, 0x7a, 12) + ByteArray(28)) }
+            // test namespaces are unique per party: delete every key of it
+            runCatching { for (a in p.protector.aliases()) runCatching { p.protector.deleteAlias(a) } }
             for (s in listOf("", "-journal", "-wal", "-shm")) File(p.file.path + s).delete()
         }
         parties.clear()
@@ -237,7 +237,11 @@ class Scenarios(
         assertTrue(b.e2ee.relationships().isEmpty())
     }
 
-    /** Wrapping key deleted -> explicit permanent error; no key regenerated; state untouched. */
+    /**
+     * Wrapping key deleted -> transient "not found" observations first (AR-05: a busy Keystore can
+     * answer not-found), confirmed as explicit permanent KEY_MISSING after the persisted threshold
+     * (also across store reopen); no key regenerated; state untouched.
+     */
     fun deletedWrappingKeyIsExplicitAndNotRegenerated(deleteKey: (String) -> Unit) {
         val b = party("dkB")
         val blob = b.blob()
@@ -245,6 +249,15 @@ class Scenarios(
         b.store.close()
         deleteKey(alias)
         b.store = AndroidSqliteSecurityStore.openStandalone(context, b.name)
+        for (i in 1 until AndroidE2ee.KEY_MISSING_OBSERVATIONS) {
+            val u = expectLoadFailure(b)
+            assertEquals(ErrorCategory.KEY_UNAVAILABLE, u.category)
+            assertEquals(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, u.keyFailure?.reason)
+            assertTrue(u.keyFailure!!.keyNotFound)
+            assertTrue("unconfirmed missing key must be transient", u.isTransient)
+            clock.advance(AndroidE2ee.KEY_MISSING_MIN_SPAN_MILLIS / 2 + 1)
+            if (i == 1) { b.store.close(); b.store = AndroidSqliteSecurityStore.openStandalone(context, b.name) } // persisted
+        }
         val e = expectLoadFailure(b)
         assertEquals(ErrorCategory.IDENTITY_UNAVAILABLE, e.category)
         assertEquals(KeystoreKeyException.Reason.KEY_MISSING, e.keyFailure?.reason)

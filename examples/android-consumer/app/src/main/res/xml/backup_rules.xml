@@ -2,4 +2,5 @@
 <full-backup-content>
     <exclude domain="root" path="no_backup/arqs-e2ee" />
     <exclude domain="database" path="consumer.db" />
+    <exclude domain="database" path="consumer.db-shm" />
 </full-backup-content>

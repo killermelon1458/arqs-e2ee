@@ -22,6 +22,17 @@ import java.io.File
  *    or a `full-backup-content` rule.
  * All configurations are checked regardless of the current device so that a passing result holds on
  * every supported release (minSdk 26).
+ *
+ * Rule paths are interpreted exactly as the platform does (`FullBackup.BackupScheme`, API 26 and
+ * 31 bytecode, AR-08): no trimming; a path containing `..` or `//` is skipped by the platform and
+ * therefore excludes nothing; `.` segments and a trailing `/` are canonicalized away; a `database`
+ * file rule also covers its `-journal` and `-wal` siblings but NOT `-shm`.
+ *
+ * [check] additionally (AR-08) compares the resource IDs it is given with the manifest's
+ * `ApplicationInfo.dataExtractionRulesRes` and `fullBackupContent` on API 31+ when those hidden
+ * fields are readable (below API 31 the platform does not pass `fullBackupContent` to the app
+ * process; a [Report.notes] entry says when a cross-check was not possible), and reports a custom
+ * `android:backupAgent` as unverifiable.
  */
 public object BackupExclusion {
 
@@ -47,13 +58,19 @@ public object BackupExclusion {
         public val deviceSdk: Int,
         public val protectedPaths: List<RulePath>,
         public val issues: List<String>,
+        /** Non-blocking remarks, e.g. that the manifest's rule resource IDs could not be read to cross-check. */
+        public val notes: List<String> = emptyList(),
     ) {
         /** True if no configuration can back up or transfer security state. */
         public val isExcluded: Boolean get() = issues.isEmpty()
-        override fun toString(): String = "BackupExclusion.Report(excluded=$isExcluded, issues=$issues)"
+        override fun toString(): String = "BackupExclusion.Report(excluded=$isExcluded, issues=$issues, notes=$notes)"
     }
 
-    /** Files that make up a store's state (database plus journal/WAL siblings) as rule paths. */
+    /**
+     * Files that make up a store's state (database plus `-journal`, `-wal` and `-shm` siblings) as
+     * rule paths. A `database` rule for the file covers `-journal`/`-wal` only; `-shm` needs its own
+     * rule (or a directory/domain rule).
+     */
     @JvmStatic
     public fun protectedPaths(context: Context, store: AndroidSqliteSecurityStore): List<RulePath> {
         val f = store.databaseFile ?: throw IllegalArgumentException("store has no database file")
@@ -79,7 +96,48 @@ public object BackupExclusion {
         val legacy = if (fullBackupContentRes == 0) null else res.getXml(fullBackupContentRes).let { x ->
             try { parseFullBackupContent(x) } finally { x.close() }
         }
-        return evaluate(allowBackup, ai.targetSdkVersion, Build.VERSION.SDK_INT, paths, modern, legacy)
+        val base = evaluate(allowBackup, ai.targetSdkVersion, Build.VERSION.SDK_INT, paths, modern, legacy)
+        val m = manifestFindings(Build.VERSION.SDK_INT, allowBackup, ai.targetSdkVersion, ai.backupAgentName,
+            hiddenIntField(ai, "dataExtractionRulesRes"), hiddenIntField(ai, "fullBackupContent"),
+            dataExtractionRulesRes, fullBackupContentRes)
+        return Report(allowBackup, base.targetSdk, base.deviceSdk, paths, (base.issues + m.first).distinct(), m.second)
+    }
+
+    /** Reads a hidden `ApplicationInfo` int field, or null if absent or blocked by hidden-API policy. */
+    private fun hiddenIntField(ai: ApplicationInfo, name: String): Int? = try {
+        ApplicationInfo::class.java.getField(name).getInt(ai)
+    } catch (_: Throwable) { null }
+
+    /**
+     * Manifest consistency (AR-08 b, c): the rule resources passed to [check] must be the ones the
+     * manifest declares, and a custom backup agent makes the result unverifiable. Returns (issues, notes).
+     */
+    internal fun manifestFindings(
+        deviceSdk: Int, allowBackup: Boolean, targetSdk: Int, backupAgentName: String?,
+        declaredDataExtraction: Int?, declaredFullBackup: Int?, givenDataExtraction: Int, givenFullBackup: Int,
+    ): Pair<List<String>, List<String>> {
+        val issues = ArrayList<String>(); val notes = ArrayList<String>()
+        if (backupAgentName != null && (allowBackup || targetSdk >= 31)) {
+            issues += "custom backup agent ($backupAgentName): what it backs up or transfers cannot be verified"
+        }
+        if (deviceSdk >= 31) {
+            when {
+                declaredDataExtraction == null -> notes += "manifest dataExtractionRules not readable; the passed resource ID is trusted"
+                declaredDataExtraction != givenDataExtraction -> issues +=
+                    "manifest dataExtractionRules (0x${Integer.toHexString(declaredDataExtraction)}) differs from the checked resource (0x${Integer.toHexString(givenDataExtraction)})"
+            }
+        }
+        when {
+            // Below API 31 ApplicationInfo does not parcel fullBackupContent to the app process
+            // (API 26 bytecode: always 0 there), so it cannot be cross-checked.
+            deviceSdk < 31 -> notes += "manifest fullBackupContent not visible to apps below API 31; the passed resource ID is trusted"
+            declaredFullBackup == null -> notes += "manifest fullBackupContent not readable; the passed resource ID is trusted"
+            // Negative: android:fullBackupContent="false" (no full-data backup); 0: attribute absent.
+            declaredFullBackup < 0 -> Unit
+            declaredFullBackup != givenFullBackup -> issues +=
+                "manifest fullBackupContent (0x${Integer.toHexString(declaredFullBackup)}) differs from the checked resource (0x${Integer.toHexString(givenFullBackup)})"
+        }
+        return issues to notes
     }
 
     internal fun evaluate(
@@ -156,13 +214,27 @@ public object BackupExclusion {
         return RulePath(domain, path)
     }
 
-    /** Whether [rule] covers [p]; a database rule also covers its -journal/-wal/-shm siblings. */
+    /**
+     * The platform's reading of a rule path relative to its domain directory (FullBackup
+     * `extractCanonicalFile`: null path = "", `..` or `//` anywhere = rule skipped, then
+     * `new File(domainDir, path).getCanonicalFile()`). Returns null if the platform skips the rule.
+     * No trimming: a padded path names a different (non-existent) file on the device (AR-08 a).
+     */
+    internal fun canonicalRulePath(path: String): String? {
+        if (path.contains("..") || path.contains("//")) return null
+        return path.split('/').filter { it.isNotEmpty() && it != "." }.joinToString("/")
+    }
+
+    /**
+     * Whether [rule] covers [p]. A `database` file rule also covers its `-journal` and `-wal`
+     * siblings (the platform adds exactly these two); never `-shm` (AR-08 d).
+     */
     internal fun covers(rule: RulePath, p: RulePath): Boolean {
         if (rule.domain != p.domain) return false
-        val r = rule.path.trim().trimEnd('/')
-        if (r.isEmpty() || r == ".") return true
+        val r = canonicalRulePath(rule.path) ?: return false
+        if (r.isEmpty()) return true
         if (p.path == r || p.path.startsWith("$r/")) return true
-        if (p.domain == "database") return listOf("-journal", "-wal", "-shm").any { p.path == r + it }
+        if (p.domain == "database") return listOf("-journal", "-wal").any { p.path == r + it }
         return false
     }
 

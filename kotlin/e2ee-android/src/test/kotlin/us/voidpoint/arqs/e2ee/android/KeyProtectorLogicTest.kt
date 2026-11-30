@@ -65,13 +65,15 @@ class KeyProtectorLogicTest {
         expect(KeystoreKeyException.Reason.TAMPERED) { p.unwrap(swapped, ad) }
     }
 
-    @Test fun missingKeyIsPermanentAndNeverRegenerated() {
+    /** AR-05: a null lookup is an UNCONFIRMED (transient) not-found; AndroidE2ee.load confirms KEY_MISSING. */
+    @Test fun missingKeyIsUnconfirmedTransientAndNeverRegenerated() {
         val w = p.wrap(secret, ad)
         val alias = p.aliasOf(w)!!
         src.delete(alias)
-        expect(KeystoreKeyException.Reason.KEY_MISSING) { p.unwrap(w, ad) }
+        expect(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE) { p.unwrap(w, ad) }
+        try { p.unwrap(w, ad); fail() } catch (e: KeyUnavailableException) { assertTrue((e.cause as KeystoreKeyException).keyNotFound) }
         assertTrue(p.aliases().isEmpty())
-        expect(KeystoreKeyException.Reason.KEY_MISSING) { p.unwrap(w, ad) }
+        expect(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE) { p.unwrap(w, ad) }
         assertTrue("unwrap must not create keys", p.aliases().isEmpty())
     }
 
@@ -100,14 +102,26 @@ class KeyProtectorLogicTest {
         assertArrayEquals(secret, p.unwrap(w, ad))
     }
 
-    @Test fun deleteKeysExceptKeepsOnlyCurrent() {
-        val w1 = p.wrap(secret, ad); val w2 = p.wrap(secret, ad); val w3 = p.wrap(secret, ad)
-        val removed = p.deleteKeysExcept(w2)
-        assertEquals(2, removed.size)
+    /** AR-03: single-alias deletion only, and only inside the protector's own namespace. */
+    @Test fun deleteAliasIsSingleKeyAndNamespaceBound() {
+        val w1 = p.wrap(secret, ad); val w2 = p.wrap(secret, ad)
+        val other = AndroidKeystoreKeyProtector("unit2", KeystorePolicy.defaults(), src)
+        val w3 = other.wrap(secret, ad)
+        try { p.deleteAlias(other.aliasOf(w3)!!); fail() } catch (_: IllegalArgumentException) {}
+        p.deleteAlias(p.aliasOf(w1)!!)
+        expect(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE) { p.unwrap(w1, ad) }
         assertArrayEquals(secret, p.unwrap(w2, ad))
-        expect(KeystoreKeyException.Reason.KEY_MISSING) { p.unwrap(w1, ad) }
-        expect(KeystoreKeyException.Reason.KEY_MISSING) { p.unwrap(w3, ad) }
+        assertArrayEquals(secret, other.unwrap(w3, ad))
         assertNotNull(p.describeKey(w2))
+        assertTrue(p.ownsAlias(p.aliasOf(w2)!!)); assertFalse(p.ownsAlias(other.aliasOf(w3)!!))
+    }
+
+    /** AR-07: unlockedDeviceRequired is refused below API 28 instead of being silently ignored. */
+    @Test fun unlockedDeviceRequiredRefusedBelowApi28() {
+        val pol = KeystorePolicy.builder().unlockedDeviceRequired(true).build()
+        try { AndroidKeystoreKeyProtector.checkPolicySupported(pol, 27); fail() } catch (_: IllegalArgumentException) {}
+        AndroidKeystoreKeyProtector.checkPolicySupported(pol, 28)
+        AndroidKeystoreKeyProtector.checkPolicySupported(KeystorePolicy.defaults(), 26)
     }
 
     @Test fun aadEncodingIsLengthPrefixed() {

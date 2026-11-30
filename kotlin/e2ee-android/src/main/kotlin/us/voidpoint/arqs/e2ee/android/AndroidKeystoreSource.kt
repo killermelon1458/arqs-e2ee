@@ -16,7 +16,11 @@ import javax.crypto.SecretKeyFactory
 internal class AndroidKeystoreSource(
     /** Whether a secure lock screen exists (KeyguardManager.isDeviceSecure), or null if unknown. */
     private val deviceSecure: (() -> Boolean)? = null,
+    /** Whether the device is currently unlocked (!KeyguardManager.isDeviceLocked), or null if unknown. */
+    private val unlocked: (() -> Boolean)? = null,
 ) : WrappingKeySource {
+    override fun deviceUnlocked(): Boolean? = unlocked?.invoke()
+
     private val lock = Any()
     @Volatile private var ks: KeyStore? = null
 
@@ -63,6 +67,10 @@ internal class AndroidKeystoreSource(
                 b.setUserAuthenticationValidityDurationSeconds(policy.userAuthenticationValiditySeconds)
             }
         }
+        // AR-07: never silently drop the restriction (the factories already refuse this policy).
+        if (policy.unlockedDeviceRequired && Build.VERSION.SDK_INT < 28) {
+            throw UnsupportedOperationException("unlockedDeviceRequired needs API 28+")
+        }
         if (Build.VERSION.SDK_INT >= 28) {
             if (policy.unlockedDeviceRequired) b.setUnlockedDeviceRequired(true)
             if (strongBox) b.setIsStrongBoxBacked(true)
@@ -72,6 +80,10 @@ internal class AndroidKeystoreSource(
         return g.generateKey()
     }
 
+    /**
+     * Null means "the Keystore returned nothing", which is NOT proof of absence: API 26 keystore and
+     * keystore2 may report a daemon failure as not-found (AR-05). The protector reports it as transient.
+     */
     override fun get(alias: String): SecretKey? {
         val s = keyStore()
         if (!s.containsAlias(alias)) return null

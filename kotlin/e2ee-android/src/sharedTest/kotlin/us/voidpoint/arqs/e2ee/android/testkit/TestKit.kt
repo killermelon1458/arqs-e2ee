@@ -45,6 +45,14 @@ class FakeClock(@Volatile var wall: Long = System.currentTimeMillis()) : E2eeClo
 internal class SoftwareKeySource : WrappingKeySource {
     val keys = ConcurrentHashMap<String, SecretKey>()
     @Volatile var unavailable = false
+    /** AR-05 fake: lookups answer "not found" although the key exists (busy daemon). */
+    @Volatile var lookupReturnsNull = false
+    /** AR-06 fake: lookups fail with "user authentication required". */
+    @Volatile var authRequired = false
+    /** AR-06 fake: device lock state reported to the protector (null = unknown). */
+    @Volatile var unlocked: Boolean? = null
+
+    class TestAuthRequired : java.security.GeneralSecurityException("test: user authentication required")
 
     override fun create(alias: String, policy: KeystorePolicy): SecretKey {
         if (unavailable) throw java.security.ProviderException("test: keystore unavailable")
@@ -54,14 +62,21 @@ internal class SoftwareKeySource : WrappingKeySource {
 
     override fun get(alias: String): SecretKey? {
         if (unavailable) throw java.security.ProviderException("test: keystore unavailable")
+        if (authRequired) throw java.security.UnrecoverableKeyException("test").also { it.initCause(TestAuthRequired()) }
+        if (lookupReturnsNull) return null
         return keys[alias]
     }
+
+    override fun deviceUnlocked(): Boolean? = unlocked
 
     override fun delete(alias: String) { keys.remove(alias) }
     override fun aliases(): List<String> = keys.keys.toList()
     override fun describe(alias: String): WrappingKeyInfo? = keys[alias]?.let { WrappingKeyInfo(alias, false, "SOFTWARE-TEST", false, 256) }
-    override fun classify(e: Throwable, phase: WrappingKeySource.Phase): KeystoreKeyException.Reason =
-        if (e is AEADBadTagException) KeystoreKeyException.Reason.TAMPERED else KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE
+    override fun classify(e: Throwable, phase: WrappingKeySource.Phase): KeystoreKeyException.Reason = when {
+        e is AEADBadTagException -> KeystoreKeyException.Reason.TAMPERED
+        e.cause is TestAuthRequired -> KeystoreKeyException.Reason.USER_AUTHENTICATION_REQUIRED
+        else -> KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE
+    }
 }
 
 /** Application inbox table written inside the acceptance transaction (same DB as the replay ledger). */
