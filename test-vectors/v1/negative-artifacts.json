@@ -1,0 +1,3581 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2",
+ "generator": {
+  "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "pyhpke": "0.6.5",
+   "PyNaCl": "1.6.2",
+   "cbor2": "6.3.0",
+   "jsonschema": "4.26.0",
+   "openssl": "OpenSSL 4.0.3 29 Sep 2026",
+   "libsodium": "bundled"
+  }
+ },
+ "cases": [
+  {
+   "id": "inv-cose-alg-eddsa-minus8",
+   "description": "protected header {1: -8} (polymorphic EdDSA), validly signed over it",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10127a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158406d2065c3591347360e83e1c9d881abf1f0b4d20bef62fee30cdacdc369bfc0daabde9f6007803a05c3a7ba480a2e1d942c50deaaa765a0b7b0e58955d986a807",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "UNSUPPORTED_ALGORITHM"
+    ]
+   },
+   "defects": [
+    "alg -8"
+   ],
+   "spec_refs": [
+    "s3",
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-alg-eddsa-minus8.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-empty-bstr",
+   "description": "protected = h'' (COSE-legal empty header)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28440a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158400bc445fb816c77eb12164bc00ed587ed4406298a81db2d7f8ccc4539032eb7f90c76510d600b4129dcfcb6c6db9cd91ef49dabc5f7ed30327ae17d55b487e30d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "protected header"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-protected-empty-bstr.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-empty-map",
+   "description": "protected = h'a0'",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28441a0a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584071943336b7f8f7d02cb722b3c8b55d825e3428b5c5868b65d1695fbb729b65b970b0605167dfcb4e6d160924d5a0bb29a3c9061d69a2305502729a343cb4e004",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "protected header"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-protected-empty-map.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-extra-kid",
+   "description": "protected {1:-19, 4:h'6b6964'} (extra protected header)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28448a2013204436b6964a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840f1b7abda5f51980d2f3d4ccfc009c618a6be0332a59ba84a1fb63d045e5c405ffa6cba3a670d9187f6ed925eecd0c3c78a54a2a41cb47e7ae112e4f61505f301",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "extra protected header"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-protected-extra-kid.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-duplicate-alg",
+   "description": "protected a2 01 32 01 32 (duplicate key)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28445a201320132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840869477309eced375457de6a31bb4db44d41017d0101f350e2e3279465d58260416751b71c8e97d2dd40e4c11da671a81ae4463912b2430338b487d7fea54f704",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "duplicate map key"
+   ],
+   "spec_refs": [
+    "s4.1",
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-protected-duplicate-alg.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-alg-noncanonical",
+   "description": "protected a1 01 38 12 (-19 with non-shortest argument)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28444a1013812a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584017fab8c8da415d5b0868ace07fdb62534a9a96318b013b204c6fd51fe1f6293bc5659088701e30b155862f27704f65256ddbdc693c173fcf0c45c30239ef4b04",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical int"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-protected-alg-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-map-noncanonical-len",
+   "description": "protected b9 00 01 01 32 (map length non-shortest)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28445b900010132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840ec1e9bb2bec515a0716cd82f22f0b8b8dd4e3df47126bdf0775bb23dd906eebaa6708d25f0265895b019da8c56c227617ebfa21b73c9f132aa9f8ce3197edf0d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-protected-map-noncanonical-len.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-protected-bstr-len-noncanonical",
+   "description": "protected bstr head 58 03 instead of 43",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d2845803a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-protected-bstr-len-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-unprotected-kid",
+   "description": "unprotected {4: h'00'}",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a104410058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "unprotected header"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-unprotected-kid.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-unprotected-alg",
+   "description": "unprotected {1: -19}",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a1013258ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "unprotected header"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-unprotected-alg.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-unprotected-noncanonical-empty",
+   "description": "unprotected empty map encoded b8 00",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132b80058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-unprotected-noncanonical-empty.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-unprotected-indefinite-empty",
+   "description": "unprotected empty map encoded bf ff (indefinite)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132bfff58ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-unprotected-indefinite-empty.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-untagged",
+   "description": "COSE_Sign1 array without tag 18",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "8443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "untagged"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-untagged.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-tag-98",
+   "description": "wrapped in tag 98 (COSE_Sign) instead of 18",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d8628443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong tag"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-tag-98.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-tag-17",
+   "description": "wrapped in tag 17 (COSE_Mac0)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d18443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong tag"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-tag-17.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-tag-18-noncanonical",
+   "description": "tag 18 encoded d8 12 (non-shortest)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d8128443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical tag"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-tag-18-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-double-tag",
+   "description": "tag 18 applied twice (d2 d2 84 ...)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d2d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "extra tag"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-double-tag.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-tag-55799-prefix",
+   "description": "self-describe tag 55799 before tag 18",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d9d9f7d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "extra tag"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-tag-55799-prefix.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-detached-payload",
+   "description": "payload = nil (detached); signature valid over the real payload",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a0f65840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "detached payload"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-detached-payload.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-array-5",
+   "description": "COSE array with a fifth element",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28543a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20ea0",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-array-5.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-array-3",
+   "description": "COSE array without signature element",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28343a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-array-3.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-array-head-noncanonical",
+   "description": "COSE array head 98 04",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d2980443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-array-head-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-indefinite-array",
+   "description": "COSE array with indefinite length (9f ... ff)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d29f43a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20eff",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-indefinite-array.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-payload-len-noncanonical",
+   "description": "payload bstr length encoded with 4-byte argument",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a05a000000ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-payload-len-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-payload-indefinite-bstr",
+   "description": "payload as indefinite-length byte string of two chunks",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a05f4a8674617271732d65326558a2652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631ff5840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-payload-indefinite-bstr.cbor"
+   },
+   "notes": "CDDL `.cbor` applies to the concatenated bytes; a generic validator may accept it."
+  },
+  {
+   "id": "inv-cose-signature-len-noncanonical",
+   "description": "signature bstr head 59 00 40",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631590040a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-cose-signature-len-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-signature-63",
+   "description": "63-byte signature",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631583fa77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae2",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-signature-63.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-signature-65",
+   "description": "65-byte signature",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315841a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e00",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-signature-65.cbor"
+   }
+  },
+  {
+   "id": "inv-cose-trailing-byte",
+   "description": "valid artifact followed by one 00 byte",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e00",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-trailing-byte.cbor"
+   },
+   "notes": "Not a single CBOR item; generic CDDL tools reject or ignore trailing data inconsistently."
+  },
+  {
+   "id": "inv-cose-concatenated-copy",
+   "description": "two copies of the valid artifact back to back",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20ed28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-cose-concatenated-copy.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-S-plus-L",
+   "description": "signature S replaced by S+L (malleability)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc82d43a1ee5cea0405ca2e1651e6fa6f626ac5f1f588db4221cacd255396ae21e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "S+L"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-S-plus-L.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-small-order-R-identity",
+   "description": "R = identity (01 00..00), S = k*a: cofactorless equation holds for a lax verifier",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158400100000000000000000000000000000000000000000000000000000000000000e2fc00591c5e27239220c3db4f0c46217b0094d70c6cf580865098e606bdcd08",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "small-order R"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-small-order-R-identity.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-noncanonical-R-identity",
+   "description": "R = y=p+1 encoding of the identity, S = k*a (lax verifiers accept)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f6e7b367a8f92e7a317ea41dd63748aec0847ef29b907faf5dfebc2188f6e5b0d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "noncanonical R",
+    "small-order R"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-noncanonical-R-identity.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-wrong-signer",
+   "description": "embedded identity A, but signed by unrelated key M",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840aee70cd684e2bd44908d8b65ec1bb8e8c3b194f498ba79aeb724e5f4e7a9546690ee2b1d1b4bb49b5cee400f7f8a9ab04dfd8b430268ab7c7535632586d9cd02",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "wrong key"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-wrong-signer.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-bitflip",
+   "description": "one bit flipped in R",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2866f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "bad signature"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-bitflip.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-over-other-protected",
+   "description": "signature computed over Sig_structure with protected a10127, transmitted with a10132",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158406d2065c3591347360e83e1c9d881abf1f0b4d20bef62fee30cdacdc369bfc0daabde9f6007803a05c3a7ba480a2e1d942c50deaaa765a0b7b0e58955d986a807",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "wrong Sig_structure"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-over-other-protected.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-over-payload-only",
+   "description": "signature over the raw payload bytes instead of Sig_structure",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840da81cede6b8fca76edfec33243ebba9b567e5e57509017d1046764f125fc4f06896f91bebf9cce0ed26b900b9764513d565f6a2cda22dab202b542428892ad0a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "wrong Sig_structure"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-over-payload-only.cbor"
+   }
+  },
+  {
+   "id": "inv-sig-with-external-aad",
+   "description": "Sig_structure with external_aad = h'00' (not empty)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840f13aeaf323852908416e093f877efcf6bc2a774af54b087615177ab0699d6858e5a83a7207e090907a56a31e15e891eea2c666272cb62d5a1c22480a7bc9cd04",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "wrong Sig_structure"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-sig-with-external-aad.cbor"
+   }
+  },
+  {
+   "id": "inv-id-ed25519-small-order",
+   "description": "initiator Ed25519 key is an order-8 point; R=[r]B, S=r, invitation id ground so [k]A=O",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e015820c481f82324d509ab4cf256e739b962d5505bd2ffa980691fbe5fadc3ffdf87cc781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a816f68706b652d656432353531392e763158406cf53fae1e2bba8dcd3ac9fe925e90d3e75d94b88740e2c40a54d79d31a5b7f8a1d173b4b8079e09417c6f5ced45f1ae45414d67cd30f27b70f9b2b916ee840a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "small-order A"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-ed25519-small-order.cbor"
+   },
+   "notes": "Signature satisfies the cofactorless equation; rejection must come from the small-order A rule."
+  },
+  {
+   "id": "inv-id-ed25519-identity-point",
+   "description": "initiator Ed25519 key = identity point; S = r",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b0558200100000000000000000000000000000000000000000000000000000000000000816f68706b652d656432353531392e763158406cf53fae1e2bba8dcd3ac9fe925e90d3e75d94b88740e2c40a54d79d31a5b7f8a1d173b4b8079e09417c6f5ced45f1ae45414d67cd30f27b70f9b2b916ee840a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "small-order A"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-ed25519-identity-point.cbor"
+   }
+  },
+  {
+   "id": "inv-id-ed25519-sign-bit-x-zero",
+   "description": "initiator Ed25519 key = identity with sign bit set (x = 0); S = r",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b0558200100000000000000000000000000000000000000000000000000000000000080816f68706b652d656432353531392e763158406cf53fae1e2bba8dcd3ac9fe925e90d3e75d94b88740e2c40a54d79d31a5b7f8a1d173b4b8079e09417c6f5ced45f1ae45414d67cd30f27b70f9b2b916ee840a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "noncanonical A",
+    "small-order A"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-ed25519-sign-bit-x-zero.cbor"
+   }
+  },
+  {
+   "id": "inv-edge-mixed-order-A-valid",
+   "description": "EDGE-VALID: initiator Ed25519 key is mixed-order ([a]B + T8), signature satisfies the cofactorless equation. V1 s5.1 does not exclude mixed-order keys, so structure/signature checks MUST pass.",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e015820a5a563c787606fad7f4fd94ee4162c0eefafe3b31b72acf3e4701f6ebadb2298781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b0558209f77f167100932cb0bf9226226c5eb267bb962f9eece5ce3579ea7e92a2fc144816f68706b652d656432353531392e763158406cf53fae1e2bba8dcd3ac9fe925e90d3e75d94b88740e2c40a54d79d31a5b7f8c482013c4a40a1920e4d2cb3fc966a53bb9ea307c2792786770c1275aacaa409",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "accept",
+    "stage": "identity",
+    "category_hint": [],
+    "notes": "accept means: inspect succeeds and acceptance with --approve of its identity ID proceeds"
+   },
+   "defects": [
+    "mixed-order A"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-edge-mixed-order-A-valid.cbor"
+   }
+  },
+  {
+   "id": "inv-id-ed25519-mixed-order-cofactored-only",
+   "description": "mixed-order initiator key; only the cofactored equation holds",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158208f6423d1a9b57aa0f7ef8c074cd327c2edaf2148627001f53578bcaf93fa78c2781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b0558209f77f167100932cb0bf9226226c5eb267bb962f9eece5ce3579ea7e92a2fc144816f68706b652d656432353531392e763158406cf53fae1e2bba8dcd3ac9fe925e90d3e75d94b88740e2c40a54d79d31a5b7f857d1950a2db977061a3d9102921933e9a6c480840583494292e9adb11dcef009",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "cofactored-only signature"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-ed25519-mixed-order-cofactored-only.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-low-order-u0",
+   "description": "initiator X25519 key is low-order (u0), correctly signed",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f72738301582000000000000000000000000000000000000000000000000000000000000000005820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158409325b8c622c6a24550cd2997613841892d792731ebcbd0b1c90a6e406051fa2ea6c61e9b197359c0e111d9e4ab08a50c586677bb7dfe2871423e4d879f4d7a0c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "low-order X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-low-order-u0.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-low-order-order8",
+   "description": "initiator X25519 key is low-order (order8), correctly signed",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b8005820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a6c4d289a3634c43a62dba9df30e2a596b935c07001b91582c9902b837cdcd89aaa7f03349febfbf894526a36fdfe4c7c44909e79c74d26495ad1e100cae7200",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "low-order X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-low-order-order8.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-low-order-p-minus-1",
+   "description": "initiator X25519 key is low-order (p-minus-1), correctly signed",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840355fc6a70ff4cb53aac8539679e5229ef28aef7e1f5b8a3b0317f587e5a56874e4bd0295f26c0cdfd532eecb8b0e7e2709e502a8404499c64d526290a47aac01",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "low-order X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-low-order-p-minus-1.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-low-order-noncanonical-p",
+   "description": "initiator X25519 key is low-order (noncanonical-p), correctly signed",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840e59cbd3208b21b945bfd43c1c04aa24572fdad761fa1db6668435d009742b160b0b5543bf8cb980bfeb0878a934327d1450b69c0daf903fc110e39420365d305",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "low-order X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-low-order-noncanonical-p.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-bit255",
+   "description": "initiator X25519 key with bit 255 set, correctly signed",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b855820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584066e749a5d021215edb5e8e42ed0f6829e3d9dbf60da77e741a36d33e8f0c011ab96d224546c5e83849906fbddb7bf4fe4f67c553a396587f84bd8ba5d65cd20b",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "noncanonical X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-bit255.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-u-plus-p",
+   "description": "initiator X25519 key u = 9 + p (noncanonical base point)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820f6ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584014750d05697a5db6b51247be902bc0486eea87576405cad54d8279a439c425cb3d44a148f47418f787461e4a5b9ead0fff78db604dbba017b0a350c311cd3305",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "noncanonical X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-u-plus-p.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-equals-receiver",
+   "description": "initiator identity uses B's own X25519 public key (signed by A)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be755820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158408af9ca2e2c26857f9065ac5d1f5f3ec52e6c3e695858cc1fb1215e06dfa259de5c00b24337032e6d0ee9bf20c4e1bc3eaa171221f9034b6c5608e7b415854f0a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ],
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "local key reuse"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s6.4"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-x25519-equals-receiver.cbor"
+   },
+   "notes": "Inspection alone may succeed; acceptance must reject."
+  },
+  {
+   "id": "inv-id-ed25519-equals-receiver",
+   "description": "initiator identity uses B's own Ed25519 key (and is signed by it)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b05582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc086816f68706b652d656432353531392e763158409711a1cb58bade75a4883e6c761f838acef20b758a4999d6b672b05effc59d40d067d7cec43c963053a634446810ab8bb92ba16b1bcafa2fd6a315526984a709",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ],
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "local key reuse"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s6.4"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-ed25519-equals-receiver.cbor"
+   }
+  },
+  {
+   "id": "inv-self-pairing",
+   "description": "B receives its own (valid) invitation",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158207106abbd8fa079bb346f7e771b261e1e031b91be8c6a184b77d68c99c6d4f003781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc086816f68706b652d656432353531392e76315840b6b2a7403f28672cfe41fa08bdf8397c678dc57aca057e0a819fa4f8416d3d5ac3d6314a29dfc9a10a2d59f1ab111eb6d9e9b020f42f98301fc5ab0a2032ae02",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ],
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "self-pairing"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-self-pairing.cbor"
+   }
+  },
+  {
+   "id": "inv-id-version-2",
+   "description": "identity array [2, x, ed]",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383025820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a706da8e27c6279786b02817ccb30615f68953509aca2c28a211a2f98e742d4ad02bd336e5c136ace26d5ed48758c16b3154506cec7f5cbc0d03b5521f446500",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_VERSION",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong version"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-id-version-2.cbor"
+   }
+  },
+  {
+   "id": "inv-id-array-4",
+   "description": "identity array with 4 elements",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727384015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc940816f68706b652d656432353531392e763158405e7d21f4e80959b3d8f8e65eb0858a12b1bf9ba084e0bf56b093e6e70223ae3b1884664dbfd8fd28acb991d4ee5db433762d2b0b25e377ead119a437468f7e0f",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-id-array-4.cbor"
+   }
+  },
+  {
+   "id": "inv-id-x25519-31-bytes",
+   "description": "31-byte X25519 key",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ab8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f72738301581fac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584050184c247c7d1591b6abc0037695f0a83dcad62780bec3a23bbdbd7957d16c7b3260a2c8e9cda5af548d4fbda3eeca809727f8e15fac71be2a74a4b1d97e210d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-id-x25519-31-bytes.cbor"
+   }
+  },
+  {
+   "id": "inv-id-ed25519-33-bytes",
+   "description": "33-byte Ed25519 key",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055821aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc900816f68706b652d656432353531392e763158400e6af392811696f67163e9a103c5286acabf5a88e55af0c91f6d6b837be53646b5bab7f63b6754ca0bb8c1c322624723810a2334ac0b101dbf6f8291b9eba00c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-id-ed25519-33-bytes.cbor"
+   }
+  },
+  {
+   "id": "inv-id-keys-swapped",
+   "description": "identity [1, ed25519, x25519] (keys swapped; signed by A)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc95820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b05816f68706b652d656432353531392e7631584095179428f34bfbf616bbd75373ab98345b599e0b221315fe3cb594e07fc95bbb80ecf23661be7d7aa38e423ba02a3ec85f756b39fb5d8bd500b9a71be5216408",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "wrong key"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-id-keys-swapped.cbor"
+   },
+   "notes": "Embedded 'Ed25519' key is A's X25519 bytes; signature by A cannot verify under it."
+  },
+  {
+   "id": "inv-p-domain-response",
+   "description": "domain literal 'arqs-e2ee.response'",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058aa8672617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158408adccba6018da14b8cdc185969a168bab4c483a510f57a40f08812ac603518e764b9493926e7155d717951b228e04c43f11cea614c2f4d0239e7bc2bb1222405",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong domain"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-domain-response.cbor"
+   }
+  },
+  {
+   "id": "inv-p-domain-case",
+   "description": "domain literal 'ARQS-e2ee.invitation'",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674415251532d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840b445ae8df1112404d64441ed6ff050dee7a0f62f3d637470b0df8bef1e6153f098896a0de1d99e4908256f942163d8d1c6715d282fea7196e547c176b7adf406",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong domain"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-domain-case.cbor"
+   }
+  },
+  {
+   "id": "inv-p-domain-bstr",
+   "description": "domain literal as byte string",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8654617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840f092f51aa4bff20c6bf6bfe6829d4f64b4c1e7b692a109aabfc90ceb35d2ee1b3b3bf1a1dabe4fd7df7594694e795efe92585e98448207be14962b70063e7707",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong type"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-domain-bstr.cbor"
+   }
+  },
+  {
+   "id": "inv-p-version-2",
+   "description": "artifact version 2",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0258204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584067596790f8d2b22253b5f4961d84e832f3330213062e27839d723ed7729636b7d98ee8965b080f9d2417db4c8f573629539ed6a2931a4ebd9f60d77410cd4906",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ]
+   },
+   "defects": [
+    "wrong version"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s13"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-version-2.cbor"
+   }
+  },
+  {
+   "id": "inv-p-version-0",
+   "description": "artifact version 0",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0058204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584098c5e39cb8ee96fd7f5c46324ac054680bdc52bc05cf5dd558a4acc2c4c77bdad3572f343a779f1656746b88154eb4ab08c412a02c1dfec99429cc78092e1909",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ]
+   },
+   "defects": [
+    "wrong version"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-version-0.cbor"
+   }
+  },
+  {
+   "id": "inv-p-version-noncanonical",
+   "description": "version 1 encoded 18 01",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e180158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840864d8a6e64e245f58b4751243a193c973f5c999106cc587ac2532af30c684429eabad59542e3f428aaa12f17cb48197fb5033c3be641a3211df9cf1551c7ac01",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical int"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-version-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-p-version-float",
+   "description": "version 1.0 as half-precision float",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ae8674617271732d653265652e696e7669746174696f6ef93c0058204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840bf2f253e4af8cf2677b5e9185dd481d51c23a080f3b8e8c8f354bc62f56ca095225a944f84d8085788576ee698e59c704f5bb421861ab8cc2d9120b0cb52ae0b",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "float"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-version-float.cbor"
+   }
+  },
+  {
+   "id": "inv-p-version-bignum",
+   "description": "version 1 as tag-2 bignum",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ae8674617271732d653265652e696e7669746174696f6ec2410158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584072bd98e9e0792ab3385c26a06b3ad8d6a3cfe007fe83df9ddea66d7bb79c3af0ba555c57b9723ce7bb623b130a77f91eae1f55da60ee849f009d03b62d411f09",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "tag"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-version-bignum.cbor"
+   }
+  },
+  {
+   "id": "inv-p-version-negative",
+   "description": "version -1",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e2058204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a1a62fc9aa7f49d1f7d2e9cbef9987f662fbb00211d79fb41da59a206d96cb2c56f6c135a58911541e6123a13a19f197b7c9fca6250213b2fc97cce272eec60d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ]
+   },
+   "defects": [
+    "wrong version"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-version-negative.cbor"
+   }
+  },
+  {
+   "id": "inv-p-array-5",
+   "description": "invitation array missing supported_profiles",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a0589b8574617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9584021e83ed95cb5d9295179dee2275c86f2c792d728a256eaaef98b352bd28c820b2f6693354b0d74681d43b98f85c6c3392e009aef554d066dfafc9de61fb7730c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-array-5.cbor"
+   }
+  },
+  {
+   "id": "inv-p-array-7",
+   "description": "invitation array with an extra element",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8774617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631005840fe81615bf6edc49960c8f233094b0f51d0b80211466dd2e0fb400c176f705f848c5c0b567204094de87b052148b461b3d83cb4aca14e585805c6179f2cff480c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-array-7.cbor"
+   }
+  },
+  {
+   "id": "inv-p-array-head-noncanonical",
+   "description": "invitation array head 98 06",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad980674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158401bc40fdb0e09b282f145be3a2067202b64585cf186f533a2b6cf09c7683cea016068fac38a817323da8fee82120b34deca9b0e85a84426428a2022136dead80c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-array-head-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-p-indefinite-array",
+   "description": "invitation as indefinite array",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad9f74617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631ff58403e99eb4a92caf770ea77e99489dccd66a9fc1f69718c860669cda41acaa84343771989e335a721cb6595d9a05c71e14b2a8ab1532ed5cc440c9d4405cb16e206",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-indefinite-array.cbor"
+   }
+  },
+  {
+   "id": "inv-p-invitation-id-31",
+   "description": "31-byte invitation id",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ab8674617271732d653265652e696e7669746174696f6e01581f4a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f59781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584058ca757746d81964149bd8436c0a0e9dd1bacd391197522c724b3d63cb4a91ab65e055fb2a5fc2bd6ca95be312f58e6a2760c592f3cf803f13fd476207519207",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s5.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-invitation-id-31.cbor"
+   }
+  },
+  {
+   "id": "inv-p-invitation-id-33",
+   "description": "33-byte invitation id",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158214a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f591200781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158400bc6132bea655d0d11d64799df21ec41b190b7479924f465ee5009f9255e0c8143389cf867696eec3d95475c296e99901ebd1ed7880ac2e7c303b57e62b11005",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s5.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-invitation-id-33.cbor"
+   }
+  },
+  {
+   "id": "inv-p-invitation-id-len-noncanonical",
+   "description": "invitation id bstr head 59 00 20",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e015900204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158404cf79badbc8e1808af7d9dc5bb67dcb4d5728fcc2c80c6c140b5047ec824f6d4dd6510d4b503e9794ec01173ee567ed7c3ab50148f6c4294ec3c49c26d543f07",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-invitation-id-len-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-p-invitation-id-indefinite",
+   "description": "invitation id as indefinite bstr of two 16-byte chunks",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ae8674617271732d653265652e696e7669746174696f6e015f504a2ad7b3d5fdb4a80eec62f50700b15e50e366d61222aeda36488f4ce6036f5912ff781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840adc448212094c11ff8a8922990a6180f9d10a64dc99cbf3f348cd9792e7f81f8e9694ee37bdcf7c35b5119a458fcec69930dcd2c67f0576c92ea98c58014ca0f",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-invitation-id-indefinite.cbor"
+   }
+  },
+  {
+   "id": "inv-p-invitation-id-tstr",
+   "description": "invitation id as 64-char hex text",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058cc8674617271732d653265652e696e7669746174696f6e01784034613261643762336435666462346138306565633632663530373030623135656533363664363132323261656461333634383866346365363033366635393132781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840c5902fafb06b786d20081fd18031472e390e2078de4aab9f8f24dc9ed9fd54d198d81b692bf1dfbaeded2d4cd0f67a8246e4174a8fa9684072a4a2b84961f203",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong type"
+   ],
+   "spec_refs": [
+    "s5.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-invitation-id-tstr.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-invalid-utf8",
+   "description": "context text string with invalid UTF-8",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058978674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912666f72672efffe83015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a7b855dd75bcaa85239ea077a81294d1c44c1c34db498dce93731e3145340b447f29133fa7c0323bb9b4043ed6e66efffb434a73ac2208f29ab6e8e14669760a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-invalid-utf8.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-empty",
+   "description": "empty context",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058918674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f59126083015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840800e151c70867ea0747d56bab6cc9a4cdc2592f355493bba157026f41598d46f68c7de6089d5b6d26fd534c16cff4dabdceba6a479cd3568117a2017dd5fab0a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-empty.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-leading-dot",
+   "description": "context starting with '.'",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a0589a8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912692e6f72672e6172717383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584040779ab63839fb9bdc8b5b1a56aa87c2aaf1a3ea35ec33c2fb2fbac3691cd8a77c705e4be777a971c103d39ea213fb83f7a42e8c4e1aa5d9affc2fbaa1ec2d05",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-leading-dot.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-leading-dash",
+   "description": "context starting with '-'",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058958674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912642d6f726783015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840b550b83a0f7f48935c2f4aa9562f7996e216eba73c63167c30d3c50e7839eb2c15948467c000f67ba999a49b03fe25d2eedf5331cb38a904ed833c609297210c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-leading-dash.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-space",
+   "description": "context containing a space",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058998674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912686f7267206172717383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158402a8dec67e0d8ae9488b73eeda1f6c6a18eac11fba031263538b914dafab3233d65b5f9ee5257f0d3f697060e38145fc781af9b8d649184307ce012cbf01db503",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-space.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-non-ascii",
+   "description": "context with non-ASCII (valid UTF-8) letter",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a0589a8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912696f72672e617271c3a983015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584065f670c797686ae6a479350ed73d28dddb7c3586eea6fa4bcc705de92bade7da8d7e724d68476062085d5517d465ef7bdbd1960f849d39db2ca0fafa7d5b1d00",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-non-ascii.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-129",
+   "description": "129-byte context",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a05901138674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912788161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616183015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840baf54b16c2cc25659e65edec5469e58a0d04ca82cdbc5016372123b21923671854df04d3de4064656b18bca0768fb491d45ceccaff1539c0189a3ebf5eb27305",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-129.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-trailing-newline",
+   "description": "context with trailing LF (tests regex end anchoring)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781b6f72672e617271732e653265652e746573742d766563746f72730a83015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840b90610e2fc6fe4c1646913392f68823960b9cfe19e655a6002c8364be0270fda217c5d0dfd1aee44eb85369cef7ca5787f360922ab6fd2363f7ed88651361205",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-trailing-newline.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-trailing-nul",
+   "description": "context with trailing NUL",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781b6f72672e617271732e653265652e746573742d766563746f72730083015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584033736588b540938f9f560ac5538ca39c4a93e3d67c4ed3a2149dcee78324c638d76f3ac08d883beab897fbc2a1145ff026545a20cc0772d8f858b6a1a99ac90b",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-trailing-nul.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-slash",
+   "description": "context containing '/'",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058998674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912686f72672f6172717383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158403763f2793623e2b697ef932a43d197c310eb4352877113af7bf4df3ca00261b77e79bbd9e4f4a93f740a41958f642dd1af0c9b3118835710b6f316a6f5868302",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-slash.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-len-noncanonical",
+   "description": "context text head 79 00 xx (non-shortest length)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f591279001a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158408e7dfc3db57dfbedf010c383824a349e53a4660898ed4c05da33dde9508d41447a5dd19f8132f171877a06ac5d9adf7fbf3b9b87a5525ab79bc6a18599925100",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-ctx-len-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-indefinite",
+   "description": "context as indefinite text string",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ae8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f59127f656f72672e61757271732e653265652e746573742d766563746f7273ff83015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158409ea9375affe4e2720342de0553eb689bbd62f6bf8510d5d57c8d28bf55e71825f06370e2fb632be5437195e8d09368cd097ab80070f4217c8b45a7c182beba00",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-ctx-indefinite.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-bstr",
+   "description": "context as byte string",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912581a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840093240d24e25c128680312c5ff6dd9c1fefc9b446a2ccbd0d5e2abfa4b3a2521338b8a25e40b67b8aab53a8c3f122663dc04c54af900f6943dafd28d3a02e80c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-ctx-bstr.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-mismatch",
+   "description": "well-formed context different from B's",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058a48674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912736f72672e617271732e653265652e6f7468657283015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840c5eaf4c3712285d2b8491a815612891cddc4eb0e762134634ba5ea754350a15098821f5529ecdea8b5dc780c72010ab190d68e10cbcd25218cd23734cc703404",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "context",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "context mismatch"
+   ],
+   "spec_refs": [
+    "s4.1",
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-ctx-mismatch.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-case-mismatch",
+   "description": "context differing only in letter case",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a4f52472e415251532e453245452e544553542d564543544f525383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840bd8d014317e47651395836de747f4f9a0810323c04227a8de73cccb0eeaf082f74d0b77c1c4bd355f3be869ea0a9702b2023f14c5b0ee0578645531eed0d5c04",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "context",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "context mismatch"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-ctx-case-mismatch.cbor"
+   }
+  },
+  {
+   "id": "inv-p-ctx-prefix-mismatch",
+   "description": "context that is a strict prefix of B's",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ab8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f591278196f72672e617271732e653265652e746573742d766563746f7283015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584096fa7d77d54a271e2052d4b2ab25c8089b41e2c422b5e6108455d2647b7a36255421af2504c09e4e92049044478d24034b5c8ead67f67a49d8fe04887e09090c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "context",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "context mismatch"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/inv-p-ctx-prefix-mismatch.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-empty",
+   "description": "supported_profiles = []",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a0589c8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9805840d057416ca87c983f902b49eb867e04bda32e0f79f6d985a67a4c721571d367c5857cc76ce244d6246c243eeb584b04145a9b2f66d0c61e4f160fd80936847204",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-empty.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-two-same",
+   "description": "supported_profiles with the V1 profile twice",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058bc8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9826f68706b652d656432353531392e76316f68706b652d656432353531392e76315840da0747e8cc758d7adf156c645ddad4859fd0ac9893331a54411aa05b681b09587ccc807bd1f29a51a2ca7df7891589ec12b4d384ad4cad3548541822dd4cfd07",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-two-same.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-two-distinct",
+   "description": "supported_profiles with an extra unknown profile",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058bc8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9826f68706b652d656432353531392e76316f68706b652d656432353531392e763258408fe8158ec2a41bef096df285860a15ca5b00e9071d580f33b98cf4be8ae375c118f75f19308907293053e62ad197f262f4905b8c57de76d9171471ff3f81b904",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-two-distinct.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-unknown",
+   "description": "single unknown profile",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058a98674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816c68706b652d783434382e76395840381fa4d00026aed221df5700ec5ccac86069e037bebea05303331ee2199513be234186f149fbe11ca58130e97a0866c4bcddb184609580f477916246fa75980b",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-unknown.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-case",
+   "description": "profile with different case",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f48504b452d454432353531392e5631584033a52072ec047eb1371bfde5d844aee54fcfed1079de365c35d2ed8d2d3bf5c250b9b1983a0c4ca9bb92e83bc86b07ae9fcf55077e6fb79dd3cab6d61d73a501",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-case.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-bare-string",
+   "description": "profile as bare text string, not array",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ab8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc96f68706b652d656432353531392e763158401209be66727ebc891c7cc551d74159838b0ab1d4f439d5387754ad974c85b95b94b5311759a43b2abcb9de7bc72269bf47ebdc649fcb537a8aae9243aa135b04",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-bare-string.cbor"
+   }
+  },
+  {
+   "id": "inv-p-profiles-bstr",
+   "description": "profile as byte string",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9814f68706b652d656432353531392e763158405f7ed4e8a27e00baa0d8406e6b83246b8a68b697ae4dcf7058ea7db240401e8adf19c6a2a779ba2a3be2b64caea66c053893fe06045179e6b68afcc640b2bc0d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile list"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-profiles-bstr.cbor"
+   }
+  },
+  {
+   "id": "inv-p-payload-trailing-byte",
+   "description": "embedded payload bstr holds the invitation followed by 00",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ad8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631005840f446f6e9e040e54b939493b0f6882053100aa3c0bf80db304507839801fa423e0b9fa8a94a6f95582b5c53927306fdb5ed13d06c1039a052300735b479bff00c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1",
+    "AppA"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-payload-trailing-byte.cbor"
+   }
+  },
+  {
+   "id": "inv-p-payload-tag24",
+   "description": "payload wrapped in tag 24 (encoded CBOR data item)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058b0d81858ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840bce133206325173f06551f0bfcc399d1cb3004b8482902d7cece9d3d1fce6712baf702b6db5ad76834aed8da08df65547999f88bd22e606691a15f51e3c7b004",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "tag"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-payload-tag24.cbor"
+   }
+  },
+  {
+   "id": "inv-p-payload-response-shape",
+   "description": "payload is a (validly signed) response object, not an invitation",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7631584003ee638fa6306e037dcddd4b453d661513fd2d2bc070fc0c978c1bf6c458e972f7c69c943cc8dba17ccb2144a5da12cd13be48015c5a2f44606ddaeb45be2a05",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong object type"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-p-payload-response-shape.cbor"
+   }
+  },
+  {
+   "id": "inv-oversize-structurally-invalid",
+   "description": "signed artifact > 4096 bytes (3700-byte invitation id)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a0590f018674617271732d653265652e696e7669746174696f6e01590e7400000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840011cac935e17b177fbcd7aead1d8fc3f74f7f9012d0475b254c6b942216cb03dec17c1300822bfab9080491a836390264add46850ff0ffec046704c8352edc04",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "size",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "PAYLOAD_TOO_LARGE"
+    ]
+   },
+   "defects": [
+    "oversize"
+   ],
+   "spec_refs": [
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "invitation-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/inv-oversize-structurally-invalid.cbor"
+   },
+   "notes": "len=3917; must be rejected by the decoded-size bound or by structure; never allocated unbounded."
+  },
+  {
+   "id": "resp-wrong-invitation-hash",
+   "description": "invitation_hash of an unrelated value",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582039bcc2ea44665a39dd03327ebf922d91f04e3df0722fd6ddb303adbb12b12802781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e763158402a5800b5adf91e4a497582a46e1fe594a4fac86337d03c7d2bd731eaa77482dc35bc189abf51884c0e8dd0b167d039508a8eb881a0bb5edc335419996ce6ae01",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "transcript"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-wrong-invitation-hash.cbor"
+   }
+  },
+  {
+   "id": "resp-wrong-invitation-id",
+   "description": "invitation_id of no pending invitation",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158201d383ccf386a6bc73b4aa116659e412f12f8273d09bf5458d61efcc2d60c3d65582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840c992a3cdf7c8fba68ac7efaccffc8eb10f4679b2ecdd0e4c03f1a99461bd74eabaeb553fd9a04261259109012ea01f111c441eeea10b3571693138295c570b02",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT",
+     "INVALID_ARTIFACT",
+     "UNKNOWN_PEER"
+    ]
+   },
+   "defects": [
+    "transcript"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-wrong-invitation-id.cbor"
+   }
+  },
+  {
+   "id": "resp-hash-of-text",
+   "description": "invitation_hash = H(artifact text) instead of H(signed bytes)",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f591258206a342d94fe3a21538aff371f980dc006a8d2861e995478a61fef220893831281781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7631584084ee520bb79d2215c1a6499630539128ba4f780d6923ed2f3086933357aa9716e139a3d5e3bd2007f50eda0f64d859f498345ba1375fd25ec6ee04674038fc09",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "transcript",
+    "hash input"
+   ],
+   "spec_refs": [
+    "s6.2",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-hash-of-text.cbor"
+   }
+  },
+  {
+   "id": "resp-hash-of-payload",
+   "description": "invitation_hash = H(embedded payload) instead of H(full tagged COSE_Sign1)",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582017f8d5654c891662639202d50cb1f2d22dee6d27cf06c72d9f4a50d96bbd1f25781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840a729d31d18567594fc6be324f78a5451626f47aa1b1897fc0ee314e78ae1d209f968d2a497ae680efb3931d093cfe29b720eb233e1c97fd89d620b0dcd418d08",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "transcript",
+    "hash input"
+   ],
+   "spec_refs": [
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-hash-of-payload.cbor"
+   }
+  },
+  {
+   "id": "resp-hash-of-untagged",
+   "description": "invitation_hash = H(COSE_Sign1 without the d2 tag byte)",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f59125820aa6adf9bd4f51ce289cc70cdd3db5b11446f7b32d96c830c4ea1b0acc24222e5781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840c91ee7d1aa54bc924ad10e80ccffa4db02f4c04bfcf831f8d9e79d71ac05f52824e6f9decddc9b659fb7e71ada2a60a715531864e6f0907ed62943815c00810f",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "transcript",
+    "hash input"
+   ],
+   "spec_refs": [
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-hash-of-untagged.cbor"
+   }
+  },
+  {
+   "id": "resp-profile-unknown",
+   "description": "selected_profile 'hpke-ed25519.v2'",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7632584067988125074a1c15baec97cd9f2f1dfb3f51fa3cc79e35b4105599d9781a8ddd16a54f2f22824474a4900faca9c94d5c6ff090921893dda01383fa2792c81400",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE"
+    ]
+   },
+   "defects": [
+    "profile"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-profile-unknown.cbor"
+   }
+  },
+  {
+   "id": "resp-profile-array",
+   "description": "selected_profile as one-element array",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cc8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc086816f68706b652d656432353531392e76315840ed32b1e364fc6598dbbf095c2a5d3bf223ce1188ea0de76827b9d1c9924b562343af4cf5b682a455483d3403c02dbbfd09721036eba165368f77752fcfc5f402",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "profile"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-profile-array.cbor"
+   }
+  },
+  {
+   "id": "resp-ctx-mismatch",
+   "description": "response context differs from A's",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058c38772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8736f72672e617271732e653265652e6f7468657283015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840e782a16e532696eddc1efca3e01c535b5ef9e85105cc92d8cbde459f3ae6d2ad9c564cd15970c61319a76744d324c4c5beb539a9fb6e8b25c12af9642e79a30d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "context",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "rejected_by": [
+     "complete-pairing"
+    ]
+   },
+   "defects": [
+    "context mismatch"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-ctx-mismatch.cbor"
+   }
+  },
+  {
+   "id": "resp-domain-invitation",
+   "description": "domain literal 'arqs-e2ee.invitation'",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cd8774617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7631584020331a54110c09773495a6081f893ea32905c64a699387ae76919b5bec8ad2d6643cac109e5d38a0ad5afea45be0f4a33ef90e8e50cf3709eda528be0d026609",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong domain"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-domain-invitation.cbor"
+   }
+  },
+  {
+   "id": "resp-version-2",
+   "description": "artifact version 2",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650258204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840a29acf74e2475f0f28c434f5f533980e11130bce21248166aaefc542c6d6c5746f38deba44aba51c25ee6d69f9dcfbfdd72382deef7d545aea886ccc81348d01",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ]
+   },
+   "defects": [
+    "wrong version"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-version-2.cbor"
+   }
+  },
+  {
+   "id": "resp-array-6",
+   "description": "response array missing selected_profile",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058bb8672617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc08658405600d947f769a092d67517f2db9df134cedfcff0739884f2eb130ae0e2625c8e6326910c0aa64cc7b62f8a4ddf369240b015862c37d309460b6408dc71fcab0a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-array-6.cbor"
+   }
+  },
+  {
+   "id": "resp-array-8",
+   "description": "response array with an extra element",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cc8872617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7631405840ee74c5851b7cd4b7b4f0ef256db0396237c73314be1ed14f7363eb1345948182e09f2170e3e2cd44b605ac8e5fbc7df84b06a434575e93c9b376420b0f30b30c",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-array-8.cbor"
+   }
+  },
+  {
+   "id": "resp-array-head-noncanonical",
+   "description": "response array head 98 07",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cc980772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e763158407efbac566ebad0996e2eff62f6053db36d14fcfa41d457a1ff02fcefa2cd2bdce3e835f043607db0487f38b9d0f0bf823d23a7c9c76c54926a35cd73c956bd07",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-array-head-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "resp-self-pairing",
+   "description": "response carrying A's own identity, signed by A, correctly bound",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc96f68706b652d656432353531392e76315840814955485084d69f1a24beeaab4bb9dbf235593d00dd6a360dfeb080dceca81fcdc48ec6c33f168c43ec0d412749b418fdb5d6e1cfcec87ecb452b37221bfa09",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ]
+   },
+   "defects": [
+    "self-pairing"
+   ],
+   "spec_refs": [
+    "s6.2",
+    "s6.4"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-self-pairing.cbor"
+   }
+  },
+  {
+   "id": "resp-reuses-initiator-x25519",
+   "description": "responder identity [1, A.x25519, B.ed25519] (signed by B)",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b05582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840f105a312f9140e020e651c4d927a3342f2a078869c4f5bdb027c2fc24ded1848b12679e911d616f18c9122a669883b012fc5817ca2dc989471acff9bcc7e3202",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "pairing",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ]
+   },
+   "defects": [
+    "local key reuse"
+   ],
+   "spec_refs": [
+    "s6.1",
+    "s6.4"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-reuses-initiator-x25519.cbor"
+   }
+  },
+  {
+   "id": "resp-x25519-low-order",
+   "description": "responder X25519 key u=0",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f7273830158200000000000000000000000000000000000000000000000000000000000000000582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e763158405817c236709c15153e453fa01868244a761ce24a0234f99b99804d5f9f9a72407325c715b046d9a14d7c0a78e36a83418c46910a4208854c826e23b069262009",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "identity",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "INVALID_KEY"
+    ]
+   },
+   "defects": [
+    "low-order X25519"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-x25519-low-order.cbor"
+   }
+  },
+  {
+   "id": "resp-wrong-signer",
+   "description": "responder identity B, signed by M",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7631584096bc9d94f467150cd1b01033a63fd787792704117f8a86f09f30446940b2e507ea0f20382045672dad81c1abc20c1b5a29c77342f65176e0c7b5177795ea8f09",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "wrong key"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-wrong-signer.cbor"
+   }
+  },
+  {
+   "id": "resp-alg-minus8",
+   "description": "protected {1:-8}",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10127a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e763158402ff783d5fd1a54dbb6a74abd9405144fae496d948b3a83872bfbde74e8c97eac3571dffa0751c8f9def74a6b20c80b280377e73c8d206f2585e2d574bf034004",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "alg -8"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-alg-minus8.cbor"
+   }
+  },
+  {
+   "id": "resp-untagged",
+   "description": "response without tag 18",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "8443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840985257c13e65cd88112267f66f698955a0239d1fb4ec68ed899b347231ee6f177ba42253d7806a94908f419ab6f86417c3678503bac666a9b9d73d2796b4f703",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "untagged"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-untagged.cbor"
+   }
+  },
+  {
+   "id": "resp-S-plus-L",
+   "description": "response signature S+L",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840985257c13e65cd88112267f66f698955a0239d1fb4ec68ed899b347231ee6f17687818b0f1e37cec662c393d95f2432cc3678503bac666a9b9d73d2796b4f713",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "crypto",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ]
+   },
+   "defects": [
+    "S+L"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": true,
+    "instance": "cddl-instances/resp-S-plus-L.cbor"
+   }
+  },
+  {
+   "id": "resp-is-the-invitation",
+   "description": "A receives its own invitation as a response",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "wrong object type"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-is-the-invitation.cbor"
+   }
+  },
+  {
+   "id": "resp-trailing-byte",
+   "description": "valid response followed by 00",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840985257c13e65cd88112267f66f698955a0239d1fb4ec68ed899b347231ee6f177ba42253d7806a94908f419ab6f86417c3678503bac666a9b9d73d2796b4f70300",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "response-artifact",
+    "expect_valid": false,
+    "instance": "cddl-instances/resp-trailing-byte.cbor"
+   }
+  }
+ ]
+}

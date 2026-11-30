@@ -1,0 +1,1840 @@
+{
+ "tool": "rust",
+ "results": [
+  {
+   "file": "cddl-ctx-1.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "cddl-ctx-128.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "cddl-ctx-129.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "cddl-ctx-embedded-lf.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "cddl-ctx-leading-dot.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "cddl-ctx-trailing-lf.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "cddl-ctx-unicode.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "env-aad-nonempty.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-array-1.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-array-3.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-array-head-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-bstr-indefinite.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-bstr-len-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-ct-bitflip.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-ct-extended.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-ct-truncated.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-deferral-blocked-by-context--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-deferral-blocked-by-context.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-deferral-blocked-by-profile.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-deferral-blocked-by-recipient--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-deferral-blocked-by-recipient.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-bitflip.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-ct-47.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-enc-ct-48-garbage.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-ct-split.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-enc-high-bit.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-noncanonical-p-plus-1.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-noncanonical-p.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-order8-a.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-order8-b.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-p-minus-1.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-u0-bit255.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-u0.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-enc-low-order-u1.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-envelope-over-limit.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-header-head-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-header-map.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-header-swapped-after-seal.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-indefinite-array.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-info-empty.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-info-header-only.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-info-includes-enc.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-info-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-info-wrong-domain.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-S-plus-L--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-S-plus-L.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-alg-minus8--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-alg-minus8.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-array-10--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-array-10.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-array-8--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-array-8.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-array-head-noncanonical--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-array-head-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-ctx-invalid-regex--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-ctx-invalid-regex.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-ctx-invalid-utf8--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-ctx-invalid-utf8.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-ctx-mismatch--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-ctx-mismatch.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-detached--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-detached.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-domain-wrong--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-domain-wrong.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-empty--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-empty.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-msgid-15--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-msgid-15.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-msgid-17--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-msgid-17.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-msgid-32--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-msgid-32.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-not-cbor--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-not-cbor.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-payload-len-noncanonical--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-payload-len-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-payload-trailing-byte--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-payload-trailing-byte.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-payload-tstr--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-payload-tstr.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-profile-unknown--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-profile-unknown.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-recipient-mismatch-A--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-recipient-mismatch-A.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-recipient-mismatch-C--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-recipient-mismatch-C.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-reflection--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-reflection.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-rel-31--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-rel-31.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-sender-is-receiver--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-sender-is-receiver.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-sender-not-peer--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-sender-not-peer.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-signed-by-C--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-signed-by-C.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-small-order-R--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-small-order-R.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-trailing-byte--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-trailing-byte.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-unknown-relationship--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-unknown-relationship-pending--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-unknown-relationship-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-unknown-relationship.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-unprotected-nonempty--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-unprotected-nonempty.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-untagged--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-untagged.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-inner-version-2--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-inner-version-2.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-m1-revoked-plus-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-m1-revoked.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-m1-unpaired-no-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-m1-unpaired-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-outer-header-2.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": null
+  },
+  {
+   "file": "env-outer-header-4.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-outer-profile-case.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-outer-profile-unknown.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-outer-recipient-31.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-outer-recipient-is-sender.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-outer-recipient-unknown.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-outer-version-0.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-outer-version-2.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-payload-at-limit.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-payload-over-limit.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-reencrypted-to-C-C-fresh.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-reencrypted-to-C-C-unpaired-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-sealed-to-wrong-key.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-tag-bitflip.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-tagged-cose-encrypt0.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "env-trailing-byte.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "env-unknown-signer-no-pending--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-unknown-signer-no-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-unknown-signer-pending--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-unknown-signer-pending.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-valid-m1--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-valid-m1.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-valid-m2-to-A--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-valid-m2-to-A.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-valid-m3-empty-payload--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-valid-m3-empty-payload.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-version-noncanonical.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-alg-eddsa-minus8.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-array-3.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-array-5.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-array-head-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-concatenated-copy.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-detached-payload.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-double-tag.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-indefinite-array.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-payload-indefinite-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-payload-len-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-protected-alg-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-protected-bstr-len-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-protected-duplicate-alg.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-protected-empty-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-protected-empty-map.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-protected-extra-kid.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-protected-map-noncanonical-len.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-signature-63.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-signature-65.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-signature-len-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-tag-17.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-tag-18-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-tag-55799-prefix.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-tag-98.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-trailing-byte.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-unprotected-alg.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-unprotected-indefinite-empty.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-unprotected-kid.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-cose-unprotected-noncanonical-empty.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-cose-untagged.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-edge-mixed-order-A-valid.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-array-4.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-id-ed25519-33-bytes.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-id-ed25519-equals-receiver.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-ed25519-identity-point.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-ed25519-mixed-order-cofactored-only.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-ed25519-sign-bit-x-zero.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-ed25519-small-order.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-keys-swapped.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-version-2.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-id-x25519-31-bytes.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-id-x25519-bit255.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-x25519-equals-receiver.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-x25519-low-order-noncanonical-p.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-x25519-low-order-order8.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-x25519-low-order-p-minus-1.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-x25519-low-order-u0.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-id-x25519-u-plus-p.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-oversize-structurally-invalid.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-array-5.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-array-7.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-array-head-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-129.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-ctx-case-mismatch.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-empty.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-ctx-indefinite.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-invalid-utf8.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-ctx-leading-dash.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-leading-dot.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-len-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-mismatch.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-non-ascii.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-prefix-mismatch.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-slash.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-space.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-trailing-newline.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-ctx-trailing-nul.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-domain-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": null
+  },
+  {
+   "file": "inv-p-domain-case.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-domain-response.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-indefinite-array.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-invitation-id-31.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-invitation-id-33.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-invitation-id-indefinite.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-invitation-id-len-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-invitation-id-tstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-payload-response-shape.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-payload-tag24.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-payload-trailing-byte.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-p-profiles-bare-string.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-profiles-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": null
+  },
+  {
+   "file": "inv-p-profiles-case.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-profiles-empty.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-profiles-two-distinct.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-profiles-two-same.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-profiles-unknown.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-version-0.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-version-2.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-version-bignum.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-version-float.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-version-negative.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "inv-p-version-noncanonical.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-self-pairing.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-S-plus-L.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-bitflip.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-noncanonical-R-identity.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-over-other-protected.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-over-payload-only.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-small-order-R-identity.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-with-external-aad.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "inv-sig-wrong-signer.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-S-plus-L.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-alg-minus8.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-array-6.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-array-8.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-array-head-noncanonical.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-ctx-mismatch.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-domain-invitation.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-hash-of-payload.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-hash-of-text.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-hash-of-untagged.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-is-the-invitation.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-profile-array.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-profile-unknown.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-reuses-initiator-x25519.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-self-pairing.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-trailing-byte.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-untagged.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-version-2.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": false
+  },
+  {
+   "file": "resp-wrong-invitation-hash.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-wrong-invitation-id.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-wrong-signer.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "resp-x25519-low-order.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-identity-A.cbor",
+   "entry": "identity",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-invitation.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-m1-envelope.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-m1-signed.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-m2-envelope.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-m3-envelope.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-m3-signed.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "valid-response.cbor",
+   "entry": "response-artifact",
+   "expect_valid": true,
+   "tool_valid": true
+  }
+ ],
+ "disagreements": [
+  {
+   "file": "cddl-ctx-129.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/cddl-ctx-129.cbor\" is successful\n\n"
+  },
+  {
+   "file": "cddl-ctx-embedded-lf.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/cddl-ctx-embedded-lf.cbor\" is successful\n\n"
+  },
+  {
+   "file": "cddl-ctx-leading-dot.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/cddl-ctx-leading-dot.cbor\" is successful\n\n"
+  },
+  {
+   "file": "cddl-ctx-trailing-lf.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/cddl-ctx-trailing-lf.cbor\" is successful\n\n"
+  },
+  {
+   "file": "cddl-ctx-unicode.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/cddl-ctx-unicode.cbor\" is successful\n\n"
+  },
+  {
+   "file": "env-inner-alg-minus8--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/env-inner-alg-minus8--plaintext.cbor\" is successful\n\n"
+  },
+  {
+   "file": "env-inner-ctx-invalid-regex--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/env-inner-ctx-invalid-regex--plaintext.cbor\" is successful\n\n"
+  },
+  {
+   "file": "env-inner-payload-trailing-byte--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/env-inner-payload-trailing-byte--plaintext.cbor\" is successful\n\n"
+  },
+  {
+   "file": "env-inner-trailing-byte--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/env-inner-trailing-byte--plaintext.cbor\" is successful\n\n"
+  },
+  {
+   "file": "env-outer-header-2.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": null,
+   "log": "[INFO] Root type for validation: start\n\nthread 'main' (235) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
+  },
+  {
+   "file": "env-trailing-byte.cbor",
+   "entry": "envelope",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/env-trailing-byte.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-cose-alg-eddsa-minus8.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-cose-alg-eddsa-minus8.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-cose-concatenated-copy.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-cose-concatenated-copy.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-cose-trailing-byte.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-cose-trailing-byte.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-129.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-129.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-leading-dash.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-leading-dash.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-leading-dot.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-leading-dot.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-non-ascii.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-non-ascii.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-slash.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-slash.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-space.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-space.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-trailing-newline.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-trailing-newline.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-ctx-trailing-nul.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-ctx-trailing-nul.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-domain-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": null,
+   "log": "[INFO] Root type for validation: start\n\nthread 'main' (427) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
+  },
+  {
+   "file": "inv-p-payload-trailing-byte.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/inv-p-payload-trailing-byte.cbor\" is successful\n\n"
+  },
+  {
+   "file": "inv-p-profiles-bstr.cbor",
+   "entry": "invitation-artifact",
+   "expect_valid": false,
+   "tool_valid": null,
+   "log": "[INFO] Root type for validation: start\n\nthread 'main' (453) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
+  },
+  {
+   "file": "resp-alg-minus8.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/resp-alg-minus8.cbor\" is successful\n\n"
+  },
+  {
+   "file": "resp-trailing-byte.cbor",
+   "entry": "response-artifact",
+   "expect_valid": false,
+   "tool_valid": true,
+   "log": "[INFO] Root type for validation: start\n[INFO] Validation of \"/i/resp-trailing-byte.cbor\" is successful\n\n"
+  }
+ ]
+}

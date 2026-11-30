@@ -1,0 +1,2981 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2",
+ "generator": {
+  "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "pyhpke": "0.6.5",
+   "PyNaCl": "1.6.2",
+   "cbor2": "6.3.0",
+   "jsonschema": "4.26.0",
+   "openssl": "OpenSSL 4.0.3 29 Sep 2026",
+   "libsodium": "bundled"
+  }
+ },
+ "cases": [
+  {
+   "id": "env-valid-m1",
+   "description": "valid envelope from the valid set (m1 A->B)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-valid-m1.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-valid-m1--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-valid-m3-empty-payload",
+   "description": "valid envelope from the valid set (m3 A->B empty)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590133d01391cda4af5be8b552e728da4dc0444e9d4e555250731114aa94a749466a2acb850ecf0a4204dc0dce382fd9cdd9dca7efb781730a21caf423860c9b9912c81f2baa0030f80b6bb89345239f6fe833a492e87969f428ca59a7f2baba5b9d709010c5889dced515b5791b6970bf4ea928f7f188157dcd0455c7e0aef23bcb293d947e971a9f1b41ba59ed030ead49c3bb4ca3fa932d660e28135829e5f7f9b6dd4fb0dac3526c03a63e23b54c6ef0e41615399a819e1b25c23b9e8c6dbcba029fa8ada411291c91363b1c6efbb159e6dd66136c0b71083d7b353f7798dedc7ea0a42e8d0f904d1676005573a4929b6bc4924b2f2aea36326fd88f69e14770d5bde90cc253de713832969595647da6a9b27a30d4ae376e2d91c3dc1cc21247c2b09d675ec2e03056ec4d235fdd9bd84cf2e004",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058b88971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0500a47880931e0e4b79960d99112c5e3ac405840026579719ea7667bdcb942e80a9e362e4e75b68d5d946954b87213ff51be8861f74bb8193f5ef21944c2ab0956b18b89afcd4e7d151658d000f0cb1f1dfbf10b",
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-valid-m3-empty-payload.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-valid-m3-empty-payload--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-valid-m2-to-A",
+   "description": "valid envelope B->A",
+   "operation": "open-envelope",
+   "receiver": "A",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a3590236688002dd6146462a58f2d21b792b6dc567b44f794717caef3bd2ec89738f5753995aa886a117a1aaff2330ca54c9b7b5d2032922338f277d4bf844a566b5671d0b775090449a853bdfd64940fc9d22e82e39a923da5d250714b78f24c3047860b559e74460978838047438561d72c275ed00a8d89ca0044b9982600386c09feff9d88185a98485da87caf88977dc99f3092b5cc8dbecac96b18d3fb0542eff28c79897a21e7d5e0c5c648a99e2b603f23cb622436d4fb92cfd226ba2f82d116596778e4a956180cf2f917ee822c12dcc3c27465a0ae8002cf20e5491fc6207a12e94a27c8f82c5073f1b810f706e7ccc7026d8472c4f67771d9c4c4956810c33847ea806d6d3b3624633b590aab5643cb7ea1ac0486c51c61a980954672b62b481b966811a146bb57356251665cada820b3c88707096da20f9df2126e7ec5a686274c4fd4aedf10f123fb5cc5f4cdd0787f00902efd68337e0866e56fdc4e2e6e5ac91d9cd07ea6e6ab9d8c0be74a73bd74ae4cd28cbd3870c25c6aee87edcc42a0a28f185396de60f254425c319d9e38fed4155734aa1b27776b9a7b203f07a462e05c235480c5404662adf881bd0681b94919037f2aca05a0e9bdb3552cf9f5a7d1fccde5c9186a426fbd1f31227967b65c709022faf0ac61410c95b6dde5b9b0aaec31c742b1bf35ef37c6f6a345076887a091e7713f28b3e74b8ed7cfed0952b691a2c9f8c92ca61117e9646674c2f4f5cb47b45f928977619d3c3a775798f58fa2c503f9be4670282cc12a5b13e15d763c6b319",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a05901ba8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a350bed83c07d8c2c263cdbc922c35395f05590100000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff5840ab2640367df8c475e87f286dc72c0ea36860b70e67a61b1b0cc5d11319e1b0f0a50dc63128400ca799f1c60df8f113e3c7e18daff5065fe05d1d8c08a644c603",
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-valid-m2-to-A.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-valid-m2-to-A--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-outer-version-2",
+   "description": "outer envelope version 2 (info consistent)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283026f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e12317f49737401e81fc087b046c0891d87ee88bb0b8c9aee55c62ae6b9fc4251d121d7545f55aa48a6f83283373bc610f25491a06f19182c4e5abde6b4d15f271b0619b3b954641127c868c17124d4f2b81ad43d5203c21698a09fae4b3365f726eadbccd510e77afe8d15904825aebf18cfbba3f9a2aa8a2a5d7f7472bc7d219ea531099c4eb05883da18fb49523c88755e99d67364c3d6086edfe1f858db3362063db1f89416a7d3d052dc477ff6f6952ce737e1a37da2591f324e2a53b5c2b0f886aa65b0afa29b41ccb5a4ccac50e46d4ad7ba0665318c8bbaac6dff96ba83b410fe57f9edd4cbbd2c446b70af35463dd1396a1cdb9ad4a7a40b91808dcd44a40e324e82049d8214a3b3b1302d0f63f2ef1b78d1ef9bcab57fdd0e80334c9569d7a8ab907277e0cb355e990b0859fcc8fd654cf741f1deb03b83b771e7ca997b5e84bfa86960f13f59f64908bb731d745e3a7a4539cb4edd513380d5",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-version-2.cbor"
+   }
+  },
+  {
+   "id": "env-outer-version-0",
+   "description": "outer envelope version 0",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283006f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e75b808f2f7d84809e137772babb72b25b7ac5694997f294e30843947566eff4967529939e99b085d321ba8524b0e12d12e9dad9fe310353ee12ba612559fead6f03c27677cffeebb33b7ca0af525f8154f55472fd083ebc4155ea860fc69bd24ad3c81896812c7820e66c203813fe5d5eeee848fd1dc6fbf99cb63d7af998997fbc6f90c0fcd4f5d870b5f78112b1fa0c66179011435be543f60b60092b1148be76c179976db3613e502afc1cfb96546c23c037cba9f92acfbe795f3f8bc6cb9aba1e8ad9d72f2e7711d836e0d327da801586d536c8b5fc934a1b67695f789e722920573db2215bb55f135a950380a9a7629baefb42f843d7b4526244fec1e9097c8af6ff0913819df1e058cd627d3d8592810a9d846f9d8f638ff00393372fe2224e3322f2c7cc0f9ec9f6adb77a9c1a599ce342abe85546350aa5802672cb915cb0383ddd3b06fc49b36430f506f59ee4e4d3c0b497a6ffe25104c6c27",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-version-0.cbor"
+   }
+  },
+  {
+   "id": "env-outer-profile-unknown",
+   "description": "unknown profile",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76325820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e42cd124020ed958071a4537937c69bdf43c1af776c9ef9316be361f90627590802db0e570338fd3ef29c6f0dd108d2bcfc41b13bf22df121ebc795173ce258df64b043faccf986f857e4ad5832d5892bd8cd73058a3dd746f90e917c1158d2bee9a3b0c6597a0462597e9cd03535a5e0661482d074e2f4b7e7ab6cc14275e9153da4f878d9a496cd2f15dbad42e62318c47f7c7298070147f20d43556f0de6394537db6013810c14a1a0ec91efb099495514020331798088102b9922e16f00655a0e77b4dce462c16fe4d5936d825fefeeb73abf46a6dde8b3544e8e466e7f4d2677dfe31e1a50a53aff98faa88b48fd7d17ad50e691ca882fe4526f071b27b0159a3561adfbbdbc6332097524d8595c257fbf4dc7324a6e9d3f25b15b16deec213b14f95ab337cd0e11a93ac1fd743898ebda21071256af9d8881d64b93802cf8e0d30c7e498c70adfb25968049e2a19aff4789d702fc0fb0cfd460f32b",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-profile-unknown.cbor"
+   }
+  },
+  {
+   "id": "env-outer-profile-case",
+   "description": "profile with different case",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f48504b452d454432353531392e56315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef9e483cd665c919a10437b8d9f9568bb1f48076532f76170b1a77507e688d15018ded9d2652ff6cddefe33ee2c6a8a1295c812db7cd15751fb6a48a8904bdf5f29f4d8093a739b06f42a387c42740c5daf4cf74a6f110c812dae716c5d16dbb7730603355b7d97a19c450978b817f4f9677ba36a28ab6905045723c2b90b16570e7479490e44416fa1f1c2a36c23382556d5b4aebb8f3add29865f85b3390656c3f10f294fd2b4e5e275fe60f21b434168e26375dd799420c86048ea6c20941bd49dfb902f7e99e36d0d04dd11f683675df29dba0aec373a6a3ccff6f2849e5dd829ec2716e0392f908666c8435ce69a3693d51033d47a9d0d61dbe93a6bd224ea5d1039507fe7ce54dc81fb36be0f6323480e654b9ee38b47c2807115fd5c1ed8dc98a4b26180b967a0bf2d21e12dfdab88c527818e90738ea6a5903b11ba19b466a6b385886b9b346e27fa7bd6e346bb5ce9992f826b2e70db67ee9f88",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-profile-case.cbor"
+   }
+  },
+  {
+   "id": "env-outer-recipient-is-sender",
+   "description": "outer recipient = A (sender) but sealed to B",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a359015e9183efc4e7a170f38654ab3dea0d2b101d1c3de50f087d26ccfd3ef78dd4005e15322a12de9a0264735f18f32787d907d6295cb9fa78928b0d34bff750f2aaacb79619f8a5a23473c2c0dedfe709c40db81010ec80e2f3f3796290f07a98b780957ecf3f1194b5db7c3e6707eefc917cda45380e2d544d2c04ec749de2be45e28202385045b2f45cd981e51bcbc5ff4c25ba4e54377847c1cbeaf999bb09f389fd200ee4328113f103a35031ba4ba0a5c8f3a831c2c51e820be6fa22c4efd6005f4c531f0bacf090cef3baa66ae728fbaf7ffe80e76c810ca57244942e1a32c37d5515a4e062e92696675a6c383d84f0326ed19ab32588f034c527ebd6efb03e125e6663e10c04a863d16f99f157969734ae53fb127461776157017b543933cdfc89e11a2d2130c449413312beac3b131eeb1d6dbc5b662d7530b88d2f33968b47dbff0650f20ba68c0d676633f55bb5a8d56669928ab40d97c9aef8a68a",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-outer-recipient-is-sender.cbor"
+   }
+  },
+  {
+   "id": "env-outer-recipient-unknown",
+   "description": "outer recipient = unknown fingerprint",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e763158205c24c32bc3e68958486833ac3aa95b6fed7860f5a133a2d8d3e79fb444c079b159015e609da17e85f3ee374adbeff686d3bd24b099fbe01ac216daf0cab76488955468efa34ef8d12a27895773af6163605197c2718e6fd600c1774a394f5bdbb0286142116d9b9e6fcf27dd6d41dfc54beb0bc1b02508411e4f8155c2001da5cf9061393d0bb20fe21009c1b9a2ecba66c23ad724502da9a3c93a21a9afc29cde66278ba5cc674fb84f54c41ee8c2764afaa9bf40ed027fdf9e65cacc4c247278748ee086d1d6d11e79f9a22d1f9cd64fc0a0e6d12073e95bdfc3eca01c04e591b79afcff1f06deacfe5875bd26b7178ed70da70534957ddadd33eb4a669703a796a0f22118f51b3125405d9349109f2dbfc1c1b21f946af8874af4110d87c96adab4da4668d31be6cc95faa23ba9818591d1e075b77db2db36ce973e1bf3c96b6ead412382e2d49f15e129907b5f184f384817284b722f6f20509953af8a0200d04d2bc78484e724004ccb3adef7f265bae4ebd1b8004bd7e395020efcbfc51f",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-outer-recipient-unknown.cbor"
+   }
+  },
+  {
+   "id": "env-outer-recipient-31",
+   "description": "31-byte recipient id",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e7631581fd2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e959015e91f01f606566561c335e9cc51d96daba3bf6509fe4ef00bb1711c2932f6d7f30956a88fd7a4e835399abf924840b7b19ce3e7b1e3a2d3cad662474212bfc60c273ac4f92ca5d65d0d8c508aeb6b082bf8fa988b8a82fcb2f849a956fe3816fcad9453315dc73e42264bca92d164084618cb396e6c31213581d2597cdc86d042e5f35a3a808a0f3beb887d3e7e2e401f284a5b10842c856f383777b372a9a67a129fd1bdda946792838c13b6f47ea436f9e1728a24d0977457fb66eec95b81d4df3c8a17b8ba585461cfba362bae48ec4d3770f5485b6307d7111abfd257e8fe7f91e3806e18ec47d94ff806973a7734e707415fa6fea6784819d172cd717fea72c5c22d8cac289207588ee709ed05da563c7217d732a8a08bc1b785cd46a4bf7f0d93b644ac917fdc5b1d6fc2d733e8d01aa6ebc95fbb0445e4fa177e7d3d6af2789f1130c497bc71bac5293495b5c58b544a03ffadaedbf64d3b9f35116",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-recipient-31.cbor"
+   }
+  },
+  {
+   "id": "env-outer-header-4",
+   "description": "outer header with 4 elements",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8284016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e00059015e21490d51e0592ca401fbff93630356aae0e972b2cd55aa3a3847b07685cdfc6197e74927aa0543bb40f38f96b0fb1eb120a6706ccd80fd6fdab37d92d2a3911219b2a722d2022c13508462928c55502806298696e56d88c4ba51a9fdc7a15599ca3987a6afc537cee397637261afa764bd238225974e1d80e63c3bd2935446a8760151a1820ad2e99dd622e349dc22023f0b250a1f2f2294ed8bfb810fa4daf005448bdaa299e6b32e0e3787a11bddb1846010c37e12e30bca5d6a3b82abcb613f24b5ade6cea32b23c54fd61bfc523351018eb38cb58d3a7827c80a2305d359e7d45d6acbdb8333cb7adf2ed07fc66f47db6926bef50262018bc7915bf874699900a2e1084b8fa7b074f13ebdd7aae3b9cbabf9ed59287d57f1a1c6f378425f7913cffd7bd88b841f22939b29b3316708a0a34d1123361a59de799137a0d246cf43443bf246ee43eeba328b2db7930067947e6fd4a7a5c9b9fe0486309f",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-header-4.cbor"
+   }
+  },
+  {
+   "id": "env-outer-header-2",
+   "description": "outer header without profile",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8282015820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e1ad277ef6740c747c14b565c499592deb2a5ac60d66021fbebc3eb7b7fea4c14e4658f551b28f59af0fc1bf5f88d1a438cb2852c1da92b56895f6aabe0ec888f5fcf63c3bd8f6a41edbec4cf9ac5a90ac7ae09862f60b9a29e9d960df93eecf6f7a01f4b993aaf705dc443914e37df34b1f54c5390aff9f94673a23357a8fac40da8059f2db925c4944e6768c8c52ab544973cbea6c4ac22914799e92ee8b06f8e86a7e5c8e8383d60c374030202f27f7582e0eb8113067f269fb320509718223d56ed73e5d4bcf54a1b267a8439b49f02e167e3ca5fd36427ce0e106e12c94740b83e980f03f834702c74dee31230a15e64b2168be795798cd8aaf7c63302fb5504c18f9df9b26e95f1f49ddcbc1da897a746ef4750bae04dc9b2149f24e00f8a26dce5d4725b6261f889e2d24128e044db762245b7de918361a2f22d0a021343b6728c853e7e34347eab81c9a4c9fbf4917a1078de13909ea39d9a2817",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-outer-header-2.cbor"
+   }
+  },
+  {
+   "id": "env-array-3",
+   "description": "envelope [header, enc||ct, h'']",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8383016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e568743040",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-array-3.cbor"
+   }
+  },
+  {
+   "id": "env-array-1",
+   "description": "envelope [header]",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8183016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-array-1.cbor"
+   }
+  },
+  {
+   "id": "env-enc-ct-split",
+   "description": "envelope [header, enc, ct] (enc and ct as separate bstrs)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8383016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05820f4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c59013e7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-enc-ct-split.cbor"
+   }
+  },
+  {
+   "id": "env-indefinite-array",
+   "description": "envelope as indefinite array",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "9f83016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430ff",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-indefinite-array.cbor"
+   }
+  },
+  {
+   "id": "env-array-head-noncanonical",
+   "description": "envelope array head 98 02",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "980283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-array-head-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "env-header-head-noncanonical",
+   "description": "outer header array head 98 03",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "829803016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-header-head-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "env-version-noncanonical",
+   "description": "outer version 1 encoded 18 01",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "828318016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "noncanonical int"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-version-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "env-bstr-len-noncanonical",
+   "description": "enc||ct bstr length with 4-byte argument",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05a0000015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-bstr-len-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "env-bstr-indefinite",
+   "description": "enc||ct as indefinite bstr (enc chunk, ct chunk)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05f5820f4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c59013e7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430ff",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "indefinite length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-bstr-indefinite.cbor"
+   }
+  },
+  {
+   "id": "env-trailing-byte",
+   "description": "valid envelope followed by 00",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e568743000",
+   "outer_cbor_canonical": false,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-trailing-byte.cbor"
+   }
+  },
+  {
+   "id": "env-tagged-cose-encrypt0",
+   "description": "valid envelope wrapped in tag 16",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "d08283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "tag"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-tagged-cose-encrypt0.cbor"
+   }
+  },
+  {
+   "id": "env-enc-ct-47",
+   "description": "enc||ct of 47 bytes (below structural minimum)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0582ff4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca149",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "wrong size"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppA"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-enc-ct-47.cbor"
+   }
+  },
+  {
+   "id": "env-enc-ct-48-garbage",
+   "description": "enc||ct of exactly 48 bytes (structurally valid; AEAD fails)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05830f4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-ct-48-garbage.cbor"
+   }
+  },
+  {
+   "id": "env-header-map",
+   "description": "outer header as a map",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "82a30101026f68706b652d656432353531392e7631035820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "wrong type"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-header-map.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-u0",
+   "description": "enc is low-order (u0); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e000000000000000000000000000000000000000000000000000000000000000065384a6b5c58d83f8b0182ec0df71b89c8f6d6de4969f3da384844c94ff06d36227a55733bb84e285273b49036cb60a3b4a083cd24b36e1b34a70bc917fc1208a8aa026730fb6b7c03ffdedd029b4a953f398403626a91702b905138fefee35d6af4fa6296d99dd8535ee216ed3abe90c7dd65648496fadde2669792520654779f36be0d40b40fc091d1320eb85df327af4459863925a359791114c060e0a7d3cc4a65444748d040131a3036f1ea25a2341c3d532df83463037cfca9847ae9268ed91548410d6903b781e4a91e80c8e49be7b05713e26271b8dac10971c740064a25e03a5842fa95375041fc38f6051834374c8275d44ec903616c0859528e20c91c622ab4eeec78fc23ace96f8dc3a8a9f6e2657576262b71c2cffacc4c669fce569049e575cf375b95ef55cf17efda627a05ee10a2cba719e3bd8dfa44",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-u0.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-u1",
+   "description": "enc is low-order (u1); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e0100000000000000000000000000000000000000000000000000000000000000d9d23f6e44afd428e0b5ab82f1e20810af2122b5102b700ff70eda7c3f5c47e0ce434b857258d656ae3fa64056e3fe01967abfa81e5b63e3f63cad33d67b8adc5c0ea24f9b433f0f67f5f9d7670629d4ff3a1dd4c79b469371887a20b01c5ad22353a0dd5bc48ca3e1c370f2dd602e6d513363839b5123482b02e27767b07adea382360e1a32e8b3b94c766ecc4b160b442ecf54c4f8281006e9d31e6db3aa8574151769b14d69b98ea2c435eb10c192c1945a9d08db03f19d6c53d80d71733f517211a9138554b5572b326b8763d244fc47e6dd90dc714d2c8e78a8990a545f20c39bc289e14d894b717f2833b82a339c75c43f8b29d27750e43c4fd0696a097c7571385238755ef5ede60d4699f48ee6d2889cb6c84e053486f843612ee3ba504dc0a708cac1c1535d0996334dad392b024249b3ec788d0b06c77654d6",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-u1.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-order8-a",
+   "description": "enc is low-order (order8-a); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ee0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b8007ca8b39e5ce7d9ecb5b97ba9509934e51a474f42e6b651daa1d6be8021b1f4bd0e62415ab92581931fc1782346d73cd7a811161c8328f5b93bd4de6c1f8cba59ae89808582b165ba47304672a136db09d04773406d6c5ca6c97decd9882912be1f1942811b07c76b589f076b4d9e78885bb2fe616414081df47bb3693be6b0c6db594c36f50c4fb5a3ca8e429fdb9f73d49dbaa5c0b06aa1731a11007a640f6d3eba0916ae3185e8d6dbecd815509d31a136f4408934c363b9a2889fcdcd92c9d888ec02eb5bae343b1d8cc8db79912e059d06bb09454605cc0497affea15a4f637e5bd4f8c1c36d2eab737fddef16d8d22244d258fd40fb371df0ae45bd104fe4cf0954227b104414ab38c2756c28ab4139f66d5f6225f4317c31ac0807e1fcf15425b6ee7644f6ebd99eecdffbe99fc2d5348eac07f1c3056eebbc23cd",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-order8-a.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-order8-b",
+   "description": "enc is low-order (order8-b); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11577ac87a140dbfffe71dd967e96b3073e44eb5d86a77bd394488d1881785f4d80349213b8b01b0bd91a59f275a01b27fa0025836a6f9b0f8683603cef080100c49ab991666b6cf2222537b0dd010f87f8eb1b83e272fa9f068606f9bc9dd07120daba56cb6e27ee485ae7e260499ee42c6ff8635e0e859bf794487c5e3d9e7c5799b3f16051c492cd5c0c9a04393e48e00a1d26993ab4fc4be686d12aa8106141387d6df1eda46c4139c628717f740a5b94a398fc7b8a4f6aa2a7c5255310f47679c808c3662253650a7e49b64044f57f4c3d9b4b47d3791f7d5583cc4ad3602ef80b4ce94aec88c53b740adf448c9f637a61e2dcd22229b23f81c48d9b20825a69305ef6b547aa167b3c82b7beba24899c919746bdb3e4a212f8324f00f58c44150f2dff4fc4adc2fe47ec5db788032f3a881c740e8cf08f7519300f6407e",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-order8-b.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-p-minus-1",
+   "description": "enc is low-order (p-minus-1); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f253ed49398954aa59b235f7832f585e1457bc24a314b1c9ece4d697ca9f8577faaeb782c9e5186b43c56b40e14463a4e2e8d38593bf8a5389c914f56ab571a9b731c3152bd26ec2d4821646706e717b11723c600347b0a05b3b7afd17ae5a3ed5dd2751c10f3822ccb05db0f6e06032168eb95515ec4d96ad1350adf50ce8327d0db98d7beb9c2c27e4a9a61c6a5ffe46ee692b5747800149bd73103ea7e8af338a0db3f095c3bd3651288407cd9f9904c7c0046ba4ab24a9729d79034223c5d85f101ef6cc91363eb0b517568ff58406f91f25d17ab7268c601724a95b123153c5e064a5372f19af9c12e34c60d252ce79cb58f2898e3f4284ec610cdfd15664aba6df4c8e9c8ebc447a6dab7e0ec0b485b4f7034e2b55b6b957fa6a1b089df53f2a574a3d6805ee7510f2322f6b51adaf44b97af7d9eb5055778c9268f",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-p-minus-1.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-noncanonical-p",
+   "description": "enc is low-order (noncanonical-p); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eedffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7fad3e1935e8e1e9a35d2e08159e8f036f62c75d0d83be3a215e8b578a35d6f1f0d753185127c3a92d55c3a223088eca55df5c44d3fda1c090ce71922946dacfe902e1d52a99f731434ad957defe7d3d47e0df2121ba2ede598735180e1e93de52b227778dae42c16720c8895fcb2abe8a03498497bb2e01fd736485b9c59ce6c72f531144e992864ec92ced2edc369f2e34694df5732d6780e6ac4905bca427573e7a16e506023024fe6961e22fe81c9bd8fb70e33bc65d93d94118cff564d6c4ae264f561c97cb6a948e1bf2cc4deca169dabdc1981bcbe455cc5fa09261917f0f84a0ece0e0b5e1e8b3dff61c822e292ed2dfa646caeddf269ce9a9f220d815e4b6343c812ec69dcc3603c0bab13fdbeae75971345860b9bc63faabdfef831e6278cdead269a2fefd9442118d4c38f03d30ab4ec858cbe8dd0d02098862",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-noncanonical-p.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-noncanonical-p-plus-1",
+   "description": "enc is low-order (noncanonical-p-plus-1); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f0a1ba4ba6caf167a70ba5deff1159633e9b6e768d9224de2de22ca49597ffb72173f546fcaedfebc985d5ec21d990dd50a40fd3c308feafbd912caee2865e013dc315bf591c21b4f24843df4f60de3f0911b549739641ddf90654a9a06226135c176843c674ba22f603ace82703e03962e6a30ee9feb07eeb2929e6688f17b0fac46c0bd743c77e5754a0d15c86d0d5e59dac83bc0730fdf20bdeefc39a7ba7c656558b59a15dc4d4548243dd875342e508c07a622eaea426d760b7c12742cdd83b357626528ca37c1ce013cad4b11c6c494d307f2bd1dff3cac0f873f5a9ad88a0bb8b044b240604aef1618d503e256c98ebd0d015162f8e81586bfe7238e40667f4feb3a2042607ebf7d5583dcec44ecb5a305b71196fb984d06f9c50b4a3180d0fa214124ca079193ac0029f581a1e5e044488c690ab6dc58f7df5adf",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-noncanonical-p-plus-1.cbor"
+   }
+  },
+  {
+   "id": "env-enc-low-order-u0-bit255",
+   "description": "enc is low-order (u0-bit255); ciphertext crafted with the all-zero DH result, so an implementation lacking the zero check would decrypt A's validly signed m1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e0000000000000000000000000000000000000000000000000000000000000080e54bd405c14496ec2da89f7544e9031d556ae4e494abe6b7b11ff3cbbebbef61bd796c453d896ecd9236b27ee0e78126bd7a5c936e260a184fc3a5778af5b2d3a34fdb225afa59e3d3e1d087ca49d5ad6d6ddee0588291f42ade67c79ae61f0971a87f363d98000e037b2d5449f05563583568fcdd1c12e5323354fb84df578dc790a70207595674a5963994c46f246c5dd303ba446e4aff4ad080467b80fd4bf2923edff94342e2bc931808b68a1179770ed9f6470d3e45bc3aca879b8309fce6dd3cdd04f89ad9b130e3f6e56c1c82bd32c603ca2370cf58213729693bfc48e6362039e4f4684472010c02d73697be26e9b89d9cfda36c02327cf29159aab02c1f352e2ed75e33c420cc32cb1bed40abc257ba3448e20960d6832b375c152c99bd5739d5b42579b8a50a3f74c4442c0eb3b66b0bb3a486094b477c9e41",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "low-order enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-low-order-u0-bit255.cbor"
+   }
+  },
+  {
+   "id": "env-enc-high-bit",
+   "description": "enc with bit 255 set; ciphertext crafted so that an RFC 7748 masking provider decrypts m1 successfully",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a8c7c2bf3b3edefd265c7245b08bd6b3e4214403a8ea138924982df9168b13633897d2eed9d65ab248f2e648587b23878bdfe0b2a26232f730b2185eb48e712e8edce03688168590daa19c4185bc701ae0852ae0922f2c949bebba8ecb6bcb7a982246a9e2dfc64fdd7392d27017153b48809024cbfde9a1ff141cee4828a83fbf1b8397822d11b80c0917c976c7763f3df9d22821e85addc8ec3ea53d212ea40ab920865a04e643c3ba482f46e16ff8c30e3ba4692e0d9b028ee47ad8ee03b369831f4537db0ebc798f6dd1c36272a98f00f44cc9af944258d6e099e140879a7239efb0f2ebf18307390b7c0757a09cad24476e3d94d95b38506aa81b27654f8c6256242e45d6a391d64ad312481a23cbe099ce625cdfda0be29d1616c71e0bf57fa267eddaf4a29601a270790c9f91c4df2521a3b4fa6d5e10bd2747b3491",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED",
+     "INVALID_KEY"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "noncanonical enc"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-high-bit.cbor"
+   },
+   "notes": "pyca/cryptography (OpenSSL) HPKE decrypt of this envelope: SUCCEEDS (hazard)"
+  },
+  {
+   "id": "env-enc-bitflip",
+   "description": "bit flip in enc",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef5ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-enc-bitflip.cbor"
+   }
+  },
+  {
+   "id": "env-ct-bitflip",
+   "description": "bit flip in ciphertext body",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63750469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-ct-bitflip.cbor"
+   }
+  },
+  {
+   "id": "env-tag-bitflip",
+   "description": "bit flip in the AEAD tag",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e56874b0",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-tag-bitflip.cbor"
+   }
+  },
+  {
+   "id": "env-ct-truncated",
+   "description": "ciphertext truncated by one byte",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015df4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e56874",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-ct-truncated.cbor"
+   }
+  },
+  {
+   "id": "env-ct-extended",
+   "description": "one byte appended to ciphertext",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ff4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e568743000",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-ct-extended.cbor"
+   }
+  },
+  {
+   "id": "env-info-wrong-domain",
+   "description": "sealed with info domain 'arqs-e2ee.hpke.v2'",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ee56f880bc6e889a6068409d707a1ccce00742adac60a3672bcc10f5ef7217e446266975fa715a9d21372b79d44dd1fd2df9b1cb0256aad2c8aa1752583bff1e7ede1a27e10010cdf6ccca02d11ac5563b5ef448673d881e3b50c88631ffa06897069e0b7dd31a464cafa18b637cfb61a5517471c990076ec9f6d92d956b7a3074b154bff70f7a39f97097e55535e5c4d5616dcc0b602a9babd1fa491ef352df7dcc624d5f19118347f963642ab223aea27541f78a302192bc14092b2a24eb22798d7c2a0e6ee786966137323440c1b30c89d31388963f380179182af1fb46f472d7efe1a741368abb7ada50bbd3b82d8921040db12e6d5d4461993d8c3685cb51185a78f283bf6f598f38be680acf046d6becbdfa3d5639dd1e266ff4843b9cba0185c210ab2d50466fcffdce1b99f188bc5840306aba5e02502ea3bb7eda4e88b623a162c3e401459bb720cc458032ec67908db704e2010b2e0537a3bf5",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "altered info"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-info-wrong-domain.cbor"
+   }
+  },
+  {
+   "id": "env-info-header-only",
+   "description": "sealed with info = C(outer_header) (no domain wrapper)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ee5be9550a9315d752e690ee1fee4dabe4199f949f1d6e72af69e57313b5d1e1b3f6ab781939c1db5216c151c593001ae791e12cb4b257630044b09749b2026cf0ece06b375ea925ef6dec2c2c9b5d045800b2be6f3545eba27260700429164f0136148c5079f430fe4f2a04367a2225dc6ccdf77067ff2fe54d94e605e4b0662b83f0a54645faeca1d8c271c76ba2aa99b8210f6f5399de32a3bb474f7ec058adca1ba1892c09fb62c54221c5e3cc53435abf2fe09241064c5182951b76d909837d422c80a6f840ffb223247a0ebcf06a39a3ffaaa36f476571f60717c664dce8ac53d07463ae773529d3bd87a31671edb57c4009c66633af3a8eb848084f24ffb930f4f3910db04df5aebe3ea28eba7e95d07fc31e077a08d6474647d015d4160e0d3183245316b59a6c7462e4aefa9ea7b8bc33c0c1f6f63428709daed96850627d3737acf282c277742eadf02de602a0cd4e01bfaef0ed0f33781c9e8",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "altered info"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-info-header-only.cbor"
+   }
+  },
+  {
+   "id": "env-info-empty",
+   "description": "sealed with empty info",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ed8d09cf1b9261f1cd08029ca5997d772f17550274a7ede4a1450118e6485ae103c004d0fcfa0136c3771950c1117d52e8c20c03c4add54eeabf9f9fbf4a2e59382e972b9eaec2cfc53ea9084b85c68c510c2fc2027a7ccaa0e9409dd080a7486ee5e7dea6ba1223f809dd51a7a0d37b93164a3781f7f334cfe9065f2d2151a4cd4d9ae96f4473bf510d42a6c0dd9a206d00aec342dfe839e76f554026dba73ead67e1569cb86454c50e7a99e10a9c3f82f5c3a21d627cae3428488739f77abbc15fafc06252e718072682f620d5b771a9c7de4db1667c0f6e701740bf8ff3e3e779f949721a7f74d339fa456deb9fe8565e2d1b75e2c403788c1c7108ce0da99adbedfc4ff3854694d26eeb5178e5ddfd7b27cc727cac631e1189b1f327df96f68a0e79909834198703f60101982b9295c4c99d6f6f3a8707d262d7fa9673f804bd55a0fa27a4031445a28218aa3a9974ba0766919e279f0802d4ec58bd1",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "altered info"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-info-empty.cbor"
+   }
+  },
+  {
+   "id": "env-info-noncanonical",
+   "description": "sealed with info whose header version is encoded 18 01",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eb7e9780edbc490ee0c611fb2f5ff3b060699bc7bf6ee021883d25a82b4fd106e3787533ce63647237606a3399a1d83e15065384792e69c338edae7e46ca6a236830a5ae86706499716590a2600b85b460e48dade103de556411ad461606dc71367f1d5a55353bd54e5ffba1729d46f46776689b5e2457138fb283724e0e687f2f5de24183258c628313779f359962c28d67465f4e211f3726d387fe866539328c7dcf34ad4f1f243f5be2e50f636c3c78835edc846adcee8d1517a6db50a07bc4947104c0a3fad79f983774f2e180c41edcd3f8bf0f18cbd446e72aae2c7f7beb0ecc0b5c956e734c856605e77b79e27cf334abe6314abab2c015f6abfaa0c3757864d6f7c5755d35d4ecce1a39506b390f24e0a8b64325409c6439588b6b733063f80ab3b59eb78481bb07aaa98a7caa6aea8b5ee91a33322c64a48c54268c4e7e8450b2b75616fd1b6922a14fcd8af510023fb563592b9a91a78462e2a",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "altered info"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-info-noncanonical.cbor"
+   }
+  },
+  {
+   "id": "env-info-includes-enc",
+   "description": "sealed with info containing the enc bytes",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e5461d406582b17ee5bbfa31c4b4fba4738009ac71f4d0052065a229f3916606b6ebbe3f0f560b61c730a8b62612917b1ac2ed055850403af94577d2d0161cd8f010d871e863a0b490331fc14b5ed83948690bb7f308f9b8c243aa9518e3f322b855a4a297f3f42a00721d7cec286065d5722534176c06e3b6519f5682bd5a2a7ecbc7b59a707cfbab01c558f9d3bed78e063ec776733553e66a5f47c0256c09fcd28a4577f14d2079025b794e77db497a781a3fa331d070b2f0e34adc71037d2f0307a2049626b056330f1633d1ce99366020ea0800b3a02f65aa3d873b1ee34cde1530f2fef9a15bd2dcd713f601e79aa66b065a7ff45064dde8afa3e0bfed448821dbd93ae533e57a61351feed8244782752b8b73fedbacee549bb56965dac72e0e731f812743c8a8694b94804406f2f802bd11678ab133e25f2ff0958b225a74dd2a050806c36dc1c55ee27a46e99d67fc3d49478b9224123e1149bd4",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "altered info"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-info-includes-enc.cbor"
+   }
+  },
+  {
+   "id": "env-aad-nonempty",
+   "description": "sealed with aad = info instead of h''",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e89d8e960a0fc05f00551cf4ec38e0fbfffaea04b0587e57b3c8d4c60d843ae6508e2ea3142bdb5fe58b9e5a52b62a95b676da114ddbb3daefbb29c6a04cad7d9a498b0b609ebb6ec348b17c187421bc2bcf277c66b796583b9e1bb201f13c7ee85473e9b18c4c25b4b5f84ff0e953fefec6b8e91d5a6385eb141d942a959bb7fd7e59f1f8bb5225680bb4ee8b0bfb6ca67e999fd376ed659259805ab272d04686056c85f2994c5ddfe82801372aa182bc3d804eedd5c43e523af54b902fb9e3b4c4e393df45e894020e04fb9ea66629f56339b1445e588f9eacf8658019fbd45bdeae9d422964bf89604026e714925550687c36da2f869960be4eefc318e24ff615a36a4bd1b5c0bc552dcc9460081223d3d0e525ed5891b26155e0f9d930cd61b814e1d7d3f47c429bbc593ee8f6ab616c1fa67c8d38fa0e321e0700b158759d4b296d5d18dc33251448e1cef33cba622e958a257e3862323aa26d5a62e",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "AEAD aad"
+   ],
+   "spec_refs": [
+    "s8",
+    "AppB"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-aad-nonempty.cbor"
+   }
+  },
+  {
+   "id": "env-sealed-to-wrong-key",
+   "description": "header names B but sealed to A's X25519 key",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eaa5f2ec5a8aa3275aae9f8c2b33de62121f8065570b57ad201184d9250cae725af6b5c2c419943910423aea1baa4115f2331783b7dcff438c983993311cd839f2398772206cf3d91db586f1f878689c8d86cf77547d525aa3b198d44c820cfd32029f2ae5bdd972aa7ecc6686f6e3aec51470f0e23e308bddfb38d85c212772751af1c8d8cfe664b810de06a2470af333038f81dd97f44ddbd40dcab03f8933fc6716abbc1714eca5ed9c7a0ed0ecf98dd1b9fea2a0c33236e0ef10188629feb712eedaedb933e49fe810d7af7a01ceec0fd8e98b975e901c06daf34471118d51511fe9582f134f03d5c3d63cfef26b9cd05a1f7795bc5806b980131ff79972000ef9b63a756eb49c1d7daa9d3f95934a01fd8a1bde31fc8d1f0ae3b8b441e0e4e7b54c93a904e0184dfcc5ecabb77049d6cfb37ae9295dbb849b14ac02a48d803c24876434c158594ee75e52bfeff171fd94f5e44109e519a60591855e0",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "wrong recipient key"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-sealed-to-wrong-key.cbor"
+   }
+  },
+  {
+   "id": "env-header-swapped-after-seal",
+   "description": "sealed for header recipient C (to B's key), header then rewritten to B",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e0e61f13cd71fa13dc0ad36e29f029d400d4c0f24bf5148f9bded9f53ecd7283ea1a69806630dfed3573e3b9d9ec827d3653e681de482c84ce9d3e2e7ba1a44d0e92fe74bee79b6209a7a03341ba477e48a68246b28e75a0a52beda21f1e2946144bc6ea266cdbba0fe72a306b7cd84abb94f11027087450ba81686ed5ff9013d0fa9ebd5d1e8c173330dbb3fed122bf03e3a46928b212333a04da9f87431693caeafe4f3b0b0613bd39e503b98b4a26bca14c63d0cccab4b40d011b400dca04cdbe99355a67eb5812cf7b08776360743e5cca07e06eb92a491eb171b459a0c47b4005b81ae6c00f71f31154d3a434053875911ae750637a483e6bedda494520767d8652cd645a5661f31e70052e69a7288a787fdc82ce96182c615c3ae1b2f405ca87e406c70f0ec23d0a9901e8597606990ab56bc40df995b5764aca829fbc354fe58d22ccb616cb19ba09b6f7813042917a9b6b94c53ea29df49328605",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "DECRYPTION_FAILED"
+    ],
+    "stage": "hpke"
+   },
+   "defects": [
+    "altered header"
+   ],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-header-swapped-after-seal.cbor"
+   }
+  },
+  {
+   "id": "env-inner-not-cbor",
+   "description": "plaintext is 100 random bytes",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0589452d1d2b5badf77d9f02626a57bdf891ac3750905ac1cbabf7396879e2490a66c79ac01899c345c7b19418db8d0d5175f1863aa1029d07484240c8aa4c7c01adef99af2e3d992d6578f92f2526d2f6db187003c1147891ebd442d34d5c232c552b723e71861893bbaff6c82eead6a70ffdd6643d5591559525b49e002f83f7a2bcc07d555bbb21373cc71e1014cd77800fed265b3",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "b9d5a7cd1cb57e23f639921887d77e80fdd0fcc53115adade0d48c645f529e7bd2926755a7706298c6d3bdbbce703462abcb7d920510be735eddd686d9785f7276a27b52a4100afded3ad3dc1f7c5837b13f9ca18b16d3c74e96c974a7d95b88e4a31218",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner structure"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-not-cbor.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-not-cbor--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-empty",
+   "description": "empty plaintext (enc||ct is exactly 48 bytes, AEAD-valid)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e058303a68cf8884b5f7b84687e78ed80f9b6b2e520e9be58ca28a80fa02062ee0043b3e151079988e3ab4e0bcc2b71db862b7",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner structure"
+   ],
+   "spec_refs": [
+    "s8",
+    "s8.1"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-empty.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-empty--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-untagged",
+   "description": "signed message without tag 18",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590135e6d7cabd8a9eecd2b1f90def90378f0726fbfc0c8fd960a198e28be7904b692fe376194ad54329c4f7fd0754112076684f1b095041cf0b51228659f0389dccf4e50a407c7ea8e4517da2135ff7a846007f0f6f8ba1910790eb491165e6c865cc8c622dcae085d0d5283ca430943d2ba24334b5b144dffe1ed0d7528c111e7bc42395437c3aad22e992e24c37c9d24cdbee83ed07671ae71dee08e87a0f48ec0d3cd3df582d868bb76d52683dd293ee9d162bf622a9563165b48a26573e0d5c83aa203bb907fafd217763e3751c4a81e4dcff516ad0b5a8fe2895a88c64fc4e5be9596e71302424d2c3336a537c96d830525407da1da46a949a47e21710e034ff619f4bff787807de9cb4ed62259a3264acbc8796252fec03060c71056e607e40449548603b968cb92c41882e6b8788c45881c3c9ce",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "8443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758406fc1c336177e147b6b209b12f02b88760dd0dfa284b42315a187c0b08b686246d3a404c44f24aa2efd04d3248f888a1fae581ef41ae5448dca4ea65801b11b0b",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "untagged"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-untagged.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-untagged--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-alg-minus8",
+   "description": "inner protected {1:-8}",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013669fc1ce0a4d00aebe364c00ce178a1c366d18311c9fa3e42b022ebada1d6536e20b2ca2222b537fbcc9e46dabd2529c6dd364354da4a27ea2b7d0fe77530241ab9c6ea62a44b0532652bdad3e1e5aa37f2bbd61d9c24b7d5bbc25769325262b7061f3628d68be360effdd26d1e71c1380812db930aa73967283d04b3eb74bc5e2f86e6d2fd42e5bbfc68ac2b94c9ef36d3185c2682e5976b260941ba7bf6a3041629f004524d0bc1946457697eb6eba455ea51a5551e1c1873db547f35a8c2a3ef645449034e1c6be884ea34c36ff4241c2ff5b4cd8fd764751144f019e68a8a1ad836a878e3ee6a90e785b3b575d1305cbfa1d93bd8e48984ce27d5a37643b9d6e11959ddec79d3e4e6874b710daa047ef501048db46d9625e62e3e8d9c699ae1bdab13a9e6b84b079dd05ce803615efa866d1454a7",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10127a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584001db576776d1bd74bd114499ea2faa9675d298542fc3255bf8ab267271326da065230437050c00ad72648b35c50ebda7ce85331659c1b8604334b135cdd4a40f",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "alg -8"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-alg-minus8.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-alg-minus8--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-unprotected-nonempty",
+   "description": "inner unprotected {4: h'00'}",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590139c94d5adb206ed11f0a440918f89494db8e4ceac419f8062f91ccd1058b7cb5791092909327bfd4bb9c53d1b7297ba68cf7006e657b9142d274fc4bc60382eb568e182c61fe1035dee34f977acddffa38259e5ad43adfdebeca7d594af22e088baf5bc08291119f95b593649f5f70bad67f0b3c365c80a7596ac701803beeed8a7e3f32bcd63cc80c00eb33cd8a7a6839254b1fe2e06a57a0da15620a77dbe70207facbe51091096c5d5af16e29eb4597c40f9d947c93c1e09cb588ec193940511341b0d6c876228bb9c93b9aded539faad15a9b33fab4e67d4b750d7c6c4cf321ebbc3c017ce779f1fc32e6b7e17e8be6cb16b95cd1ca58584bea6bc4cfcdd57fad650ce7feb7952c351a7282ac1343247416a9609ee2569fb04340bacf4927bc2cf0f680d9fb744bc13bc95632a9578789874cecfc9b3c24c",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a104410058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758406fc1c336177e147b6b209b12f02b88760dd0dfa284b42315a187c0b08b686246d3a404c44f24aa2efd04d3248f888a1fae581ef41ae5448dca4ea65801b11b0b",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "unprotected header"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-unprotected-nonempty.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-unprotected-nonempty--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-detached",
+   "description": "inner payload nil (detached)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0587a1ff3feb1416f75042081f3dd35ac173ff86ec5da82b05282a139865640a69a7d29a843971472e6c2bbd7df95890c6151482b7e7c5fb131ea8aea25521327632ca503889fa697d6858935d79bf2ce339f975cd4cb589e5ddf51fd5d220dcc919b530356406179c800fa14ae4bc3acc16c24076a3c54e49d297fde",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a0f658406fc1c336177e147b6b209b12f02b88760dd0dfa284b42315a187c0b08b686246d3a404c44f24aa2efd04d3248f888a1fae581ef41ae5448dca4ea65801b11b0b",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "detached payload"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-detached.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-detached--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-S-plus-L",
+   "description": "inner signature S+L",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136761359a9e9be993a950945ddde81a2a5757426c8534debc5469e59ce010daf6fd6e94d064a0d001fc6a6a3d0d3c084f1e68ee51be9fb150bd06758abd17ec2b845796e6edad7997a0068745685ed109de8ea78054fe95c495f63b5ebdc08be04feb98fe340856b5765b84db677a75a40037e6081b17b638f55432eafd64e559f93a9bc1a5f406b896d7d04109972d34b05f3e524ab824dff611dc3e4026ddbbf17d674632d29788d099bc96ab3d91b7fcb9bcd7d4baa7bcf354dafa0118bc01ee9f846bbe0264c867e9610543e0e06188f02d7c10141ffbb78075b31737ffcac7f26c58eb7c3c070fadaf7af76c456c88e3a2df41853c1e3c9f6551c725e418b4eb5664bf7baedb759f9ea5b37daea7af7a433be08d6eacb6663ca4258be6097fad0877bd972958831cf07d2195af09b5a6a3480e4c3",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758406fc1c336177e147b6b209b12f02b88760dd0dfa284b42315a187c0b08b686246c078fa206a87bc86d3a1cac76d826934ae581ef41ae5448dca4ea65801b11b1b",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "S+L"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-S-plus-L.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-S-plus-L--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-small-order-R",
+   "description": "inner R = identity, S = k*a (lax cofactorless verifiers accept)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136717b39e4c259b83d118aa6e89a2e69f914b000dba0ccfa4af16cb343d05a3576f7c86c0f31f66dc3e6de712094ba10d2e0c5d4bfe3c0fe8796cf13bbf743392f41c659a79db8f5194de1d0d5e101d0eaeae319f41be45fe7bb44fc652cb56f493819e582d63195c562f614b0401fa4bd5ab16f589f0b325a1cd7c1fedbf6e3f3aec2ac9ce8c9ae5944c5de15eda219b3e3c280e68dec734be3238ff29c89d46cf43dc307142a167957a042b3443ceecdb5699c52c7e20ad9e4fe300a4c9759aebdef127c184e5d03f206e855b330b2fb0780f0a3bcdc1ac0d19319b28d6e8274bf69fa4938e1e951bc68410d86f34400b53134da2dd6ea5f5bb3ab6cff41ac0ec0d4e442db490a6d38a5ba50d47cbea962034f77aba9e6e8b9c4dceb414fca662968021767a49369748d08ef6b89463776562eb31290",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584001000000000000000000000000000000000000000000000000000000000000004ab99051a6f52f7f632562e4e887bd5fad3826c118eaaa708129cbaa520fe200",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "small-order R"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-small-order-R.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-small-order-R--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-trailing-byte",
+   "description": "plaintext = valid signed message || 00",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590137b01d2875f19b4a6eaf061263cf9f0f7bfe9a4a838eb022e19b203f27d4839a3808cf4ed44683750246011eae84993cbf5ff752048c1a829091d0049c15557bf17ec573b72b4a501caabe553ac5c3423a4ef319feafc8735e354f6b7935e0925d34842c73de32583773626af4fa612d66b8b6b0c341cf3d2fd6654350cc610ceb12a864244d2a0f1d5b8ce2fc60367e8c8b3f680ed86a44bacf9af737a8cafa595b578df3df66b93a33b541bf665c9d656da222e28f4dc192404b3e96ec00cbe12582cf772e60d25ff04a33b78e0c8e970abceb8974ac529a0071302d97113abcc872b0597693d4d6bf00c76dfde3235d7e40f0d4995caefad8e6fa147af35ffa0df1c4395290628a5a168da9095795898b4fdf12497439fddb1fa0ad066d8388b885af196e5e38940b84a875b79f5b621993e22435cec1",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758406fc1c336177e147b6b209b12f02b88760dd0dfa284b42315a187c0b08b686246d3a404c44f24aa2efd04d3248f888a1fae581ef41ae5448dca4ea65801b11b0b00",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-trailing-byte.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-trailing-byte--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-payload-trailing-byte",
+   "description": "embedded message bstr = message || 00 (signed)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590137981f9a689c99e91e631b24aa6ab57a4b24445bb2f4d8e0411709b5408a3b5a79714bd6d8d5cd5dbe79e81a6fec107827ada1075fcd4ba4496e31b1128575e00200fb9d99c089fe67aaa0c57dbc2bc2af94b6d92e313cc8754208d188268c10c6050eb2f9ab27cf42431bc2848d68c6d2a8587c990d7d80165d2f65adb7d87c2cfe19d70b3edf62739d3bc205b74a0a7e21e79cba8d26806bf45e895a54e47f300ddcc07fd2ebb1602d54e38b1a4974932a7aa62105e771f0206f2a30916ebbc4e5cb382785bc6e3e0cdd278b43f4a83e789e03cdea12d6ce0685c26d9850283f83d3b9977e615c08a7ebb31ecd01c4746412df6cd5d2a46dac953d7af53b3fe6d6be7f2f518ed5a0b5fcfadfad8ff1da62a7e1e56f7ca5070ee0f31b74b63285caf349d7482fe8f6f345eb39dd13cc595c4657e4adfcd7",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bc8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65670058401759d2ff26121df2bb85fd2a3d35f23cf6ac7431f15f8f2233b99cb4d027076ff2703be038ae25b8bd5d94f414acb20cdb84c647e59de02b87cfc94818ec5c07",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "trailing bytes"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-payload-trailing-byte.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-payload-trailing-byte--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-array-head-noncanonical",
+   "description": "inner message array head 98 09 (signed over it)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013701eb0807a10f5bbfb2ec82a2fd0a2799af2cbe56b55944c0da7fdabd98dd6057574c3089be331f711fd9751eea6264a8325e7135d8e38467cc10acec132a1aaad84ce5484eaf9e9e7e57c04ce138166351fe0647966a78a4821bda3c069f9131e91b9c02dd7acd5fe4f2dc5f94cdbe8f1ec3ba41614d9ba8a1512fcb02a87b345daed7871b3e2ab915531902bb8849efdbed8cf26d4b444b70471858088e33f7af7fefa35d8f323be1638f3d6d9fb2de86c3f1468056d46142c1d1f0f031665c28f62384d0fdc7c04c54b18e3824a1d5ad72d40ed8770f3a737823a6732ada6f1011362c96a00d487b95ccf3880aea7a1893a0170444eb27e2190e58b3310c8a7eeb12753c15879cc50a1c25a8e4e3604fcfde5ad0ee7b4889a07c48350b97f7d8d73463c15b93567b0f2da815ba55dc8b5d52e712fdfb",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bc980971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584074548c157d39b34cd3cc231fba96e69b4522b30c057b39efcecf7820025f79a7015bef46acd57426e367fa5a4b02924fd8c5322ea203511b1cef385d54965804",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-array-head-noncanonical.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-array-head-noncanonical--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-payload-len-noncanonical",
+   "description": "application_payload bstr head 58 03 (signed)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590137c5e4fc985822facb34382829a751ce9ab90060bb5e3772842ca5f0d7174de76f20826e551b0458f7599849bb4af103016066b9391ee63f772893bfd2bb1c933e5003edcb075ad8e3ab808404c1b295345742b98b7ca9727bad712cb4cbec1042ee894a0a79b4baa042a0ecb4e57e633ea64428b261e43eef23a63512860d614db21a046a6c7898de51ed3adee0628b5a1b4aba634f06c8ff77b6c3942d3202686e6c40fc43404ab4d37b81ca2b25ca77825a3d001211a3c973c11a2de6b0c4fe60e208910dbef02efecf005a2674509a9d882bec507a6088948003e7c29aa75aaca1895e57bfaf44f4eb23c5b7f8712cca39e34f833d82248c49c43a1a7b8cdbe049a5fee1e6dbeb56da01a3445c5ac8c39c86648d1033e67df2e71e2467cca88267185c51754e32de4807a56c74d4b8325aeb7acf4a1c",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bc8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab58036e65675840e25337de970956b829e750c8518a08aa81d3d9ede0a3ebe58337c950e82d392f9d78ee88fc673319f64f25c4a50755e23a9bdbdb4a62d7f505dec472ae079209",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "noncanonical length"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-payload-len-noncanonical.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-payload-len-noncanonical--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-msgid-15",
+   "description": "15-byte message id",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901359e8608f04b1a6cb74401e2dc01174918b4d770017590709615952265e27326374425d81f0a9c48643079e04e8f91c0772cc2a7be236adbc6cbb57635fd19dbf5fcac0ae06694322f1e52d835a9a046606b44d069c4f87eb4f5f4ad12509b9bfe39f7cd8f31b5d6010f93c0ba989398af3c42e0ba7e40e2a946a5ff051187bbb8ba9720f02407a5ea6558c5d96c6af1013e15d140d56d839e3fd3791e42e4733a942139b6de15700b8332b0866a1a5f723260751c337d7a10319fce4b1f515694cb0d6a22f0714d150f9cd194b07324bdff912b5ec77dae1353d79a70137bba677c85d86215c2aa3748f2ac1c1d9fe2c6675b0164c23a701736c42da1891d2d3a4aa556de97efb7eec5e7099caf778a8025d63b8dcc87f46309ee036ac9f4a9ddb68fa412840195917a5b2abc66f23df5ed45e1e912",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058ba8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e04f6354e72405333a01eb97f3d4f66ff4436e656758402c82b947dcafacaf86d85a916aa3855403d4d881a101dc34688210b3ac314f16cb9a908036859a4b90e59498707b808e4ef88bceeb28964a2aea4e1310de5d06",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-msgid-15.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-msgid-15--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-msgid-17",
+   "description": "17-byte message id",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901370737113e4be2d8f5f537335537f41b634166902bb43a3f48eb5326e308af51052926c5cfb7b6ddb2f07353273a754b259e20a2549b57516e5cf3de80528c4953476fe3b95fa4f3dcf02b87ae3bd28295a2b77bc16355b5baba06eadd961ab466175fd80cef4223dc57531b2e9302f24cc030c849eb4e665a35ba4e960c24594f41cd04383fc2b277447e93e72265652de5c67b587122c4fd6d76fe89f0538db8ab93224e3345d2d98df4cb5e4e3c8b6b19799743154a9fe0be0ae4de43ae7fd537f23c66a529951558d973095d5cd8ce1e1de6c21ce875c22185dbaf7e5020024b4bbeedccae297e1f31433e8773a6e5ea221031e9d138eed3aa77e35a3677da182455d1e8502af409911d595325dfcb2cb7e02f3f9b9041060754ce8f6062d557adb92a43f08d8ec0080fbe6bdeed80339392177d5840",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bc8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0516354e72405333a01eb97f3d4f66ff4e736436e656758407f0648fa35454b1727c4504a17959e823e07cc23ab47e239b67548652db3c55fca5f2cc4ae9f417f15a9b5c73d55199ea74b47491a676039c2011190611beb0b",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-msgid-17.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-msgid-17--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-msgid-32",
+   "description": "32-byte message id",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901476514e824e95a42ae50476a69ba5a5bba86f8b2b5b2e7478083504e23cd60866c63ce677f68a77278bfa064a670d2b3539abd2ca230dc3cb6efa005d74b2dd74e2aa7fd781991a020ab61225f47ec2877335857c4d5af7d8a959c83a4837b701b94d32f7e72e87874368a58acead71593688dc5eef664fa12f0bce63f5f4e6857dfa345a33f784d001b3469cc0eda90a613f442ad9f0574762550700e0bdf863c8acfd0ff258436e689c25162cb27379b75bd57dc63d72d23e74815fb7e46ac655f3ccd448bf67bd2805979e4fb7d1e42e82fdfdbd6e52aca3046455fcda3de72872077e427eae3fe36579da4307f8caf5ae80b67077f8d90267a9080bcb907feb504dd406d608e18b27e3bcfdedf212857d583c5b0c5bca4f62c633bac75058ebb596fe7944889087d90439f61b3480371155e66311c4c32101141c3ac3be860edacffe5713642",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058cc8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e058206354e72405333a01eb97f3d4f66ff4e736f18d1dc4add5fc37aae56987e324ed436e65675840d08d5964ba228d66408ba84b3dd65b93d041204133e595962032869c659dd6b54cde4db105f9b4a2a7eb383fc77e6b6e8444ebd76420261cbf6690ca5feb6302",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-msgid-32.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-msgid-32--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-version-2",
+   "description": "message version 2",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901368aca5bf9405c9e462e0d7dd6bc475e112bf74c7259a9057cf87448bf9d74bc10a3f21e70c10e487db89d5461e9c2cfa9378e892bfa96af93afbc9b7c12953f0a4b9a39e71db45f0066971859fb2a5d3dc993d78d1663f3c5335490a77978ea855c5bf84e15d24eae399c2184d9ff561b69b2a84eeb635d18bfb279655804486daa62c51ae42ba1670870b14886db857db7192ff01aa3e4d99a4fbd46bc5428074e19457a9f5d382b51b6a682e3deff73a1e92794944311213803a0deab76f751dfcbf18a594f48a81ad1679ad7be081eb79d5e761f14ef58528db51c6564dc6a6743f6c0020997a2c4b956ae002cee534dc2e1d166848ab3e2e264dddd7f61fc9e10420fe33cc961b0bbd56b549b3594a8633d24de00a5cb87a6161ad66421217083a570e6fc39c75ff402a15b956656fc9ec65e9f15",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765026f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584050b6e169ac73166f97dfade473e01fdf53f60fd34a250d083f5815d2f8e3304beba40caa5b65df2ff8fcd3344c7145ab8f428311d0b22b1acc698e9a12b59705",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_VERSION"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-version-2.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-version-2--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-profile-unknown",
+   "description": "inner profile differs from outer",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013600fe11dcb40daef7ccbe84c5fe8018fb3ec57809de5cacb5ba2a7e6f2e578d4f364074572c276910dc3ddf9b3fc56bd8ae5594214b659f1c172c6b862b78650f152da553ef211f5bbf42ff4e7b4c57c1663750afaa96d2dec0b09a31bac5a5d0ba274ef1eacddaa5294d948963b5408ba85f8f794eda52c735c3c7f35c5b21f3f6494983d62be75972af58b962f6fca065203f0f89f5d5e68cd17429f19a23e8d58bf3a0bb2f1b93c78da36c81f36c224af9230c71f485afc443f3d138770d53f35a7e638a5019ca774d2903ef9fb4748f29dce771d9330ffdc12c385be9f9eff87e99c196eeb3ef68aea302cbd8238d5b2ec0b7faef502c13a9512eb1d663b9773305fe6cda810dcc52a73ab7d3e829dd3f0aa7fa1a0bebf03e6d78e1d46a20ea63ab5737922383f98d4e81449034a4836144bbfd15",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7632781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840a387e6603379014a112009a2411da1941d6134ed2075151ab84387242a9664ccf35aba413fa658c57ff8b18b7031d6819ad6aafd3907e8698aeb02d62c47660b",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-profile-unknown.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-profile-unknown--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-domain-wrong",
+   "description": "inner domain 'arqs-e2ee.invitation'",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901390abd393da7ae2b3e646986a8fc86c7c8f9cd27117162c8411bec27d62f2bf51c365afd864c1b8755dfbd7bba966960115e3398973828895ab6a1b125c1a3687a1df04c3d7d4daad8f15f22b11d38802768b001a60eb5ef86c4d3ac4cddc5d986d984815ccb223014531f95554032642908587977c5113018151fda89341776fd0f9f5b25fd087bc185e6a2599800c15a709b2bf53a2e04c9ab2b3570646b0d6580842b302daf9fde4bbb8f097208d0eec4ec2faaeb6a6dd0b6590d966df90bc292e73bced38ad1d405354715691381b116810aa4f2cb49d4ce0719cff46c8142fa480a93ceff5ed11d125e4a266f1abd8704a35abb48d195013ec3a28d63963fbf1d92541a45e1fd077e937f1a84aca3a32a62b09ae7898a0355a26d62b65e4515db0b8dfdfcf3d11413b8025efdcbecf35180d8feb6e18124",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058be8974617271732d653265652e696e7669746174696f6e016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840c69463e6249091664483c8ed9eedb7668661976316f0e53c0bb6c3d972661f6227638a154c21c3e0bb0cbbc273d7952e10f6f1ae0940fd23ffe557de5e460e06",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-domain-wrong.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-domain-wrong--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-ctx-mismatch",
+   "description": "inner context differs from receiver/relationship",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059012e860431f9a09a16ff1db0502d6a7e6656c26c7162fa82b4d2f69f91870a27612fcc9c5c90208c8a31851acbad717f939f6a7bdb5008aba87e042dc4c66da730aef06635b83924486c55c99ef9c813b1278ef7acf651634ae38a90e3a5d56f6fdb42fc385ad95f8ab36f49baeceb44bfec5f0e9ae23345a4fcca7714f19219641040471ecd30a02e01b30350dfa4ccfa154017d799b0cd991a9b7835227df39b2e602fb19af1056eb326ef99ed31f2d186d951ff6fca402a16f6832e36fb81712334c8eee6430bfe8e518c0850e5cc06608971bdd0f06bd866da9cc4e532f8a76d79aeb413ae43ce10f2be7a058734d54a659e2907b8acefaa7a25df50a29e45cf9583090d13d89ac5a71292879d63b551acf60e13127f9ff01369f890e38d9927e47b3e6494ad84774d34e5158885",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058b38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631736f72672e617271732e653265652e6f7468657258201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840c3e777196770a662c2cb0e2988177689fd5ffdb4e7a35b83ae1740c48f564a8abd1dbdd8a266bb8dce9c4b0ec768afd1aa4b7ef6556279eeae4b23e56c7bbb09",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-ctx-mismatch.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-ctx-mismatch--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-ctx-invalid-regex",
+   "description": "inner context violates the regex",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059012368491d4f6f8f3ad075c46a62748a7399c7171ebd1dd6b6cc31968ed94e8bfe32bc716e11f54b4bd93058e2e47c2db4db4037df99b42da7b4334caad1af3711f1c2470696aae034e0f2fd62c88213d80b367b6127d1cfbec3388122c27effbae367de1617c7712b3ccc3122a4e484ff150cf93793a317f1ae2bfb013d7c2fc7a2fbefb5296ad624a3c3214af806d760feaad6ad044cd11cc6775ea846e8252ac186cb4d83f9a02f1b5a9c8fc116d05b733a280da6f855f2970065d0993baa76e27344f4d45c650402046cf7205e295c827c114288223ce1aafd74d00338c22fdd0f34e1130650b551f764ce97b6de00ddefe0929628ae124587ad3a1766693014d33f16d72223840e72dc57e7e1e2ede8dd484d9bc124228269ef2e57e75e44cb5c96f4",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058a88971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631686f7267206172717358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840aa36d7d0cd7a4a8804cb2a6c609d42f6bdeb72337c4a36de237bff9f43c64afad9ca0acdc5a137bd9ddb2cc12af62f62752dcb6b3ca8ac4f7a265d0123714304",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "CONTEXT_MISMATCH"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-ctx-invalid-regex.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-ctx-invalid-regex--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-payload-tstr",
+   "description": "application_payload as text string",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013699bcf0d4f235f1038842cea171ee119e679319f45db0e3b9f2af1eefe63af952c3a86155174e850a9e888999f7c7e0c61f20d35576d0144cff740fbe55b4e2b71c8a35166c8f607b325109e10001f6a1e3a8f5c5740648c49704e9e7d4dcc8eabbf4a481bc88df046d99ee75c3a7e837f34dc4866462ff115546beefe838b051e0049c6332f3d6a1e1a2e05aacf3e1a016c6ec8b4a763cdf39b8bfb4286564fbca7ff0f1375a6fe5ca59a112fa03db86825d93504ebdfc20707e6ee104204913bc6c041d6732c3fdd7b062000ef3fcd361e39761a13969b440799cb21c51b3fab9e0b4c19edd17466ce1340c2c7e5e5e2663f10039f646adb4af56fe21f1d9e6594694100f9fdc95bf42bedbeb83f887e6a50e15584c6d0acd8295381d8bfa4d9fa9e10b158df7842e4a634bf18cdee846f0b6098a4a",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab636e65675840ac1494e720740cf2c7a4e2899babc3daee82696fcc349d94ccd40746213576b832ea66c8741b16c74ddf8c5866802aaad5f4960ea243416062d932f9a0f30d0e",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-payload-tstr.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-payload-tstr--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-rel-31",
+   "description": "31-byte relationship id",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901353e2403ad6d0f7ee0307b720bfdc97296d53bdc4b5fd2776c18e2e1eec21f244f964ab7956760a21ad6d7295248cf525a3aac39e7621d8cdeefd5018216a97d3ecfe123b2d8d2695e9012fdefaf0685c07bd8853edd60c6b7d39190fe1ecbae0f3460f7e0cff7d6f5f07baa93861908499350c414e64e7088c2749a2bae782b3e5f0863d7201fa74f1ec65b43d7652f7d497cb872df4db5322d1d7675fdf9e3ef321753aecfbbacb2edbbad93b24d548af5879fa2bb5194354f3747321c0981da05ae52801482e048efae665f58b068739a90a65b0810d4aa50361eb1db051e9ef702f5791795cbcf6f119b85e4f22907ce09ff990d3758b5e6f383881cf74c254fca73100919fd406ed13916e5336814cf70f17c0cf2cbfe4c48ee323d76a938f4671bf4d04b7d4de6787151ad305254f4497dde2f",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058ba8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273581f1f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb325820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840e4c9ff65ece5ce633d72515b7f51046e950d483cb44ff147f8698b24ce1ff08c252ca7920d152467b2e8cc1c10fbc7f6c8481ec7e3d43cb9c6419c07c1d9b80d",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "inner field"
+   ],
+   "spec_refs": [
+    "s7",
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-rel-31.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-rel-31--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-ctx-invalid-utf8",
+   "description": "inner context with invalid UTF-8",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901201012bf7e35c2f3c6ee684b97e04c3c2fcc7226bbf814d120ee8a3e3a58cc2f49cd50497e6828997effe3b0e984e6ab6123ad58af4cd89fa68f44f19ee74714f9948362ac91b024cbd550dbbc814efbce6982858db6a70f85efe68c293e035842d550575ca583383e4734f92a492d77bacc35e5ea32f9fb51fd6625f73bff6c5eb9e45acc381b0ad508caf71aa4b1051bce86ba480b1fcae169c5fbe3ed08fa04b58cca6f388abef8443041ba11d565d691bfce2ff776a1f25dee6a1402a4b94e28c519e9c50e7d61047ecb04b0ff280511902fff7b61b2dd616339bd2a5da57775d8e7d038ac3f2874a2bc9ffb27d4d3eef59873c478de508cf58c3f3520990c2db74cd4a6c996b42be133b4ae9d5cbb0458896749fc2d19caf423925f7a4680",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058a58971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631656f72672eff58201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840fc4696ddf2464f2d207b78d6fa9d38439edd4d9d8d839a4133e101073eff5b73295819e145f6917baeecb60101b55c398ee54f8570663f00ed86fbf1a1a70504",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "invalid UTF-8"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-ctx-invalid-utf8.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-ctx-invalid-utf8--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-array-8",
+   "description": "inner message missing application_payload",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901325892794d719ad50bb3630a914e9dee5a5355ef8659b0f9742436d45055c7b0177138b917b49c7f89d6fe5967b9fb5aa8b6c1e5b38b1498f886a90a994e3966ed2828c7c71feda99878a113d04c88cd0418a3ba87c2a24913d0696e6c41c2e6a82b704a178ca5c8b60157590c215dbb57cd0fc954902fac2224161032c321c51a6d3eb985bf5f856754ee3d43f78a0bf1d69ae6595c9bcdf40c030fbc161d1f7f276cf177014f5d47a084760eefd1a63736791769da790eed36b029f3894512ee9ad994ccf0c1e0498bb0fc732b38ab45239ee97fcf6cce8e58acc24afd3f7f1549042fbfe2dea0e16db53a8dfc6ab442b488de6289289325da8bbce85f4bc54789e4e9630dbaf0098f90757d4a5fb6aab662575d7c454afad689af21207e25270d42a292e83da016e349492dcb957fe95cd7",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058b78871617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab5840ce9bdc83d9356156280bfe8cd6fda49ec5e5571a51886be7713b6054b8753a1612ee7a4a1807538d46118226da1a77fb1f787416a921769a20212c85fda1c605",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s7"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-array-8.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-array-8--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-array-10",
+   "description": "inner message with extra element",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901370d6184be21abb75fb8e93f2c436ec0312114064b44ba337a72829e65f5fefc28529357184ec241d8436edabd177b7de3d1a49ffc395f539ad902c7006e40d3c87344366b7a12e08f99729c09ba860352d3ca4fc4bb84bcd09d91c38a5fe3fadfebce74fdab2880b48170b680640c247d7c9433f7c9330938a39c55395d76a55c3f880e8973aafb2ea1b04173245ec5cd33920d020de8c576824dab07ef94736969347b08cb25211ae17520d18306dfdbdb73f65504a6ae903286dd9ffc56fdc76d54c3de6fd464ed7d80893c23dbff56d809e51ad44c2dc2e3fa75243fa004882bab8cdb64a32d5d46b7c9ed050e90c2a1a8ab86cd0fcf5e90e93f011b2f21af9f8c3eed542922e301835838f517a56ba33bebeb6d53a8268f3bee9a015835d7c79e9424acd6b9e9ce5e06ee81a9ddcf366d9195db4ce2",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bc8a71617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65674058401afabefff15074eb823de1b1e057267d554574f1bd57b61857755d4e4d3b086dcf1e57e557ce3e8455edfd6a056ccecd9313c5eae6168a36ceffb296bfe8e702",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "wrong array length"
+   ],
+   "spec_refs": [
+    "s7"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-array-10.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-inner-array-10--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-recipient-mismatch-A",
+   "description": "outer recipient B, inner recipient A",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901361e51b3ca9ba6ffa03f31b36887f1060d22f10278c6f24ea0cd5ec6c92b57f901fc0861613fa014b7f1ca52ed403a42680a4302dfd5fdc0e1aff4344d0c57a634ab306989c0ef8ca8d5720a22f6cb86be66c1e33b0ed1ac37bb2c9d7968566211c3da2e1c6e4c67922d72bd9541a2893f79186698da9fbed94ba0de7668e72a54e54459446f080003a923e4e3e2ed3b4e99802a32a133c5a9dbd83ca5a1812c0102317a1508d95f544ad346988db40fcb288cd65019b592a919ad9810694adbf682f50ceed1bf4305509d6a27a681fed16444f07cba53aa1aadcfd72e00c1dbd8686a64d948409337004033f5ce1193623d23f8295e0fbc7af0e9d4e4dbbb154e21648a65ac3d61c8e4244986a410987388552281f74fa0ccae17f72cb5d67ede2b5f05cef41e8c262027928fa6fb2ca50b35836a06c6",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a350c204834a0241215f38261ba8a20a73ab436e65675840d799376cec48d2d45c84e61cab279cc66df403978a08adf5afcb438f03f0cebe570c46b1fcd03aa8707d8de69070d82c9f81a5cec593628a8e03f022a7b0800c",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "recipient mismatch"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-recipient-mismatch-A.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-recipient-mismatch-A--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-recipient-mismatch-C",
+   "description": "outer recipient B, inner recipient C",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136467db123b45bdfe20a51422eddb73e6f09507f2df4f627704fb42bb3950c192dccbeaf6486027204da8d6aa4dc2d9d84e4f0891c6b5238b8e34e89966fbc72ee1118b328ace93826aba5752797427472e7258666852755cf84441c5f65f113c8e8bdc6aca26eac00ddae9c0df6a69fb1a6c418d88b34808a070ea183c6b4247af8990574349b9c1d53c95c99ff1611435c26d37fda2b47236a9a2ece69e88d7b4947fd4135897fd58735da4f6d013b455a09dc80c7bc237eace7ca54faba867375386353cf62df0b10e5ade8e32740fdee22bf29c0895178ee9790923e77ea1d8dfa91220e3d618c1ac4244f572f586324659e9fd2557a57481ebff047f59fab422af8b06f691791531d8b46263445ac9a5389853b349b4204560c351f5e32c4b50f6077287ecef3a2d80e5840c14ffdb547bb6a2318",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a3582066b4ab074d1a9a050019a7dad7ae31d722ebcb81dfc73d3b73413375aae018f950c204834a0241215f38261ba8a20a73ab436e656758401f62f8717ae305192be90483a7a17414f95604770f32778881ffe37ee656437a04e52ed43f58475e1cdcc2f47ca74a6df28c51034f2ae3d980f534b6dbd50104",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "recipient mismatch"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-recipient-mismatch-C.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-recipient-mismatch-C--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-sender-not-peer",
+   "description": "inner sender id = C, signed by A, relationship A-B",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901366bd3f8209230408dbe19f5321e340504fbb3b4f814b7d4580054b1467eb451203ac7fa51a6ad1e30628450005fef4a496313574d2124872b28f6a014ef141921684277b6b067b88966a2b675a55ff3483b59a58b2fb926da341661920b6430557d6339e304332c53670617dc57910825465ffb2a319c431cf88a202046bd26fea3d62ecc3202d383902c096c7d9b0d855079937b68aa0012d9a487fc4912a5d034830fd4ed6254ebcf1de7da9c8f32aabded1dbcf7a39b8b1ad0111b450a6925bae26dad3cd9ce76d6f372474d2cdf0feb2823de667896fef47d252708f3b1b8b068e0b90d9a4cfa5ba4c46e402dbd35b594206c762ff0c5e54f515945346bcace6aa5facc119730db80c28db179445dc626ecd1a690d71ef902517bd03e9935fe0360f405d73f6e9ef5c4fc748ae0f8e28e683345a5",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe582066b4ab074d1a9a050019a7dad7ae31d722ebcb81dfc73d3b73413375aae018f95820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840c0e0181443951501a22cde9232bde422bd3e47e285a57692f460bbeaa18336fa8975c5004b18ce842125f70c13fff28e24f34d168398019e3efb6c7be470680f",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNKNOWN_PEER",
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "sender mismatch"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-sender-not-peer.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-sender-not-peer--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-signed-by-C",
+   "description": "claims sender A on relationship A-B, signed by C",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136d92e9ca639b998376706da0d3ec93de309951864802510f95ea8d066a5d8cb142b0bc2a633028ecbbda1ec8e46d382cc196d17b440e37c698ec51ec8c699a636df29bea5f2af047ef8ac685e70e22f39ea80279aa18d1b108fa74a745a4a335070eae5b21a72ad68b1f0808e40ec701736328fefd5e0ed2390649c7f4bad6e64a662cad7d98d0e5c09e823377f71141fcb295899b2c46bfe6e772ed178761c18957fda9e99c40794cec1b85b998dbdda0bf0a081b7555b45c78ae0d25260320b01f097d41edf1afe1eea1132affb7303fb2baa73ce95102e45c3e3efef7f682f6426764eb42121aa090bfd04b2b51b3fe601b17803eb790cb086b76c6235c91225a55d47a26f0f5883f4a73ab7fb252b41dcecac621d79c314950dae6f2624e123836b5e6d4f4f171076f017f0e17426f59f41337d40",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840a1757597dbc56460e9577d1c898ac86063bea8de52f168766405c75bb7d67d57ef810a4a12b8a644a7a31b109c7550e74c479e2a2b5cee4426629f34fbeb5007",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "wrong key"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-signed-by-C.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-signed-by-C--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-sender-is-receiver",
+   "description": "inner sender = B (receiver itself), signed by B",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136531a9a247ce5fe6db32cea1414f49f2a93e5897439b8ab85f18bcb0aa705ae0ede4883e8b40e7690c8c5474144156eab6dea38a8c767cb9f10c207087244c9063e0f4d2e95fdb13384c47ea39d5c36a79180f0bbb16727ddf9aaa5a7aa2ee1f95a8c6eb5f5ff06c3cb7d4e0c7bd69f484c56b217da6bd109cfebf911d39fdf408c7d890d13ff8797125ba119440d8e33830822fc5ee3e023085a7b4d4eb8b3655a8b7ac7059440a1a809dc45e9e9320c6574f6fe41eb519cf8943dd3b94ed2e8f93157d3dc074df427a1a0d53d5045d37307c7843e771c10e8e38711d4c65ba0433b306f44ce29a05fafeae96cad73b935a71f12da570057b480ad5cad108a0ee7de3612cb5d34707e56fdc9eda7a6f2502299bc2951031a49de9868ade65ef66bb0f0217e94edd9c3230f5f2ada05b3d186291308f8",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840eb14ceca75a2ac02fce890a95e5c1b882b70036705df9eda75784610b7a6a9dd0a6b21f851fa9d3e16bfcacf3d77782a77645333cf49586d43473808bf86860f",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNKNOWN_PEER",
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "sender mismatch"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-sender-is-receiver.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-sender-is-receiver--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-reflection",
+   "description": "B's own message to A (m2) re-encrypted to B",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05902360d4385a677c4c85453d79bede4455958e11e47e4989b04c8128703e36b27c40dcb01f9bb249bfb154bfd910b1d4a94f72499c6b0903beb2de3d3fd2cf8e02b4bb534e0ab908d9d3209bfb00d4a200e99d7ba678f1a2382b1c3137a8bc0435a2b4a63cd071f64e98056f4f418550f9327516f179eafd6db565eefbe274d8775302fdd1f308ced2b11e90925a18cd7346a06b1039d7334b74b8dd4af91ef698664f6dd3562cbaf19a9bfc7197c3f0e734f093ef81487c4c0bdea6d66c212bfa191ffc6d78a27870398cd6d65952c7c0c489650bdd6ab3b3953b2e9c4d6c78a8a46a2cc4e84afdc8db4fcbd229c0ce5a74c52e221b968b200fa162b2c77034e625ed1bfa0e4aa654d02575474b2d1ea05726ea4d604f1af35a363ad306deb290bf767956d60f293681c7eb8edc8e136b5c90bdc46f521485b6dac5a1f3c1ffa9964d0134eeb39603ba5d31ed80bd5f1fe703dc540ae9d9890ae2eba3bbe252a1e7482c40f3746d659ce078189dbd1cd57fd1eaaeb8c0fc1a5312bf9e714b4db683b4c1a323c5e143d3ac084144b4e731939ad1d3458d304d2f351463a60245a894d75fa889e5e8fe2511d0b7238400e7a18edf96fcd915117865e2dbf4663377e35e7354304bb753b8be57dde78eb1baec9103241c3839b6fcae0a2253ec686fcc906591d7f1472c5589f4d1ed5dc2f42048461a1b588d8e3d7e5ce8d2467633f27aff44de0e0e8abf3089baf0ae273e694c2b0fc68cfd79089cab8b047a1fb54fa5b8ff041dd4c501d797150b1ca6ff27411f4bec522c0",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a05901ba8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a350bed83c07d8c2c263cdbc922c35395f05590100000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff5840ab2640367df8c475e87f286dc72c0ea36860b70e67a61b1b0cc5d11319e1b0f0a50dc63128400ca799f1c60df8f113e3c7e18daff5065fe05d1d8c08a644c603",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "reflection"
+   ],
+   "spec_refs": [
+    "s8.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-reflection.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-reflection--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-unknown-relationship",
+   "description": "inner relationship id unknown to B (no pending invitation)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136acf9cfdd88274af90918ccadcc91a3a2f22d6a72ae2665f824378797afd08c1e686efecd813b1a4d46f8f46577945aa8dc15c928c7047081f1ce78ecb945613573191313b3f180caf3a43637b1d25f4594ad082b140ad42c79c9ba1faa8e202f4d215eaf9936d5eec6e3e1f5c6a21419f5f3fa46ff768538d669baf8c4da0b592a7196de99233a491ac8790e2bab3f2e46d15fdd81e8ebf646fba5c3e0c91486c63498a58d6e0e207b9d7a61c23a2c89aa7f10871a73e627882b2f63b9982d52323ccd4165a39445b7c34fa4148a173079de04b22094b920381b09e5fe959bceaa22a18ec63f0adefcce59df8d9ebf17555e7465bceabed166b002098c82940c0e8bfaee8e8b35dc983ca6d690d484e730a5306f9a078e5aa068025d88e0c5e5a4821d96a3e39846e8cf4357a83c1ed7e91f0eab38ba",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582098ee341e7319abb1de11c485bb95ed3c58016a7351fb708bb206fcc9fccb34115820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758409b830237857b676a02c98855103fa3171b87d6be927b857b8f230b9b863eb32f04a63a52b2f788560d4d4d85ebf489fb50270b7e8f081dc79f127ca23a316a0a",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNKNOWN_PEER"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "unknown relationship"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-unknown-relationship.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-unknown-relationship--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-inner-unknown-relationship-pending",
+   "description": "inner relationship id unknown, B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136bc8c8cd988b60c8e63ec1d379766c0e55edcabb6a59c61ffc9d330273bc97d10fc7ddc283bf5189e875eb616ac6df57c73ac7e39826755abc010c772b74ac71b911e50aaf634d2c795744a9b1a1b5220ba7c010d07ccb3e022e07992f4187e0352dc101f6824a33a6846e3d8e984663d7457795ece282aaef5330f840db1cc73397458863e4e2c17b4ca5ed8714bb79c6b64dc9439305ee469851c38af03593763f9e684c99df5700d839e2a78537551823a701127be6cabf833185d88936351fd5e9d850c91f9684e2dfd93475e2a87de67c7b52053e0b7b65153a3fbc2a8ff538d52736c2afdb285f8a12caf9b13ddb0948405da56dfb8a44c1b97fdccd9857c88429e3ff9723f6613bce2eefcf6a2bf3602b3bab1527606e2b26f2cb87a570684918d2c91e465ddea94caf5146b32449375eb8648",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582098ee341e7319abb1de11c485bb95ed3c58016a7351fb708bb206fcc9fccb34115820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758409b830237857b676a02c98855103fa3171b87d6be927b857b8f230b9b863eb32f04a63a52b2f788560d4d4d85ebf489fb50270b7e8f081dc79f127ca23a316a0a",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "unknown relationship"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-unknown-relationship-pending.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-inner-unknown-relationship-pending--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-unknown-signer-pending",
+   "description": "valid HPKE + signature from unknown identity M, B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013641c317db922f71bb4601bede1492e3f5468fbbe0e80c62df25543db41e35c50bb018082a75bcf4cf86178e950e360cc289d90862a06f880cf6efb4730996db369eb7a25a363b0c797c76ada2572849972eb956cbb9d56a4b79c2d31d066168c786108f1dbf4dbd76d504c83fa4b5defbc37ab27bab2dd1c89aea2b4281c5d7e010ed6ebefbf3dcbc979c497f279f5a2580729a5bc79dee57f625367f03a3bef8f81713b77b4eb9c2bce4e639cba8f94eaae8eb360ae0ebe8e6419f6ea4831cc6d9dd877b22a63b61db40ed1cdd81e8244361527a83604c46ac0ce5e1eab62822ad76a86a76e794b7fc60324dea9304bd414e1e9cc0ef1b774d8d96bd807ced762e6b15bfcd8e6d648deb76cb94c6cfb2ac3d5c45a9d262c0823135e6392d2fbb03c70c68231bd514157de47c469493c47d04263838cd",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582015ca0973181e3bc121b21020de8a13674c6276a43b28632536f0a9a15e53d74a582014b492551adc47848de080fc7cfdec308eed7671f6e30c5ac582014add123bc95820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840638fd7d94d1cd14338fe48ff8fbbf6cec6529ccf8916a50c9cd58308ac3b14951722b2637bea6a0f4d35280e6290f284b366cbfac50bc34e5782f372b82b820f",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "unknown signer"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-unknown-signer-pending.cbor"
+   },
+   "notes": "No trust or plaintext release; must stay unverified until a pairing completes.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-unknown-signer-pending--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-unknown-signer-no-pending",
+   "description": "valid HPKE + signature from unknown identity M, no pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136069e91d975398d96a9c3f9b7fadf4fdf8dbd48a9d62fb624ef2e4de2f8de9306dacad7c0ab60b7e282dc9c5d38b564ce63a2c67035c24bbd25028a9ead2b3787248128b10a79d25e8166cc3f91bb1de2b642f51aa97b357b6250573ed5e01c2ab53c58757b87fda43482a25ee2fbe4bc157ccd7a84eb9ecacf282300df1a4913d873b54b75f042f226640e46481f4dbb89dfb73d703de50deb3912dcf69bdcd67b9c7932dea41f6c212ef078e1a99bb7777a1c3e4df224d83fc712b26d7b654b84615a9f50e0e1fdf54dea760b45ee8207d1fd05784be425da7d07477d42228807cac58e26b662c5b779dd69df04c0f411b3dd6a4c4e3dc07ed4d01ad009a851f62983bc04a32aff8459b606bd5b5dedd1618b0563ccd312b7deb0a028a6d79b59d76ea7acfda6e45d5690846887c9af8d6a0636c94c",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582015ca0973181e3bc121b21020de8a13674c6276a43b28632536f0a9a15e53d74a582014b492551adc47848de080fc7cfdec308eed7671f6e30c5ac582014add123bc95820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840638fd7d94d1cd14338fe48ff8fbbf6cec6529ccf8916a50c9cd58308ac3b14951722b2637bea6a0f4d35280e6290f284b366cbfac50bc34e5782f372b82b820f",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNKNOWN_PEER"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "unknown signer"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-unknown-signer-no-pending.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-unknown-signer-no-pending--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-deferral-blocked-by-context",
+   "description": "unknown relationship + pending invitation, but inner context mismatches",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059012ea61083d434832ead3f612380535e688f94ef1141a11a0097306546af408e207ba7142d738958ad8b4a65ea4ed0d7410b3456da09ad506af25432af9aa8d81b1dfe803d5077b43456f6339aa2a18d3bfccbc9d94e89bb43130aa82c78ae14cf5cde099ccc4cb1d9a1b740b1138afce73dfe8950ac46f7e745738204632a0ce6cdbe22f1c70ad8ebeefabb53c81f8f01e41a1463d8311d2e7c8168ac4df8c7beb16f93a0d75f86b2508cdb85b17d8b439e5acb8a87597ad5d27ac8cd178a2e9daafcc2cd04eb73ea204b48812f6cd42e5437d7f70c266890fef3ff1cebb6899577f2144b500a0bc9e38e156bc225cbedec1a6573782c80d4ff0860834456fa9ccb759b5d34dc86ac5964795411a972f1bf5c0e5dda8db69dbca83556789c5b718f0af95634c5fc957708151886014a",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058b38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631736f72672e617271732e653265652e6f74686572582098ee341e7319abb1de11c485bb95ed3c58016a7351fb708bb206fcc9fccb34115820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840df12ba318a70b470c24a2337c711ae5eca1e8721d379bc78ffe5df3dd01768e37c0b63baa70c8a57d15807f4670c235d774c4522612f98f300251266fbc7bb07",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "context mismatch"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-deferral-blocked-by-context.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-deferral-blocked-by-context--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-deferral-blocked-by-recipient",
+   "description": "unknown relationship + pending invitation, but inner recipient is C",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013605d7276656aca82740e566715254b812d9281e0e9332ed2c2090477d40b688250a8bee3e49656a7aa257e8c484ca052a612fc03de0155b6f6ac550791b25f88afe0e315c895d1fb72e153127f651144a1b1f58e415dc5feb3ce72fc40ecf7365b0feec78ba2e6a635ed9ea8cae75553f2791a0b05d84e5db525e3c7d29eaca56d6642e6b807771cd2439c29a44b33d170527ca3cbe94a9422f0cf0c8827219f50fddcbc94c641cc8c69590616484ef55be826d6fcf9d7aa5b5d2306b01c6be3cf33646b085045d3c717545acbbc73fb17212ed0094f5ffa01b8f53d1c3bd47d980973c42f21e3da8038abe74176e9336c6391e96ef99bd11712403006a6c0c352780359c8a5eebe0cf9b84b6e13e38e6f502c3f36e1a0f5d300ce0fe920e9a95845c1c506eee1232560aece1f692328d5b5bf078d3e1",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582098ee341e7319abb1de11c485bb95ed3c58016a7351fb708bb206fcc9fccb34115820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a3582066b4ab074d1a9a050019a7dad7ae31d722ebcb81dfc73d3b73413375aae018f950c204834a0241215f38261ba8a20a73ab436e6567584054e10a4c70b59c602075a400e8cf0c3a7f3222ead894c7cbb26adee23029bc8d6fa39c85f7d5b96fb62765124d2324bb33dcf7bdd45fe60d0ede84c19a656304",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "recipient mismatch"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-deferral-blocked-by-recipient.cbor"
+   },
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-deferral-blocked-by-recipient--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-deferral-blocked-by-profile",
+   "description": "unknown profile in outer header with pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76325820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eb1aeee34a5af79db306796122986950e81f9d290d06efa9d342ddf632f56c37559509fffa2ea6ece1a7003cac52f4eea240220702eeb33aab07689e6a7504c1251df72f54de9cc4af289a59fe9f6b8bd446c216b3ed8eb8e1274fb0f160c41a910a1b88c2e0fe5097fde75101ccdac2d962ffc72c23dacc48a23768a213a473dacf7bdf8f7656321e39bac59436af5c4e3741a0cc64948607d11c29c83f51c45cc5a9a9797591590b8852e0641817fc8a9080602d6062c82b1595200e6bc3c20d31fc96849f78bef2a740cfd152f0ab1db4102c0625ffefef191fb8268fdba0c6cd25677057db5f27ea38604a49f8ba5de90539210b94b75b32a19c27acce46064547d29e3a4acfb6bb7dc3df2ee7a9a30a679b89f1eaa7da553a139870775ae91100a2e843edd4360b9b0530b1523ea22d779b49bbc27bc32950360cab501e0c8205be6829e589a3ba087059645f4292e9944efbfdab535693661927663",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNSUPPORTED_PROFILE"
+    ],
+    "stage": "outer"
+   },
+   "defects": [
+    "outer header"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": false,
+    "instance": "cddl-instances/env-deferral-blocked-by-profile.cbor"
+   }
+  },
+  {
+   "id": "env-m1-unpaired-pending",
+   "description": "valid m1 received by B before B knows the relationship, while B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "unknown relationship"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-m1-unpaired-pending.cbor"
+   }
+  },
+  {
+   "id": "env-m1-unpaired-no-pending",
+   "description": "valid m1 at B with no relationship and no pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNKNOWN_PEER"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "unknown relationship"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-m1-unpaired-no-pending.cbor"
+   }
+  },
+  {
+   "id": "env-m1-revoked",
+   "description": "valid m1 after B revoked the relationship",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PEER_REVOKED"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "revoked"
+   ],
+   "spec_refs": [
+    "s6.4",
+    "s8.2"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-m1-revoked.cbor"
+   }
+  },
+  {
+   "id": "env-m1-revoked-plus-pending",
+   "description": "valid m1 after revocation while B has a pending invitation (tombstone blocks deferral)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+   "outer_cbor_canonical": true,
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PEER_REVOKED"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "revoked"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-m1-revoked-plus-pending.cbor"
+   }
+  },
+  {
+   "id": "env-reencrypted-to-C-C-fresh",
+   "description": "A's signed m1 for B, re-encrypted by an attacker to C (state C-fresh)",
+   "operation": "open-envelope",
+   "receiver": "C",
+   "state": "C-fresh",
+   "input_hex": "8283016f68706b652d656432353531392e7631582066b4ab074d1a9a050019a7dad7ae31d722ebcb81dfc73d3b73413375aae018f959015ec50103fd1cd4b9aa30fffbcc55f16a54b03e22a9ae611756ef2026fefb9ba42bab203d4f35d865442f31adeed2d728d0a82ebb80fb7148bb462dc00e264e0e620bc02517caa4c98000a96e89d252370e2bd41272b575e403fa4d02f25b7503267216b96ffbe247767dbf7ff10d71584d5dd9ad8395b546486872aa86be71911f17da34a2e447f487ad5b518479d257c7649d14874486e875ae2a65790ad687defeea47bd136f081fcee9d466e5b2292cbc37776f94abca734388ebf76f622c6fbef36459c998e045b81ac8cae4f2030a82b1f5bd2b42e75308e687a60a1133aab84a73419a1d2f9e7e5c83ad386f7872ae83782941acc1e02872738028991ca4c100791d71a33ba1dcb419f16df4d82dae57755dbcdc86549a484a74a5653a5ffa6daa5bfd54174f4c9d5ede2347dc66290ab823985d7921fb11d442d4029034ee3c530a0d87db5e5540b667913ce62014587325b35a47989bc170cf78fe",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "wrong recipient"
+   ],
+   "spec_refs": [
+    "s8.1",
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-reencrypted-to-C-C-fresh.cbor"
+   }
+  },
+  {
+   "id": "env-reencrypted-to-C-C-unpaired-pending",
+   "description": "A's signed m1 for B, re-encrypted by an attacker to C (state C-unpaired-pending)",
+   "operation": "open-envelope",
+   "receiver": "C",
+   "state": "C-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e7631582066b4ab074d1a9a050019a7dad7ae31d722ebcb81dfc73d3b73413375aae018f959015e9c08b47ac729c490c0eda056736b9b10e22eed2a5c63dc12d20c1d633965a40dad2df3bd002c458b10d920e9a16e250a77507dad3a432cfb5231f8e8bc6d3fffa886b1cefaa65060bae6a14e9234a53a94aee474950fc837aefb0b7261b535d50b9acfb61ebb97c8a60b820a9e8e60802579445235f52d12cda008b80a4276d157d886cd44d4386b65683f1c82b3c0b2f65a6fd9c5d8a671f1ed347242a296a742a2d75b9673e40aada0f011035faa4eec9119f7964cd7ad946bcceef2061b00811ce27e53c73f09a60f3ebeaf824be3fa32fd7a798f877539d650f6f850c650bf312612c1a46b9ce477eec484df4b2af9a855579c94b1cea11d7e3d17f127333c8cd7afbc07ff051fe8e0f35fca6eaf4c994f8d593c91b4250e7cfd562340a4f39ed426d22e41e04d2b26e5fb4ceb380cb54cd0c6175aaa69eaba407fade77c026daa524634a419e9a06bd6552eca9351a5b98bf9a0feb6c02253dbdfe8",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058e38971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050bcf38f71723fc678c260a3bd6bbadd3b582a68656c6c6f20422c2066726f6d204120287075626c696320746573742d6f6e6c79207061796c6f616429584077a7c773e3b0a5f1c4474b95bd3111e881651dc28160bd929601b9ffadd2d8e3fb2037bdbd310f5917a31c49b45bb39c2185f5900ac6553ade2257cb9c6cb801",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "WRONG_RECIPIENT"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "wrong recipient"
+   ],
+   "spec_refs": [
+    "s8.1",
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-reencrypted-to-C-C-unpaired-pending.cbor"
+   }
+  },
+  {
+   "id": "env-payload-at-limit",
+   "description": "64-byte payload with max_payload_bytes = 64",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590174dd15f1302c0d8fd8568523a76d31f829a97e452c6708d9cf79e51f4cab9ae64f7973d6d8536afddc4dddb869f52d216d7639d0b8bff18c1fddead5c691ab1e33366c0388b33c34ce43a45fe0096bf5781c8a7a9c56ba12fc7fac65cbc9d7ce00f025731b9fa022a6ad39b811949681caa0483f12cbdccbc0a9cd525edcab5c23abd05df9dc38b4faddcd7102a0d19238fa3e5066a6b813924bd22cd4afac597a96a9e1bd7916937d49e5a7d8f5cf5540f6918b63964f0db0688dba1f61555a16f69117c429a70f7b61cfd949c73d375ba89b1283b1b73421a7d38e1b08b42507791842adf683464c408ecf58df78d270d49d703315110fba534cea45ee720d1f45945beec428afc4943c40cfc419ea1f0a46112ce22cbf1cb2a5b8ec18393d629638c991e53557b6894ef023d2b96584954ae0c0e8c85f3cd2618d60957e6dbf6093afffcd751e0fca9959c045d3a14f24b5465808a787029914cb656e997ec9f052a26b1c95c69af03230c111e330c1eebbb001",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058f98971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0503992652c1cc8aea13d95549e5bb4ca7a584041414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141414141584094aa0a3bae1e265ea14867c590022ebe0b8b361b17df35a6adeab8b0c78c9cd76d7d7f53d1b92f1b10748f1a70e1091b7c5bcd8d7e5023c548353b3697d84709",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [
+    "size boundary"
+   ],
+   "spec_refs": [
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-payload-at-limit.cbor"
+   }
+  },
+  {
+   "id": "env-payload-over-limit",
+   "description": "65-byte payload with max_payload_bytes = 64",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901751c0c5f32d37edf888b821c9c59ff609375e3d3bac4b494aab969da3f7bf48136c528e1b37b5703b0c7dfb08c6e05253f695d43c68fcc3edbb6de4c7f3d3c842c2755a0f70698119c1988134761eae96f600c1fcdb97a5086438add822a5c4723ae07b5c81cf4b2cda1ad512a9dbf34b18cba7b3c012c0f49300247ef273cc43b3b2aa84da8069fd94a46ab61d1e309d24ae34600f492caccee85c180c0c79ad6a2f13930b34693f10c9f4ed2ff41f0cfdb19202d385eafda0c6901f7ef346b1c4c6ccc07410f3dd7c43fbb3a960e56b593508729f1756e89bc95dc334c75cfda911643806466a0bb5cedd46e643a293a887eb84c3e07af38dc56686a618a058068b211e32dc6a4407086a9c2faaa75cb324106e3a00cbcf232214a2aa7a49d884f02470367bd837af8fadc592dbac8f9ea697d41945e97ef46464fecf5c3cf45f9a9752af14fc2ad6c088dd3da3f4d1b7ce5d67e0f053b25dcc04e5676275c4d0ac7ac22e1afde0efadf983aadc8859bc49582af5c",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058fa8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050112642d485b2f7debbbc849ce1adbc40584142424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242424242425840618d519ddbd9d0e5efc0afb876c0ba675b4178c07a53ff2527399d7cc73f684cd3c993b8dd22a6876de750f5da65054b3e1a3fd6b1bb23f4fae915f2400b3805",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PAYLOAD_TOO_LARGE"
+    ],
+    "stage": "size"
+   },
+   "defects": [
+    "size"
+   ],
+   "spec_refs": [
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-payload-over-limit.cbor"
+   }
+  },
+  {
+   "id": "env-envelope-over-limit",
+   "description": "envelope larger than max_payload_bytes + 1,024 (64 + 1,024) with garbage ciphertext",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05904410db25cdb74d9ed5594e1fdacb7a68dff67b3b9650dbfc2b9edc3afb756edb2af25fd511f2bfc5ca17f9c6b564913d0cfb6d3ad3f031025d725e7e3fda50e1858ae213cbf8ef48b0e965b9d0b7bab83d47ae73726ffd4b5d1dd40299cc4911defb03a33058129989c4d003aff54eb172228c175566c7f954f1ecf358102e0c7ef4138c68e9aaaf4732eac35036883ec6ba874fed001ae6fbcc7a2f5c047cff7a1255201cd61cea7c676e18f9b4ce16f421d3d77e2d02128c58571bb5da7a2faabd746c075e6b3cd35168a885e43f5599854c97f6f802f4f8079cc3819635deabfa105d099e64229b310f7aae05f8fcabc0b18dcb4be75a1ebbf6443dffe2029c17e13fe4d21b854f0cc81b4ebc0b350c95701cc3cd43ca62afd593012ae46fc80be4afe2743747c0fea139aa9b5c60bf50c12d368356e764d5e1812133f01bacebc0a1a70329b91f4ded77d65845af4beff9e2b28e3378b37c8de457a82026a8f23d0d92b1c0093910d3c54eb14f00c4230106a1ae79269793183993c0ac6c52d2f7f340b49c4fb4fcec2641894b9a3c4f07c8f803c268f4d9f45439e70ce67ca56f56bfed5d1d2542aefd641c803f27cd5b5cdc4deabd32a8f96cf4814ef5debe2e869fc889d5cc1b7e4e205132442d5999a9009d50bb1628cd4e5c58ddbd1ecad26698b3e394e561625204e0fdfaede1e3c07f7137d207b12c039fb12be20e1cb4587775cf0f6672625693fbae1a6a4124ce49ba8e3eb1e54c3b545996dcc64417b73b2a9bd6de2d6656964f96b222a81f2227359c38ce137f411d08a97b216ed6a7ee93bb6d160c7cce2b433ca322d74ef1ba6998d7b37f362b1a8cab83cecb2620a42591bfec29974de813c58d303f8241ab6abd3020e263d554b1106737a66fad0b2c68d69a1dfaf1e48af9069eec91dcdd1bd7c5081c4e157915712ceeb1f0c3b0aa0427abe9dd95f66a24f639db981f5c61e3f0c7c046e86faa357f6cd18853961f96d145a2343d66601dbcd1d1bd9ea4420ac25eb6ba3570f085f70d4dcce8de133372f63b5b443c96a313aca35ccbce7d6cb612bb6085a1c12e60c4d1542718a7ea8d5301b63db78f6a844a33ff6c8dd853f9e8bab94a0dcff816cc2989fc609d28aa11bd521efe9d6cc88eded04824b8245763a486b43ee07064347e852bd12af9e96a35c0d4daa5a2cd3101c7925e1ebd2fcb613137adcb6fce819e060b56e3a25328b5bf41448dcdf9d1aeb04779c31c365934024cbd1dfb620ef5dfd91b3cd49be96b69c8e7066c813fb9e5b18a74f0550ce4113289efdb4bd1da38c169498a184ad3aa4c5ef424d271032f74f4d77c52eca10c25bec030026559ef2a6218c5e6825df551bfa12b907d366521718bdfca9d9c7500e6d2bca9db5f94a0090cfa1706f1fbf921549ef2f23697524905020d7a2ce67c361ac6ac6f2c71b12694e04d48843cdbd7d6548bba251056c911b5611bcc815e144687dea8969e0d577f6beb53f447c91e1633d6e8258981dae0db59dbe1bc830a8901c6f7209",
+   "outer_cbor_canonical": true,
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PAYLOAD_TOO_LARGE",
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "size"
+   },
+   "defects": [
+    "size"
+   ],
+   "spec_refs": [
+    "s10"
+   ],
+   "signature_valid": null,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-envelope-over-limit.cbor"
+   },
+   "notes": "len=1145; the size bound must be applied before HPKE work"
+  }
+ ]
+}

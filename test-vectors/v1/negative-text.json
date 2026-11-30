@@ -1,0 +1,637 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2",
+ "generator": {
+  "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "pyhpke": "0.6.5",
+   "PyNaCl": "1.6.2",
+   "cbor2": "6.3.0",
+   "jsonschema": "4.26.0",
+   "openssl": "OpenSSL 4.0.3 29 Sep 2026",
+   "libsodium": "bundled"
+  }
+ },
+ "base_artifact": {
+  "artifact": "invitation",
+  "text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg"
+ },
+ "cases": [
+  {
+   "id": "text-padded",
+   "description": "canonical standard padding appended ('==')",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg==",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "padding"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-extra-padding",
+   "description": "single '=' appended",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg=",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "padding"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-noncanonical-unused-bits",
+   "description": "last character has nonzero unused bits (decodes to the same bytes in lax decoders)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDh",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "noncanonical base64"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null,
+   "notes": "4 unused bits; lax decoders return the valid artifact invitation"
+  },
+  {
+   "id": "text-standard-alphabet",
+   "description": "standard Base64 alphabet ('+','/') instead of URL-safe",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV/bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW+2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7+bBVggqkfEYZislIgtfJme5W2hq+JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f+mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI/dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "alphabet"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-internal-space",
+   "description": "space inside the Base64URL body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0Eq V06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "internal whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-internal-newline",
+   "description": "LF inside the Base64URL body (line wrapping)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0Eq\nV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "internal whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-internal-crlf-76",
+   "description": "CRLF every 76 characters (MIME style)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7a\r\nNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0K\r\na0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2Ut\r\nZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_\r\ndcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "internal whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-space-after-prefix",
+   "description": "space between prefix and body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1: 0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "internal whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-prefix-uppercase",
+   "description": "prefix 'E2EE1:'",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "E2EE1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "prefix"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-prefix-version-2",
+   "description": "prefix 'e2ee2:'",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee2:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "UNSUPPORTED_VERSION",
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "prefix"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-no-prefix",
+   "description": "body without prefix",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "prefix"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-prefix-only",
+   "description": "prefix with empty body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "empty"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-double-prefix",
+   "description": "prefix repeated",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "prefix"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-invalid-char",
+   "description": "'!' inside the body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0Eq!06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "alphabet"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-nul-inside",
+   "description": "NUL inside the body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0Eq\u0000V06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "alphabet"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-non-ascii-inside",
+   "description": "U+00E9 inside the body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0Eq\u00e9V06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "alphabet"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-impossible-length",
+   "description": "body length = 1 mod 4 (one char removed)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriD",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "length"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-truncated",
+   "description": "body truncated by 4 characters (decodes, but CBOR incomplete)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOW",
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "truncated"
+   ],
+   "spec_refs": [
+    "s4.3",
+    "s4.1"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-exterior-whitespace",
+   "description": "leading/trailing ASCII space, tab, CR, LF around a valid artifact",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": " \t\r\ne2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg\r\n",
+   "expected": {
+    "result": "implementation-defined",
+    "allowed": [
+     "accept",
+     "reject"
+    ],
+    "if_accept_bytes_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null,
+   "notes": "s4.3: the library MAY trim. If accepted, the decoded artifact must equal the valid invitation."
+  },
+  {
+   "id": "text-exterior-nbsp",
+   "description": "leading U+00A0 (not in the permitted trim set)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "\u00a0e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-exterior-vertical-tab",
+   "description": "leading VT (0x0B, not in the permitted trim set)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "\u000be2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-exterior-bom",
+   "description": "leading UTF-8 BOM U+FEFF",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "\ufeffe2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-exterior-whitespace-257",
+   "description": "257 leading spaces around a short valid artifact (raw length < 5,724)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "                                                                                                                                                                                                                                                                 e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
+   "expected": {
+    "result": "implementation-defined",
+    "allowed": [
+     "accept",
+     "reject"
+    ],
+    "if_accept_bytes_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null,
+   "notes": "Ambiguous: s4.3 bounds raw input to 5,724 bytes with 'at most 256 bytes of exterior whitespace'; whether >256 whitespace under the raw bound is an independent rejection rule is unclear (finding SPEC-07)."
+  },
+  {
+   "id": "text-raw-over-5724",
+   "description": "valid artifact followed by whitespace so raw length = 5,725 bytes",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             ",
+   "expected": {
+    "result": "reject",
+    "stage": "size",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "PAYLOAD_TOO_LARGE"
+    ]
+   },
+   "defects": [
+    "oversize"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "text-decoded-4097",
+   "description": "text decoding to 4,097 bytes (5,469 chars incl. prefix)",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:jdkptrDD1Y1hWEO1gApMjKyob3OTwDHpM7RHNnNc-ulgx_XaeaAwqIqvdZ2GXh2Lxk8qd0ikZA948fuoL7f6o94SY0-5oqUvWTcx2LesyNy630ep239TdhX5Ee71F_2qP3UTALmUe2VFUDZ8CfY7LMYVa-axXVR28nlMjGUzWlKcL7qrhTqmWJgN0GInfHWRXpMHuUkYRs76YjtunZ9LNf-LtSkMAq54G7FAKPZNn6b-kJDH_2yj6vREAOkcyoxFyUjUlkaeTBIYiFF3wEvdAS32uVPTxRiB-vSSmsDE1KQXGx70k6Rzhxs6YFFiLSI_WLhYocj9zylNn_PhupzX0pzPC3h0O-ucv1O4vu8SAJUpzbEIWxegXBKcQMTiWgBwDBIMkxk_B32NeIyGjuz5TUtKfKcRcVBPfDbVxg6opZC3R2dzu_nLqHZ9h23lvHUDX4wjJtgO_lGWD9mvA9r1GpEuEZ8lRLKvQNBP5oM_-Gc3Hm7dMjdfPjBuOqN_HkVWxENTvgVMl_TymEwUIWnZqldkzfCr3349DDHk23gTtZWDkH3zplV0gDgpSjYOGvjWj3nuw_hWT1-ZjyPXgXMBBqrtBjON1s-ACx5-53wpc6dcfVlbnFbvH7IY82mlrmMMD7u9RoDBvFMFVeJadbgbuZQOlrcLBjoDPmvMFj4MsCZff9mDIgw9XDfBcDrc_f8KB9kA2fiuRFmCxjxewLuy-pEQgwJbkZbvDE94yIEU3kcPxFsGN2tyhND4p1SPDvuM8G8Og4lCGgD3yHaKPkuwxIOE0RuLeXIe81DqJPqYGs39ayqEP9o06I9bnqk35fxYFI3ZnoZePfAk52vyB8udO7PBVhZtYQXs9Ep3Oxh-TXjSVE5d9Qrf8g8wI3oQrlnrvBE81p5gwWIsMuUh1iRKnDT_pnwFrCNk9xN0S8cZFF54sq7RTGOJwoVURY_Ds2QE3lyp41lbLhIHckclsFURkqaEPEJC8VeialI9iabHclin3JFm8UCUiGAbg5B_SMBGw12P9gBGaErtTLl1nt1shTxJOFDNH78B1XGwRVlBElTo7UChidB4LpG10o2Q5so95hZEhYNVSzeo2KMsC6g_9D4Spvnhn2lb7u4jJubWHuuigAZh1Hpg535jaMSejGcKJ4Q6c4uEwga2XKXUZrnGwGQL5RhxBM25DX2N8hQ3mTRc7M9ZrhHWxXtROhm4wptKdoT3F-DNkpZg70gXUnYuIKoUbV1ERT52DeiVgLzQlp1Sb4Gk9H6e7CtFeDByhLQLF6bL4cKEVWbyLuqqBX8I0gOb1EO1ApqUrmTPhuopSLp8vvkwX9IsvxN2j_uF1a0Y3ACuiyuwWA06Zq66aaajbGG8YrsWzbTkHtmqRJf03ARkq4hu8WUF9pkmuN63rrAPqWvIAQBzjzvpXCq4COIXnVG3aXrccZFmJLhEx0tNXdlKKOMuBeMbDgVigdQf1WMp-j5zUy2odtdTN2tMySWGfoQd92Bf4ITeDIUbJjnCJwFURfGr8b_Q-ZdsGrsQlrph94IRdcaEpp5iR-gp3mjwr04JzGrM0wZtodrGd43zsBD2Yzz_I_Va-7QjzN3Tv6BUlNzmtLTax8d1990PuxEiHk3bN1xWg4-M9-1nYgMLjZ0segT4p25KBglby_KFvuZwBUbIKXfJYIE4wztKeRh_t-pHaJAwT2i-E1W4tBfzPg6o-45qlnFGKffQ565eD-bBuvgKtCQoOXJgNIsXMTEWhf9VoSPCqKbntJYweCmJ3a5Jmvxq28E1Sowwqefr6xX2-VIEMTKHzaFcgQRUJH0arbrRdubnx6EfTFkg4W5Lg5fmYU70U_DfePEWOrn55yaRpIBKrPX37WfIMEQ7kq3HDELlXVLmFN6tFTYZdT20_smE90Aut5Zan4ZSgkYaiRmE2GvNAHxV-BGjnxUglFSz1Op0ZTeT_mpvohbXB6zvzALREfFL02X2eACbpP9JV-dNOCEmoXeeUwk7yYIRP9AlJn5-Cqhv5U-1FePYlUcEtsBvgcrCKhuEB8L1ReMZaGyGX0BWbYcl2fh6s8TbVfPXwUV9JXlxU5VOoBdQo70rn3B-5C_UsmLI1AbS-UIIikaqF1RZ8JM5D_7c8A-t8TUah2XBbdT5--KmwwlhcBiIHnW3FPhIAxhWLB0EnaArtObQS2kFvE6-88BY-a_Fb0eX0OrbmvtrsrqvB7_hPAPcjhUpyvIP-Af4EDBDXouiA9UDSekJBXM7BK5bkYBBeWiX1CaA-6tTCWjNXIjhsQ8__wc_jCsyu7kmJibk-nKyT6jjhT2Nz5wbot2o_2UmODzf_BTPZ3ZndT0-u7VsXQs4XTzM5q2bnvg3itYKfeJKhzHYV9XAEqP-cl5eDN4zU2dRfCMKthhOVOmJgnA4e6LGmRrt6ilg_RdwQa_q1G-D471kyYQCEEF1gX_WKkpAsXgrete4k6rO-vXt5ygME_WwTmLM3rQQKDfgZaGbboUC3ITPV4gojAnEvzfe0_1Y_tjsMNZOXbck7j-Ou42oCkPRZh_RwOT4W6oS6OwKUd2RSKLeJWrX0WzJcrt-ZYxLwy1_6RxD6P_A-emJ2IQLwHdD4ecAUIpv6I0bYW6WKH4GCsZyGCSWqImvXh_O5feoZV-HqycVzfNDfYvYVUhgAZZb-U2GtpjF4UFmyW0qEIOYOhbr2pkLS1t8-8KVk-NGzSfp-GNAlMWLGQqiQmgWNOJs0rQviNyREVPSVKGYWEcCpwfq6NkmODKo2XbuzNlgGMtUnNFYtMkM2G6eoOdLwccDAPM7T2ScTRvOu2RUnbQWtcgh-AsQvHTMcKm6DiD7jm6a41fgdLzPzo1czfhOqyzO2V3INy8lwOjTI8fW8Li03WZ2OE6DRWirTkjJZ7_2wYfg-ffviX9Uq5HzwSOXxjY7M134_cZAfPIkKUo2jQEstoP7lOHgjh2bAiJCsSmRHu_L0iWGvwhFZSEBO5qxZoUKa8lXDBRk0olQwHibUUgVdKbzHvRuBJ9TmcGblRzRewZdWUAKn4UXNJmiaHalA2yOxhCw3cQNN56CCELIcOR_x0EelkXxya8r5CDr6KQdXZJ6f__AAwnxsO1maHGA-eW8eWe4V99dol4FsjcLFfOSJz926XukcruqocHmaka1i-O4vsDvypb0Zxh4iCjho2cUnDBfK5nhymKz9YoA49YjLUJRMiPb-cvaxhkrX6KXu_cXpQfSm8mRP26ITdi-a2O0ukNCIimrjwz9b4b11WsRwd56pcGHsINGsE1KDaO2o8lyVyHi0ZPNDkSDuBmaRzcK-om_uuCe7GBHqYcZpOeGqKKaZvpgR6GBjPEoJGpcr5BeUcqD4QtVK0z1iTbJfXzPSgkvB04BDvy9pAPZGSc44ve5UOAiHGA06PvmZvJOUGmwFeiiO7d6JiIuQcgezftBr1FmFjY2tgZDVxb2so-CLRAda3GfNuCsiPGhFWs0qlia2DPVeD58heER5MTCVUeu1YV3ERjWTLjG-JN6BxQqXOT9NPccIBKFa94nbxfwj1E3R-C2CNFfeSgqerZcFieSFHoOlo6X-K-PPThM3YHATvjx4Kxd7cMS2jeUU54oEc9lQj8W_KZ9tWMha6kHJG3VFbad-ueBQTBGhz4GD34sPDkgYn1q_aOcKRYRE88W7Dwvb2479HaW0M1sBe_iZ0a6sc9IZH8Ne-jUzKy1BQNUI0PJGcBBuLOmAFycom4svY4YKL15Kt8TxO7NAHdSmI2Do5dtjHbuIV6MrjH8gSodZFOaRJPIqK2pNbtNTX0etWApThhtduzeXU0zh2-HoxqWahq7O8edSc7E3rhpehkGxjzZ9zZ7FulMmUqfT7d8i1pyr-JZ7_xRdcUTic-CvcqdpWE4e_THpPYOdVTJ_eDYz9yilhNe4huGbF0CWNLWB-qZNf9-vO2JSI1pt5GbqmcCJZ4eT5FTgLAhR5cy71d5yZSjnAXbnX7SaTMA00uzr4XY7F6wGh0hLUwBeA5alXKvvmLdbKRFAC-oCg5SjZhCUSpyRftScOl7Dn5NZfsneMB56Gqv_7DWcckwxsffcxrYCvJ1YvGOTvybfBYOhb-xexPiHXmPasNSYgiAl9Or9xWLXN32t_Jfl7QdQIoX6-p-vQxiU1aQRrxmjXYQ9uUhm1kSADePMqI671jx3yGOklAjqAdz5cyJCSlSi0ubCPeeGNNaFgiFS9E1QwA5wYCKN9HiPTMqADJ1MlY-r0-FDdiYoAi156qXZiUNsEkA6m4RRZPcAMWA2GxtZYssXKH8p6OraogHjs_79ml0IdCPHBtGH1rA4TpECN7G7_BxeYPK6D7AjCT9xzhm4j5WH7d9tk_pwaj_m2LvwfcG3CoIwtSjH-1ylDsb6gGBzbd4Gv00bUdHNJOwyn4vLoQGrw-C_VXh960m5Nx6Ekc9XXwdK1UmvooFWnN9soYw6L47TJVUKM2vlFzheUXSTKYFcwUspuf6dMnQereI4yPPk9GmygFFR0dv38vjgVeJ_Kb6cgpKKEjXylhNj_nkaJWNUGbGWT6UOEafSwhkR7HRbAlfO1LfJSfCvkd1Hoqq35lrMaTfvQYmb5NPQ4eSEUVEFCMEoSDx5cw3SFfjPN9ySJiRGkC6C_1EeuPzd4vRQPmlKa72JOF5H2rj8AyjZQJCF6WeIIP9PYOcF_ppEoe6mhdsqGy-TjOnmNVfACvfEo6ucyEYprAFY65hrPUknbcsItuBGoep6R-exSZVRMEbMicieM3DvZWfV7rB9oSBoREsxnU6WWWred1HpGQmIVm91ZUPfE0JuM7PCyrEVwUApKU2x5ioU3e_x1UPrPX_wfUlX3zH94PfkCYmpFcJF1zuCH-97OhKLzCjtQMIK9h12k6B_XzbI5E0mIVABZmKfnJMJzws0jNbTmsPg6sOsKbjc2clWnZdYsBLxC8XCbJemuW7JNVbm1n0TSp5EHiteUGwn0tSothb97zEMaksz0jS1G7MTWomh4mZVBUWYW37O9HBArQNknhh1Smzpj8mK1GBwsWZ0dBXQmpYIAC4QIT1OoBrOOhOVG-eldbtBcZL4hIu9Hk6-IxNpKT5Y0NzIxAEMI4kl2qZOgPiM10PLc31O7js7-K-kiVhB3wv7bNOL7EKqx2yJ_NtMogshbGZrc9LfuU5ge25x9vnveekL7Tw3_HRhkovNeVp1YRhOjsCXwdFibZDiAiXQaiu2VUrZLMms0TfRE3L-6NhIXaVp_qBHVZZXp7Y_EqxVxfcnb4O16RagBRdgjoKaGIRTmlvHusgc8KOXQvn2Nr5UM4G2JOAkrksNFzuR9VPRYjpXKVEQC7oJOhnRgksEFdIIaQSGUnJ-4llQ_T7wys-J6_WplpImzS51AHuoiscIu4OHpdtQPgkkshiw88d7CiVqC1weDhFY9g1yxuFo7Jee00eJA6Uu19lszNaH1WfSJ6itxKq_N0RCFpFRug",
+   "expected": {
+    "result": "reject",
+    "stage": "size",
+    "category_hint": [
+     "INVALID_ARTIFACT",
+     "PAYLOAD_TOO_LARGE"
+    ]
+   },
+   "defects": [
+    "oversize"
+   ],
+   "spec_refs": [
+    "s4.3",
+    "s10"
+   ],
+   "signature_valid": null,
+   "notes": "Must be rejected before decoding/parsing (text > 5,468 chars)."
+  },
+  {
+   "id": "text-decoded-4096-junk",
+   "description": "maximum-length text (5,468 chars) decoding to 4,096 bytes of non-CBOR junk",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:kumqDKWf0MQYFwMLHLiS3Bz-bEeokPDQrAK0YofAPIHh9YFvL65j6xujzVx_kYAqMT9P1gIqhuimWES5kJ4ZnFFQD0F2bz3-PsufWdE0cjqsB6K131SwhnQESOhID6WUJVBJT4gOyZ7D8I-pVhYwH8e7WNVhE3qDBNXQsxvJW_yutYDcZwWqgxa45_tGRZzvoiLRAg5q6O66y-N68EHHxxfLlFibL8QXfuvC8Om3wEoTplSaAn1kLKgHrbQcvKWqTT5QHNk55icLLXVbVkXHZWxdrZZPQnq2ZyFxdQbBhDEm1qoAVq4wMRl8BYm7KT6ZLdaFvlS44gbKEin_fcSA4HmlCFp4tOzkUFDUweG2R-QqRZQI_znLKFPepSeTA7mtA9eD-m5H-rcXuEgwGEB-2fnHREtH3QFgGDV9i4X-s9Bu6Du0cHYB82uzPDokDlJzhGz9nDGAdcWulnvd0eZEjdOXe5f3OanEHUUpg1vPcMZVH5cfwyrl8Xtp3HQ27CImGXqsbINGHGMXSPWfrlGD3UjKyRpLUFxO5D3NFA7KSYbqLZN_jAl4qfolFbrgix2U5rKQHxQDCvaH9fEVc9ZrC_2Rq9_ZnQ8H4zvcRJ5Fvcbro7DrA_RWZArmLvpYcpKH3obOeBun5jug0_RNFqL_iJyvcmBMf-DJIEFL6KR9nW4nHRTit4o-F55Dpx_lg4ph8djf7z8QOJxxeV1uOKgfgD-I6BCCoXZyEgiHZlkb2HoExconOPEhBu0qNgND-ZbsvQk8SLn32Jh4g8Le0I5FcXT0pJh-y22qzbx1gda-f62mvvxBYcgaWHUNChWi7lZKGbPGyWIKEK99yDU8fYQKi2r0ke9yGqT4fbF6UMsy5kCf8vr1sw0iq4NZUl8515DMlbubfyRBEMMYQ58QR-wZbVrXGrutmWoaar-ZUuejc_8XQvb605R_MKu3G9tqfY_YiY1UjwrrtE-Y7VvSPA8HosYk6Z5HWf_UXARpKJo20x4h9vfRVsDXLxPK1ONH19PwkhxG3XrgvRsovbQaph6XyIn21qjvk9s4zD7tl8X3gq5PfhzQu4CeBXLsLfynuj6WDy8e9AlXgbNSrmxzxI52X0rX36N2EqOp2IRL5Kg6Mmry-wf2kujR9ZhUPbtbKK4oKxA31m9CsgtKdy11J3YQ0P_vKCVDqgpOR5VhtmBxlnFmpqKzvBtVBXu7F-2lmRh9XBDeWl8bQ07TqjkNEt-YdbcBW9GuF_McN8F2SvdsB_HPNw8BqHoM_WE-dh-2OW1cdLYvcQ3KrDgzDuh0fQsscVmHqnNUx8Ys-Ld2TLYda6qbPZa0Jurn8CJ08MrOCV0Dafg0vlNuGEh7wIOiDiJK30ceDvTn6x9Y5_R9qkohAExCdv6-MHnmvdayrowZeHrr8q8r7qMPP80ZMErwyxlsf7Ii82CfR2SEECseMwMC4EN3euFFSVggAKv1q5r9D0JQR_Py809G-1I5iKITqiE8N_udgKVgn3lRVO_p1lnDvpwNzH5MzCUhvDX3FRR8ekN9ylNozi3zhpBz3Y9T1_H4c9Y0lGmL4XEMFJbIgAlssLqGP-o_jDR-HMbwTw1aAdUPQLcF7yGPu7lUZGjiWRQKxgnEbI_1DaiMX8p5HpwcUshrJEyhsV_sQFc4gKttGdOiOSgUUHzmp_R4cE0PZtj2-hfdpyQa1aroY0OCDvu4hM2UqWylMEwgpAuZVhC7ZeCmJG2SMwTT6SkgxiQIuVsy8WtG1wtox1l1npi--hoGxj2vOvoO3xsNmu5pTzPvjPSxj0jKf2fH-NgwFBjK6JQoj73pYXRd18mgz3dNWPmO0SDzt9YfwuQ7VBXYlrODAWdqCtvF7M7QYcdGIenAHQt0D-7HYkhABJDyhb5aDrIBwHktWGNk7mkOGo22x3MlNYM5KBp0QDfFlMH5-m9HzccpmwKKNxjnMZBUVGZiW-XQbpvlsNCBHagrVN3nNeoiRuC7p33jNfS5SYcLHkablyd60mG3xGSvdLxlWL-y09ApOwU7NcZ7Klp0tU5T3-vmtdP-Pnop8ILvMfcLse4ZjgAS90MA7_n6i-tXJKQ0mWoxN3tUpXwdp07N_9I28tlId6k95q_P8e5y_z8sVK1qEf3Yv7qv7-YF66tYc0I1h6rj3-nIrTte901uXYgEjAP2umKNbVI-o48nOGZ34Xyj-nTnq2o5h1oVwtRisvEMziW3NPRIostN8PYOLvRDYsiSlCCXE9LBeRZspBcRAPwFEPt0O3WL0Ror6VFG7_5R3Gz7GJFsea02VSFjIZyikWki8-0301YBIvEVRZZWT_6oOtSCy2Z8vVDX3YsU4dN6W9hRK1FyLz8QCo2mzYThz7AycHymG2At-tNrM9dgyrKMkTjGVQLmL-6TWdJAnNgP3o1BK7SR-iFyVS6YosYbansW5lzLpTcncmQeeZl4N-ilGg2rvlT5obFgMPKaoQcXqi6dUECe3ox7aErIBkqqTZ8jbQTmhwKrkJlZxm25FPAg5lZX_Dh-2iTaA8kytCLEJ7P9vPof0ihQQKUFCfjo99jJCqIpMPcX2d6qhlTF9fVZU16bEt9Yw2V0u2HzvfshazCHPswiYY08mrBnjjmGp4UhQEehY_q4DVFGs4J7RzZA5UNxpvdErWR1hCDXWXb01mgxik6jFE4cbX9yvn_leEy8bJTASjlXtPMl2ktn_tu-pqlJsxp1m8QSPea3ltFEyEOx_prqCQxb65cy_UJyFNff0HiSZ2p0Q_egPiS_eZhzW5Rh8wjmgIgcIPngpSppp8DGhUAW8o6aYHMZ6Dowd50hakIzDKEpwWaBFKwHeHP0HKNjnKLIyenInmjf8VWptJ8OgjNmPIaiWWZ5vJtceI6QJ34gNLeMCBmwjZdEDPluNtsCLEaF5Gsc_IBHOjpMHVQ3r98b2XQGfGjGpMTv3hANfQTzTLkAAUatSMCZtOFZWhs7nBjR3brnHZfqPGjzGDcfJAv6qzUnVkIAu8Ba4EPuW_UiDEowQAK4DXhuHbpYggMK2Gw77J7w5w611aK_dRZ8Wr7eQEUoYkbCytfsAQxmtPg_bU5iEswwjZJtAXgpOrZCsulkeCGqPYhI-NpNQlrvSCvLzeFeqXvpzBAwDk2qq_z7mr9cLSbtZC98Sgqch_T2tXseG8FQMTwfyyz28D0mqd--iU5oXtGvXTRHzhqKW4Bao1ZImeWwKSD2Om75G6p9owP119E6juBqnT78EGJKAsxe3GnlQCyNyyRFuHWZq0R9o6PPuBzEeCaJOXEVhWHnP0Z40_dG36bWHs7YeVb-BrexegR6mdhoWBj6afFLtrUU23a2U4Q2WbJIgd7TFlPOTDJCXJzcf5iAjfHkBevamSZpEiBndA8TwntN-U7346R9e0tE8EqvnCjn1VDGN5COIAIZlXzxPXZ6IWRz700yvsV30-E_CtigXm3kyGvtgHV3ySeWXZhXFoH3JU4v8ei5LSn0tF9JNvelvQO_lelZ-G-0dsSGwqll6auTy87gA1RO8QDD-WAS2K8pphCCJi89Gq0xFKPsxiFqejk9lYIfkTg3abRlZzqSjqlTq6ASEdx0gCRTNqeFlA2081Z2vSnM50RvW-RqPUduH8qBYUuBDzspxObcdKh-WMBODpy0uOinB4PeUs-AclZoPxZR4GxeAafoFGaClJ-lVAOagatFicZpFihtSf3rG781_F1JSePNbCYmEFkYR_tvW8qf2ifCnZz6l5ZG-UR54xi1hnUGdx2l_no_MA6ti34GFT1nnaRvADOf7Hi5K7ZCnSR39PKim7KyP2pKBtA3JUUHmIdePNsqjgvQPEo0dD1ZZojSqLc1DkYzf1MkIs6w_27lRwoH5UigpXuL0Ff06WiUHypIFw3TbhvHeDw9h2_e9ra0KB8v2vd9mq8XQN2TwRgzsIUXm5rNg2UrJtIAVftoSqSOlaEsgnpZavNxHBJ9dvMHVnH9ucqGxf3A9-Xvc9pOLniIroPGg4es3p2P03noOMCtgcyLCTNqNf1000X9bnMdW2Z08otuxmTz2uyWS2bsFgOvfqDaVy4bNP4bwCXaOq9AbKG1ZDLf3aO7SahlnC6JlFqvsb-0wcAG0LHUVB12JqWiTs2Z4tXF1Dk-xchmWzB81O9_fSskOqLMXB1wilZV9l-huILM7AXWps82P80ltX7TaWWV332ck4bO2obmCI5R0ZqMUZ0Xi_HLt_e909O9KVOyJSjjimy-JEFA4Xfn96O6vB-mQQrPcd5YIyciXyYIv2d6WRp-9TxBoT5Qw2kcz45jthYvVpC3kIIty5uJhVKvYXq6ZM7k7WKtDVd9HbgIfTsv93tEDRKXXXRxrmNa1yCjdt3CJrO-GcvoKXh-72HEztOVCuhUyHhY7UVI8S1rZK8ZV2LODfxGHtn8lkkvZ5WcqN8my57fInzM_MAk6fhoawcuv4K1fqksq2TNcDXbxb-HG89coxzEraKTP_9V2t8cezPMc1lGHsy6xiFLt8wJjNScrKaRoATz55QmbXdmoBMiqmrQEhjJ_VSfmkBcBFHArgmDG9aj5vH1TMpCBTsnGEsrJdGox9SAGM1T67THCGrtRRgaoHg9yWEK8OxZJ92HL0LTdbfwJwXm9X2wfHsy3sVOWXTRXaJcR3TLztTuFvJz9yHdHowanTUHHKYKh8YAMhlOf2fK1mBbOw5GflSDAuAYdHu9XkYEaJNz2sGQSWKI67_PqRh7WCUQfig78G_m6_4vkjCtfKhVZJMIW_lAIOKJaYgVVTWbsk6XMu8xUIpeTfVhxjko1x5Gb38M48s3pe7TYe9ev3RQom9KD1RoEwK9Y2mWFXVuHlL5ZeH4bwqz5fEZeRfnsxY0vGJUTDgea5w4wZKk3h9XF9D6moD8QNdWNJ2psAhbfP6PnStELyqfALfDfu9avpzYvJyEympTBQPfQzTCsd-lqRQBu-8wEZOifHTNsMVSysDujz-0EsmhHIAtTDI6JlinBZ9vP5XpEXl-N5lLjoy4AZ--nqJdXICMdme3ybggVB8-ODLpWmtP890nH2TVt7I7K31_iUiAr1LUNEUwa3o6qPgz7f-WRq0456DXwAml1Qp_jgmueG81OQMNwATTzfGcFXJOYR5QM7yEzz1BGfbrGZZ2jMyz4nfB-eNDAWUZR7-9FrqFteyLOaJiIouJ0mVUoDYg8hy9ZAivXZalllFcaOSuHOj1GcOykrVN6SU-6keLoq74_GoGO7lROpPSD3W-_TRcKajjB3KS2HXgJ4cSGqb1FvcGdSytTJe0s-y9Fifk9y2WQdzA97lRh0CzQEnwFlldzuZJqbW-mlJlKut1v7_lTZ1BSzo_Vww2znEXWHUTmBKUHPoniomRz3SYc8wEUh_3cvBtuYpHGF_wLcgw6Une6SSOr-OQVjUUYLVshq3k2LzHmjEl2PK-mcqPGmSPODYkM0A0XDqTi6x0ebM-eaNF9UFwHg",
+   "expected": {
+    "result": "reject",
+    "stage": "structure",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "max length"
+   ],
+   "spec_refs": [
+    "s4.3",
+    "s10"
+   ],
+   "signature_valid": null,
+   "notes": "Size checks pass; rejection is structural."
+  },
+  {
+   "id": "text-empty",
+   "description": "empty string",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "",
+   "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "empty"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  }
+ ]
+}

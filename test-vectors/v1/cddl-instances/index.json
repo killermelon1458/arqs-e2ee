@@ -1,0 +1,1646 @@
+[
+ {
+  "file": "cddl-ctx-1.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "cddl-ctx-1"
+ },
+ {
+  "file": "cddl-ctx-128.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "cddl-ctx-128"
+ },
+ {
+  "file": "cddl-ctx-129.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "cddl-ctx-129"
+ },
+ {
+  "file": "cddl-ctx-embedded-lf.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "cddl-ctx-embedded-lf"
+ },
+ {
+  "file": "cddl-ctx-leading-dot.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "cddl-ctx-leading-dot"
+ },
+ {
+  "file": "cddl-ctx-trailing-lf.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "cddl-ctx-trailing-lf"
+ },
+ {
+  "file": "cddl-ctx-unicode.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "cddl-ctx-unicode"
+ },
+ {
+  "file": "env-aad-nonempty.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-aad-nonempty"
+ },
+ {
+  "file": "env-array-1.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-array-1"
+ },
+ {
+  "file": "env-array-3.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-array-3"
+ },
+ {
+  "file": "env-array-head-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-array-head-noncanonical"
+ },
+ {
+  "file": "env-bstr-indefinite.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-bstr-indefinite"
+ },
+ {
+  "file": "env-bstr-len-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-bstr-len-noncanonical"
+ },
+ {
+  "file": "env-ct-bitflip.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-ct-bitflip"
+ },
+ {
+  "file": "env-ct-extended.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-ct-extended"
+ },
+ {
+  "file": "env-ct-truncated.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-ct-truncated"
+ },
+ {
+  "file": "env-deferral-blocked-by-context--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-deferral-blocked-by-context--plaintext"
+ },
+ {
+  "file": "env-deferral-blocked-by-context.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-deferral-blocked-by-context"
+ },
+ {
+  "file": "env-deferral-blocked-by-profile.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-deferral-blocked-by-profile"
+ },
+ {
+  "file": "env-deferral-blocked-by-recipient--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-deferral-blocked-by-recipient--plaintext"
+ },
+ {
+  "file": "env-deferral-blocked-by-recipient.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-deferral-blocked-by-recipient"
+ },
+ {
+  "file": "env-enc-bitflip.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-bitflip"
+ },
+ {
+  "file": "env-enc-ct-47.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-enc-ct-47"
+ },
+ {
+  "file": "env-enc-ct-48-garbage.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-ct-48-garbage"
+ },
+ {
+  "file": "env-enc-ct-split.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-enc-ct-split"
+ },
+ {
+  "file": "env-enc-high-bit.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-high-bit"
+ },
+ {
+  "file": "env-enc-low-order-noncanonical-p-plus-1.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-noncanonical-p-plus-1"
+ },
+ {
+  "file": "env-enc-low-order-noncanonical-p.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-noncanonical-p"
+ },
+ {
+  "file": "env-enc-low-order-order8-a.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-order8-a"
+ },
+ {
+  "file": "env-enc-low-order-order8-b.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-order8-b"
+ },
+ {
+  "file": "env-enc-low-order-p-minus-1.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-p-minus-1"
+ },
+ {
+  "file": "env-enc-low-order-u0-bit255.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-u0-bit255"
+ },
+ {
+  "file": "env-enc-low-order-u0.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-u0"
+ },
+ {
+  "file": "env-enc-low-order-u1.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-enc-low-order-u1"
+ },
+ {
+  "file": "env-envelope-over-limit.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-envelope-over-limit"
+ },
+ {
+  "file": "env-header-head-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-header-head-noncanonical"
+ },
+ {
+  "file": "env-header-map.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-header-map"
+ },
+ {
+  "file": "env-header-swapped-after-seal.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-header-swapped-after-seal"
+ },
+ {
+  "file": "env-indefinite-array.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-indefinite-array"
+ },
+ {
+  "file": "env-info-empty.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-info-empty"
+ },
+ {
+  "file": "env-info-header-only.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-info-header-only"
+ },
+ {
+  "file": "env-info-includes-enc.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-info-includes-enc"
+ },
+ {
+  "file": "env-info-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-info-noncanonical"
+ },
+ {
+  "file": "env-info-wrong-domain.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-info-wrong-domain"
+ },
+ {
+  "file": "env-inner-S-plus-L--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-S-plus-L--plaintext"
+ },
+ {
+  "file": "env-inner-S-plus-L.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-S-plus-L"
+ },
+ {
+  "file": "env-inner-alg-minus8--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-alg-minus8--plaintext"
+ },
+ {
+  "file": "env-inner-alg-minus8.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-alg-minus8"
+ },
+ {
+  "file": "env-inner-array-10--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-array-10--plaintext"
+ },
+ {
+  "file": "env-inner-array-10.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-array-10"
+ },
+ {
+  "file": "env-inner-array-8--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-array-8--plaintext"
+ },
+ {
+  "file": "env-inner-array-8.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-array-8"
+ },
+ {
+  "file": "env-inner-array-head-noncanonical--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-array-head-noncanonical--plaintext"
+ },
+ {
+  "file": "env-inner-array-head-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-array-head-noncanonical"
+ },
+ {
+  "file": "env-inner-ctx-invalid-regex--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-ctx-invalid-regex--plaintext"
+ },
+ {
+  "file": "env-inner-ctx-invalid-regex.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-ctx-invalid-regex"
+ },
+ {
+  "file": "env-inner-ctx-invalid-utf8--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-ctx-invalid-utf8--plaintext"
+ },
+ {
+  "file": "env-inner-ctx-invalid-utf8.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-ctx-invalid-utf8"
+ },
+ {
+  "file": "env-inner-ctx-mismatch--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-ctx-mismatch--plaintext"
+ },
+ {
+  "file": "env-inner-ctx-mismatch.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-ctx-mismatch"
+ },
+ {
+  "file": "env-inner-detached--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-detached--plaintext"
+ },
+ {
+  "file": "env-inner-detached.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-detached"
+ },
+ {
+  "file": "env-inner-domain-wrong--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-domain-wrong--plaintext"
+ },
+ {
+  "file": "env-inner-domain-wrong.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-domain-wrong"
+ },
+ {
+  "file": "env-inner-empty--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-empty--plaintext"
+ },
+ {
+  "file": "env-inner-empty.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-empty"
+ },
+ {
+  "file": "env-inner-msgid-15--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-msgid-15--plaintext"
+ },
+ {
+  "file": "env-inner-msgid-15.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-msgid-15"
+ },
+ {
+  "file": "env-inner-msgid-17--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-msgid-17--plaintext"
+ },
+ {
+  "file": "env-inner-msgid-17.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-msgid-17"
+ },
+ {
+  "file": "env-inner-msgid-32--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-msgid-32--plaintext"
+ },
+ {
+  "file": "env-inner-msgid-32.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-msgid-32"
+ },
+ {
+  "file": "env-inner-not-cbor--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-not-cbor--plaintext"
+ },
+ {
+  "file": "env-inner-not-cbor.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-not-cbor"
+ },
+ {
+  "file": "env-inner-payload-len-noncanonical--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-payload-len-noncanonical--plaintext"
+ },
+ {
+  "file": "env-inner-payload-len-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-payload-len-noncanonical"
+ },
+ {
+  "file": "env-inner-payload-trailing-byte--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-payload-trailing-byte--plaintext"
+ },
+ {
+  "file": "env-inner-payload-trailing-byte.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-payload-trailing-byte"
+ },
+ {
+  "file": "env-inner-payload-tstr--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-payload-tstr--plaintext"
+ },
+ {
+  "file": "env-inner-payload-tstr.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-payload-tstr"
+ },
+ {
+  "file": "env-inner-profile-unknown--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-profile-unknown--plaintext"
+ },
+ {
+  "file": "env-inner-profile-unknown.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-profile-unknown"
+ },
+ {
+  "file": "env-inner-recipient-mismatch-A--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-recipient-mismatch-A--plaintext"
+ },
+ {
+  "file": "env-inner-recipient-mismatch-A.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-recipient-mismatch-A"
+ },
+ {
+  "file": "env-inner-recipient-mismatch-C--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-recipient-mismatch-C--plaintext"
+ },
+ {
+  "file": "env-inner-recipient-mismatch-C.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-recipient-mismatch-C"
+ },
+ {
+  "file": "env-inner-reflection--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-reflection--plaintext"
+ },
+ {
+  "file": "env-inner-reflection.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-reflection"
+ },
+ {
+  "file": "env-inner-rel-31--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-rel-31--plaintext"
+ },
+ {
+  "file": "env-inner-rel-31.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-rel-31"
+ },
+ {
+  "file": "env-inner-sender-is-receiver--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-sender-is-receiver--plaintext"
+ },
+ {
+  "file": "env-inner-sender-is-receiver.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-sender-is-receiver"
+ },
+ {
+  "file": "env-inner-sender-not-peer--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-sender-not-peer--plaintext"
+ },
+ {
+  "file": "env-inner-sender-not-peer.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-sender-not-peer"
+ },
+ {
+  "file": "env-inner-signed-by-C--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-signed-by-C--plaintext"
+ },
+ {
+  "file": "env-inner-signed-by-C.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-signed-by-C"
+ },
+ {
+  "file": "env-inner-small-order-R--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-small-order-R--plaintext"
+ },
+ {
+  "file": "env-inner-small-order-R.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-small-order-R"
+ },
+ {
+  "file": "env-inner-trailing-byte--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-trailing-byte--plaintext"
+ },
+ {
+  "file": "env-inner-trailing-byte.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-trailing-byte"
+ },
+ {
+  "file": "env-inner-unknown-relationship--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-unknown-relationship--plaintext"
+ },
+ {
+  "file": "env-inner-unknown-relationship-pending--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-inner-unknown-relationship-pending--plaintext"
+ },
+ {
+  "file": "env-inner-unknown-relationship-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-unknown-relationship-pending"
+ },
+ {
+  "file": "env-inner-unknown-relationship.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-unknown-relationship"
+ },
+ {
+  "file": "env-inner-unprotected-nonempty--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-unprotected-nonempty--plaintext"
+ },
+ {
+  "file": "env-inner-unprotected-nonempty.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-unprotected-nonempty"
+ },
+ {
+  "file": "env-inner-untagged--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-untagged--plaintext"
+ },
+ {
+  "file": "env-inner-untagged.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-untagged"
+ },
+ {
+  "file": "env-inner-version-2--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": false,
+  "case": "env-inner-version-2--plaintext"
+ },
+ {
+  "file": "env-inner-version-2.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-inner-version-2"
+ },
+ {
+  "file": "env-m1-revoked-plus-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-m1-revoked-plus-pending"
+ },
+ {
+  "file": "env-m1-revoked.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-m1-revoked"
+ },
+ {
+  "file": "env-m1-unpaired-no-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-m1-unpaired-no-pending"
+ },
+ {
+  "file": "env-m1-unpaired-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-m1-unpaired-pending"
+ },
+ {
+  "file": "env-outer-header-2.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-header-2"
+ },
+ {
+  "file": "env-outer-header-4.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-header-4"
+ },
+ {
+  "file": "env-outer-profile-case.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-profile-case"
+ },
+ {
+  "file": "env-outer-profile-unknown.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-profile-unknown"
+ },
+ {
+  "file": "env-outer-recipient-31.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-recipient-31"
+ },
+ {
+  "file": "env-outer-recipient-is-sender.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-outer-recipient-is-sender"
+ },
+ {
+  "file": "env-outer-recipient-unknown.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-outer-recipient-unknown"
+ },
+ {
+  "file": "env-outer-version-0.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-version-0"
+ },
+ {
+  "file": "env-outer-version-2.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-outer-version-2"
+ },
+ {
+  "file": "env-payload-at-limit.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-payload-at-limit"
+ },
+ {
+  "file": "env-payload-over-limit.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-payload-over-limit"
+ },
+ {
+  "file": "env-reencrypted-to-C-C-fresh.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-reencrypted-to-C-C-fresh"
+ },
+ {
+  "file": "env-reencrypted-to-C-C-unpaired-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-reencrypted-to-C-C-unpaired-pending"
+ },
+ {
+  "file": "env-sealed-to-wrong-key.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-sealed-to-wrong-key"
+ },
+ {
+  "file": "env-tag-bitflip.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-tag-bitflip"
+ },
+ {
+  "file": "env-tagged-cose-encrypt0.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-tagged-cose-encrypt0"
+ },
+ {
+  "file": "env-trailing-byte.cbor",
+  "entry": "envelope",
+  "expect_valid": false,
+  "case": "env-trailing-byte"
+ },
+ {
+  "file": "env-unknown-signer-no-pending--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-unknown-signer-no-pending--plaintext"
+ },
+ {
+  "file": "env-unknown-signer-no-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-unknown-signer-no-pending"
+ },
+ {
+  "file": "env-unknown-signer-pending--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-unknown-signer-pending--plaintext"
+ },
+ {
+  "file": "env-unknown-signer-pending.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-unknown-signer-pending"
+ },
+ {
+  "file": "env-valid-m1--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-valid-m1--plaintext"
+ },
+ {
+  "file": "env-valid-m1.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-valid-m1"
+ },
+ {
+  "file": "env-valid-m2-to-A--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-valid-m2-to-A--plaintext"
+ },
+ {
+  "file": "env-valid-m2-to-A.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-valid-m2-to-A"
+ },
+ {
+  "file": "env-valid-m3-empty-payload--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-valid-m3-empty-payload--plaintext"
+ },
+ {
+  "file": "env-valid-m3-empty-payload.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-valid-m3-empty-payload"
+ },
+ {
+  "file": "env-version-noncanonical.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-version-noncanonical"
+ },
+ {
+  "file": "inv-cose-alg-eddsa-minus8.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-alg-eddsa-minus8"
+ },
+ {
+  "file": "inv-cose-array-3.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-array-3"
+ },
+ {
+  "file": "inv-cose-array-5.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-array-5"
+ },
+ {
+  "file": "inv-cose-array-head-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-array-head-noncanonical"
+ },
+ {
+  "file": "inv-cose-concatenated-copy.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-concatenated-copy"
+ },
+ {
+  "file": "inv-cose-detached-payload.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-detached-payload"
+ },
+ {
+  "file": "inv-cose-double-tag.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-double-tag"
+ },
+ {
+  "file": "inv-cose-indefinite-array.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-indefinite-array"
+ },
+ {
+  "file": "inv-cose-payload-indefinite-bstr.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-payload-indefinite-bstr"
+ },
+ {
+  "file": "inv-cose-payload-len-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-payload-len-noncanonical"
+ },
+ {
+  "file": "inv-cose-protected-alg-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-protected-alg-noncanonical"
+ },
+ {
+  "file": "inv-cose-protected-bstr-len-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-protected-bstr-len-noncanonical"
+ },
+ {
+  "file": "inv-cose-protected-duplicate-alg.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-protected-duplicate-alg"
+ },
+ {
+  "file": "inv-cose-protected-empty-bstr.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-protected-empty-bstr"
+ },
+ {
+  "file": "inv-cose-protected-empty-map.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-protected-empty-map"
+ },
+ {
+  "file": "inv-cose-protected-extra-kid.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-protected-extra-kid"
+ },
+ {
+  "file": "inv-cose-protected-map-noncanonical-len.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-protected-map-noncanonical-len"
+ },
+ {
+  "file": "inv-cose-signature-63.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-signature-63"
+ },
+ {
+  "file": "inv-cose-signature-65.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-signature-65"
+ },
+ {
+  "file": "inv-cose-signature-len-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-signature-len-noncanonical"
+ },
+ {
+  "file": "inv-cose-tag-17.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-tag-17"
+ },
+ {
+  "file": "inv-cose-tag-18-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-tag-18-noncanonical"
+ },
+ {
+  "file": "inv-cose-tag-55799-prefix.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-tag-55799-prefix"
+ },
+ {
+  "file": "inv-cose-tag-98.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-tag-98"
+ },
+ {
+  "file": "inv-cose-trailing-byte.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-trailing-byte"
+ },
+ {
+  "file": "inv-cose-unprotected-alg.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-unprotected-alg"
+ },
+ {
+  "file": "inv-cose-unprotected-indefinite-empty.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-unprotected-indefinite-empty"
+ },
+ {
+  "file": "inv-cose-unprotected-kid.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-unprotected-kid"
+ },
+ {
+  "file": "inv-cose-unprotected-noncanonical-empty.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-cose-unprotected-noncanonical-empty"
+ },
+ {
+  "file": "inv-cose-untagged.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-cose-untagged"
+ },
+ {
+  "file": "inv-edge-mixed-order-A-valid.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-edge-mixed-order-A-valid"
+ },
+ {
+  "file": "inv-id-array-4.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-id-array-4"
+ },
+ {
+  "file": "inv-id-ed25519-33-bytes.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-id-ed25519-33-bytes"
+ },
+ {
+  "file": "inv-id-ed25519-equals-receiver.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-ed25519-equals-receiver"
+ },
+ {
+  "file": "inv-id-ed25519-identity-point.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-ed25519-identity-point"
+ },
+ {
+  "file": "inv-id-ed25519-mixed-order-cofactored-only.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-ed25519-mixed-order-cofactored-only"
+ },
+ {
+  "file": "inv-id-ed25519-sign-bit-x-zero.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-ed25519-sign-bit-x-zero"
+ },
+ {
+  "file": "inv-id-ed25519-small-order.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-ed25519-small-order"
+ },
+ {
+  "file": "inv-id-keys-swapped.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-keys-swapped"
+ },
+ {
+  "file": "inv-id-version-2.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-id-version-2"
+ },
+ {
+  "file": "inv-id-x25519-31-bytes.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-id-x25519-31-bytes"
+ },
+ {
+  "file": "inv-id-x25519-bit255.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-bit255"
+ },
+ {
+  "file": "inv-id-x25519-equals-receiver.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-equals-receiver"
+ },
+ {
+  "file": "inv-id-x25519-low-order-noncanonical-p.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-low-order-noncanonical-p"
+ },
+ {
+  "file": "inv-id-x25519-low-order-order8.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-low-order-order8"
+ },
+ {
+  "file": "inv-id-x25519-low-order-p-minus-1.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-low-order-p-minus-1"
+ },
+ {
+  "file": "inv-id-x25519-low-order-u0.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-low-order-u0"
+ },
+ {
+  "file": "inv-id-x25519-u-plus-p.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-id-x25519-u-plus-p"
+ },
+ {
+  "file": "inv-oversize-structurally-invalid.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-oversize-structurally-invalid"
+ },
+ {
+  "file": "inv-p-array-5.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-array-5"
+ },
+ {
+  "file": "inv-p-array-7.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-array-7"
+ },
+ {
+  "file": "inv-p-array-head-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-array-head-noncanonical"
+ },
+ {
+  "file": "inv-p-ctx-129.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-129"
+ },
+ {
+  "file": "inv-p-ctx-bstr.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-bstr"
+ },
+ {
+  "file": "inv-p-ctx-case-mismatch.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-ctx-case-mismatch"
+ },
+ {
+  "file": "inv-p-ctx-empty.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-empty"
+ },
+ {
+  "file": "inv-p-ctx-indefinite.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-ctx-indefinite"
+ },
+ {
+  "file": "inv-p-ctx-invalid-utf8.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-invalid-utf8"
+ },
+ {
+  "file": "inv-p-ctx-leading-dash.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-leading-dash"
+ },
+ {
+  "file": "inv-p-ctx-leading-dot.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-leading-dot"
+ },
+ {
+  "file": "inv-p-ctx-len-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-ctx-len-noncanonical"
+ },
+ {
+  "file": "inv-p-ctx-mismatch.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-ctx-mismatch"
+ },
+ {
+  "file": "inv-p-ctx-non-ascii.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-non-ascii"
+ },
+ {
+  "file": "inv-p-ctx-prefix-mismatch.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-ctx-prefix-mismatch"
+ },
+ {
+  "file": "inv-p-ctx-slash.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-slash"
+ },
+ {
+  "file": "inv-p-ctx-space.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-space"
+ },
+ {
+  "file": "inv-p-ctx-trailing-newline.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-trailing-newline"
+ },
+ {
+  "file": "inv-p-ctx-trailing-nul.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-ctx-trailing-nul"
+ },
+ {
+  "file": "inv-p-domain-bstr.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-domain-bstr"
+ },
+ {
+  "file": "inv-p-domain-case.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-domain-case"
+ },
+ {
+  "file": "inv-p-domain-response.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-domain-response"
+ },
+ {
+  "file": "inv-p-indefinite-array.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-indefinite-array"
+ },
+ {
+  "file": "inv-p-invitation-id-31.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-invitation-id-31"
+ },
+ {
+  "file": "inv-p-invitation-id-33.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-invitation-id-33"
+ },
+ {
+  "file": "inv-p-invitation-id-indefinite.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-invitation-id-indefinite"
+ },
+ {
+  "file": "inv-p-invitation-id-len-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-invitation-id-len-noncanonical"
+ },
+ {
+  "file": "inv-p-invitation-id-tstr.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-invitation-id-tstr"
+ },
+ {
+  "file": "inv-p-payload-response-shape.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-payload-response-shape"
+ },
+ {
+  "file": "inv-p-payload-tag24.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-payload-tag24"
+ },
+ {
+  "file": "inv-p-payload-trailing-byte.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-payload-trailing-byte"
+ },
+ {
+  "file": "inv-p-profiles-bare-string.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-bare-string"
+ },
+ {
+  "file": "inv-p-profiles-bstr.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-bstr"
+ },
+ {
+  "file": "inv-p-profiles-case.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-case"
+ },
+ {
+  "file": "inv-p-profiles-empty.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-empty"
+ },
+ {
+  "file": "inv-p-profiles-two-distinct.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-two-distinct"
+ },
+ {
+  "file": "inv-p-profiles-two-same.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-two-same"
+ },
+ {
+  "file": "inv-p-profiles-unknown.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-profiles-unknown"
+ },
+ {
+  "file": "inv-p-version-0.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-version-0"
+ },
+ {
+  "file": "inv-p-version-2.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-version-2"
+ },
+ {
+  "file": "inv-p-version-bignum.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-version-bignum"
+ },
+ {
+  "file": "inv-p-version-float.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-version-float"
+ },
+ {
+  "file": "inv-p-version-negative.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": false,
+  "case": "inv-p-version-negative"
+ },
+ {
+  "file": "inv-p-version-noncanonical.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-p-version-noncanonical"
+ },
+ {
+  "file": "inv-self-pairing.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-self-pairing"
+ },
+ {
+  "file": "inv-sig-S-plus-L.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-S-plus-L"
+ },
+ {
+  "file": "inv-sig-bitflip.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-bitflip"
+ },
+ {
+  "file": "inv-sig-noncanonical-R-identity.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-noncanonical-R-identity"
+ },
+ {
+  "file": "inv-sig-over-other-protected.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-over-other-protected"
+ },
+ {
+  "file": "inv-sig-over-payload-only.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-over-payload-only"
+ },
+ {
+  "file": "inv-sig-small-order-R-identity.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-small-order-R-identity"
+ },
+ {
+  "file": "inv-sig-with-external-aad.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-with-external-aad"
+ },
+ {
+  "file": "inv-sig-wrong-signer.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "inv-sig-wrong-signer"
+ },
+ {
+  "file": "resp-S-plus-L.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-S-plus-L"
+ },
+ {
+  "file": "resp-alg-minus8.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-alg-minus8"
+ },
+ {
+  "file": "resp-array-6.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-array-6"
+ },
+ {
+  "file": "resp-array-8.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-array-8"
+ },
+ {
+  "file": "resp-array-head-noncanonical.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-array-head-noncanonical"
+ },
+ {
+  "file": "resp-ctx-mismatch.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-ctx-mismatch"
+ },
+ {
+  "file": "resp-domain-invitation.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-domain-invitation"
+ },
+ {
+  "file": "resp-hash-of-payload.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-hash-of-payload"
+ },
+ {
+  "file": "resp-hash-of-text.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-hash-of-text"
+ },
+ {
+  "file": "resp-hash-of-untagged.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-hash-of-untagged"
+ },
+ {
+  "file": "resp-is-the-invitation.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-is-the-invitation"
+ },
+ {
+  "file": "resp-profile-array.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-profile-array"
+ },
+ {
+  "file": "resp-profile-unknown.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-profile-unknown"
+ },
+ {
+  "file": "resp-reuses-initiator-x25519.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-reuses-initiator-x25519"
+ },
+ {
+  "file": "resp-self-pairing.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-self-pairing"
+ },
+ {
+  "file": "resp-trailing-byte.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-trailing-byte"
+ },
+ {
+  "file": "resp-untagged.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-untagged"
+ },
+ {
+  "file": "resp-version-2.cbor",
+  "entry": "response-artifact",
+  "expect_valid": false,
+  "case": "resp-version-2"
+ },
+ {
+  "file": "resp-wrong-invitation-hash.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-wrong-invitation-hash"
+ },
+ {
+  "file": "resp-wrong-invitation-id.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-wrong-invitation-id"
+ },
+ {
+  "file": "resp-wrong-signer.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-wrong-signer"
+ },
+ {
+  "file": "resp-x25519-low-order.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "resp-x25519-low-order"
+ },
+ {
+  "file": "valid-identity-A.cbor",
+  "entry": "identity",
+  "expect_valid": true,
+  "case": "valid-identity-A"
+ },
+ {
+  "file": "valid-invitation.cbor",
+  "entry": "invitation-artifact",
+  "expect_valid": true,
+  "case": "valid-invitation"
+ },
+ {
+  "file": "valid-m1-envelope.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "valid-m1-envelope"
+ },
+ {
+  "file": "valid-m1-signed.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "valid-m1-signed"
+ },
+ {
+  "file": "valid-m2-envelope.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "valid-m2-envelope"
+ },
+ {
+  "file": "valid-m3-envelope.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "valid-m3-envelope"
+ },
+ {
+  "file": "valid-m3-signed.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "valid-m3-signed"
+ },
+ {
+  "file": "valid-response.cbor",
+  "entry": "response-artifact",
+  "expect_valid": true,
+  "case": "valid-response"
+ }
+]
