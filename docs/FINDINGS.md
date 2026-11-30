@@ -43,6 +43,16 @@ KR-R1/R2 (store isolation contract too weak; now serializable or first-committer
 (receive path no longer advances the invitation clock mark — permitted by Rev 3, no spec change). KR-R8 is normative
 and awaits approval (above).
 
+## Adversarial review round 2 — Android adapter (2026-11-30, AI-assisted, not an audit)
+
+Fresh-context review of `kotlin/e2ee-android` (branch `review/android`, 6814eba). No critical/high. Fixed with
+regression tests (AND-14..AND-21): AR-01 (medium) Room-shared mode — a caught nested DAO failure silently rolled back
+the outer transaction while `acceptVerified` reported ACCEPTED; now detected by a commit-token row → TRANSIENT.
+AR-03/AR-04 (medium) Keystore alias pruning could delete another identity's or a not-yet-committed key; replaced by a
+store-owned key registry (PENDING/ACTIVE/RETIRED). AR-02 reset-notification journal now append-only and written in the
+reset transaction. AR-05 (plausible) transient Keystore failures no longer reported as permanent KEY_MISSING on the
+first observation. AR-06/07/08 low. No core changes.
+
 ## Consolidated table
 
 | ID | Sev | Class | Status | Summary | Detail |
