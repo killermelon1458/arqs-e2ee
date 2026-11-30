@@ -1,6 +1,7 @@
 # Appendix A CDDL — machine validation record
 
-`arqs-e2ee-v1.cddl` is Appendix A of `docs/PROTOCOL_V1.md` (Revision 2) extracted
+`arqs-e2ee-v1.cddl` is Appendix A of `docs/PROTOCOL_V1.md` (Revision 2; Appendix A is
+unchanged in Draft Revision 3, same SHA-256) extracted
 **verbatim** with:
 
 ```sh
@@ -42,14 +43,14 @@ canonical encoding, signatures and state).
   tool defect, not a grammar defect. With that change `compile-cddl` reports
   "conformant".
 
-**Instance validation** — 274 instances (164 expected structurally valid, 110 invalid),
+**Instance validation** (re-run 2026-11-30 for the Revision 3 corpus) — 294 instances (184 expected structurally valid, 110 invalid),
 covering all five entry points plus `signed-message` checks of the HPKE
 plaintexts inside envelope fixtures:
 
 | Tool | Agree with expectation | Disagree | Crashed |
 |---|---|---|---|
-| Ruby 0.12.14 (verbatim grammar) | 272 | 2 | 0 |
-| Rust 0.10.7 (workaround grammar, see below) | 247 | 27 | 3 |
+| Ruby 0.12.14 (verbatim grammar) | 292 | 2 | 0 |
+| Rust 0.10.7 (workaround grammar, see below) | 267 | 27 | 3 |
 
 Ruby disagreements (tool laxity, both lead to *acceptance* of invalid input):
 `inv-p-version-float` (1.0 as half-float matched literal `1`) and

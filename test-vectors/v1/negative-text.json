@@ -1,7 +1,7 @@
 {
  "schema": "arqs-e2ee-v1/fixtures/1",
  "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
- "spec": "PROTOCOL_V1.md Revision 2",
+ "spec": "PROTOCOL_V1.md Draft Revision 3",
  "generator": {
   "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
   "versions": {
@@ -520,6 +520,29 @@
    "state": "B-fresh",
    "input_text": "                                                                                                                                                                                                                                                                 e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg",
    "expected": {
+    "result": "reject",
+    "stage": "text",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ]
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null,
+   "notes": "Rev 3 s4.3: more than 256 bytes of trimmed exterior whitespace is rejected even within the 5,724-byte raw bound (SPEC-06). A non-trimming implementation rejects any exterior whitespace, so the result is reject either way."
+  },
+  {
+   "id": "text-exterior-whitespace-256",
+   "description": "128 leading + 128 trailing ASCII spaces (exactly 256) around a valid artifact",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "                                                                                                                                e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg                                                                                                                                ",
+   "expected": {
     "result": "implementation-defined",
     "allowed": [
      "accept",
@@ -537,7 +560,7 @@
     "s4.3"
    ],
    "signature_valid": null,
-   "notes": "Ambiguous: s4.3 bounds raw input to 5,724 bytes with 'at most 256 bytes of exterior whitespace'; whether >256 whitespace under the raw bound is an independent rejection rule is unclear (finding SPEC-06)."
+   "notes": "Boundary of the 256-byte total: a trimming implementation MUST accept; a non-trimming one rejects (s4.3 MAY trim; MUST-trim is awaiting approval, SPEC-06)."
   },
   {
    "id": "text-raw-over-5724",
