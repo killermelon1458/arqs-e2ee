@@ -10,7 +10,8 @@ import us.voidpoint.arqs.e2ee.InspectedInvitation
 import us.voidpoint.arqs.e2ee.InspectedResponse
 import us.voidpoint.arqs.e2ee.PairingApproval
 import us.voidpoint.arqs.e2ee.ReceiveOutcome
-import us.voidpoint.arqs.e2ee.android.BackupExclusion
+import us.voidpoint.arqs.e2ee.android.AndroidE2ee
+import us.voidpoint.arqs.e2ee.android.AndroidKeystoreKeyProtector
 
 /** acceptVerified inside the app's Room transaction, from the published local-Maven artifacts. */
 @RunWith(AndroidJUnit4::class)
@@ -41,11 +42,24 @@ class RoomIntegrationTest {
         assertEquals(id, bob2.e2ee.identityId)
         assertEquals(ReceiveOutcome.DUPLICATE, bob2.receive(env))
 
-        val report = BackupExclusion.check(ctx, listOf(BackupExclusion.toRulePath(ctx, ctx.getDatabasePath("consumer.db"))),
-            R.xml.data_extraction_rules, R.xml.backup_rules)
+        // the real consumer database file and its -journal/-wal/-shm siblings, via the manifest's rules
+        val consumer = SecureSync.open(ctx, ConsumerDatabase.open(ctx), "consumer$tag")
+        val report = consumer.backupReport(ctx)
         assertTrue(report.issues.toString(), report.isExcluded)
+        consumer.db.close()
+
+        // an interrupted reset notification is redelivered by open()
+        val delivered = ArrayList<Int>()
+        try {
+            AndroidE2ee.reset(bob2.store, AndroidKeystoreKeyProtector.create(ctx, "bob$tag"), SecureSync.CONTEXT,
+                { throw IllegalStateException("process died before cleanup") })
+        } catch (_: IllegalStateException) {}
+        bob2.db.close()
+        val bob3 = SecureSync.open(ctx, ConsumerDatabase.open(ctx, "bob-$tag.db"), "bob$tag", onReset = { delivered += it.revokedRelationships.size })
+        assertEquals(listOf(1), delivered)
+        assertTrue(bob3.e2ee.identityId != id)
         println("ARQSTEST|consumer|$report")
-        bob2.db.close(); alice.db.close()
-        for (n in listOf("alice-$tag.db", "bob-$tag.db")) ctx.deleteDatabase(n)
+        bob3.db.close(); alice.db.close()
+        for (n in listOf("alice-$tag.db", "bob-$tag.db", ConsumerDatabase.NAME)) ctx.deleteDatabase(n)
     }
 }

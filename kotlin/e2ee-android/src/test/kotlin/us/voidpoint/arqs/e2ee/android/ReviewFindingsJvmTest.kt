@@ -211,6 +211,12 @@ class ReviewFindingsJvmTest {
      * commits an identity whose wrapping key no longer exists. B's returned engine works in memory
      * until the next process start, then the identity is permanently KEY_MISSING (and anything
      * paired meanwhile is lost).
+     *
+     * Adjusted with the AR-04 fix (property unchanged): the in-process namespace lock now
+     * serializes resets, so running A on another thread while B holds the lock would deadlock on
+     * `t.join()`. A therefore uses the lock-free internal path, i.e. it behaves like a SECOND
+     * PROCESS, which only the store-owned key registry can protect against. The trigger is "B's new
+     * key exists but is not committed" (key count grew) instead of a transaction-call count.
      */
     @Test fun r04_concurrentResetMustNotCommitIdentityWithDeletedKey() {
         val name = "rr${uid()}"
@@ -219,15 +225,16 @@ class ReviewFindingsJvmTest {
         val db = SQLiteDatabase.openOrCreateDatabase(f, null)
         closers += { db.close() }
         var armed: Thread? = null
-        var calls = 0
+        var keysBefore = 0
+        var fired = false
         lateinit var store: AndroidSqliteSecurityStore
         lateinit var prot: AndroidKeystoreKeyProtector
         val runner = object : TransactionRunner {
             override fun <T> runInTransaction(body: Callable<T>): T {
-                if (Thread.currentThread() === armed && ++calls == 3) {
-                    armed = null
+                if (Thread.currentThread() === armed && src.keys.size > keysBefore) {
+                    armed = null; fired = true
                     // B is between wrap (key exists) and its commit: A runs a complete reset now.
-                    val t = Thread { AndroidE2ee.reset(store, prot, appCtx, { }, config, clock) }
+                    val t = Thread { AndroidE2ee.resetUnlocked(store, prot, appCtx, { }, config, clock) }
                     t.start(); t.join()
                 }
                 db.beginTransaction()
@@ -237,8 +244,10 @@ class ReviewFindingsJvmTest {
         store = AndroidSqliteSecurityStore.forFrameworkDatabase(db, runner)
         prot = protector("rr${uid()}")
         AndroidE2ee.initialize(store, prot, appCtx, config, clock)
+        keysBefore = src.keys.size
         armed = Thread.currentThread()
         AndroidE2ee.reset(store, prot, appCtx, { }, config, clock) // reset B
+        assertTrue("trigger did not fire", fired)
         try {
             AndroidE2ee.load(store, prot, config, clock)
         } catch (e: IdentityLoadException) {

@@ -11,8 +11,11 @@
   each other, and a library must not set application attributes). If the security tables live in
   the app's own database (shared/Room mode), exclude that database too, e.g.
       <exclude domain="database" path="app.db"/>
-  in BOTH sections. Verify at runtime with BackupExclusion.check(...).
-  Android Keystore keys are never backed up; a restored blob without its key fails as KEY_MISSING.
+      <exclude domain="database" path="app.db-shm"/>
+  in BOTH sections (the platform extends a database rule to -journal and -wal only, not -shm).
+  Paths are matched literally: no surrounding spaces, no ".." and no "//" (such rules are skipped). Verify at runtime with BackupExclusion.check(...).
+  Android Keystore keys are never backed up; a restored blob without its key fails as KEY_MISSING
+  (confirmed after repeated observations, see AndroidE2ee.load).
 -->
 <data-extraction-rules>
     <cloud-backup>

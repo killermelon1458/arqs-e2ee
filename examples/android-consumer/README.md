@@ -23,6 +23,12 @@ kotlin/gradlew -p examples/android-consumer -ParqsRepository=$PWD/kotlin/android
     (TRANSIENT);
   - ACCEPTED, then DUPLICATE;
   - restart and reload;
-  - `BackupExclusion` against the app's rules.
+  - `BackupExclusion.check` (through `SecureSync.backupReport`) of the real `consumer.db` and its
+    `-journal`, `-wal` and `-shm` siblings against the rules the manifest declares;
+  - a reset whose listener fails, then `SecureSync.open` redelivering the notification
+    (`deliverPendingResetNotification`).
 - The manifest uses `allowBackup=false` plus the app's own rules files, which merge the adapter's
-  exclusions with the Room database.
+  exclusions with the Room database. `consumer.db-shm` needs its own rule, because the platform
+  extends a database rule to `-journal` and `-wal` only.
+- `SecureSync.open` calls `AndroidE2ee.deliverPendingResetNotification` before loading, so an
+  interrupted reset still triggers transport cleanup.

@@ -85,7 +85,15 @@ class KeyInvalidationDeviceTest {
         // Remove the secure lock screen -> Keystore permanently invalidates the auth-bound key.
         DeviceSupport.shell("locksettings clear --old $pin")
         waitFor("lock screen removed") { !km.isDeviceSecure }
-        val failure = try { AndroidE2ee.load(s, protector, clock = clock); null } catch (e: IdentityLoadException) { e }
+        // AR-05: a key the platform deleted (API 36) is first an unconfirmed transient not-found;
+        // repeated persisted observations confirm KEY_MISSING.
+        var failure: IdentityLoadException? = null
+        for (i in 1..AndroidE2ee.KEY_MISSING_OBSERVATIONS) {
+            failure = try { AndroidE2ee.load(s, protector, clock = clock); null } catch (e: IdentityLoadException) { e }
+            if (failure?.keyFailure?.keyNotFound != true || failure.keyFailure?.reason == KeystoreKeyException.Reason.KEY_MISSING) break
+            DeviceSupport.log("INVALIDATION|unconfirmed not-found observation $i: ${failure.keyFailure?.reason}")
+            clock.advance(AndroidE2ee.KEY_MISSING_MIN_SPAN_MILLIS)
+        }
         DeviceSupport.log("INVALIDATION|load after removing lock screen: ${failure?.keyFailure?.reason} / ${failure?.category}")
         requireNotNull(failure) { "load unexpectedly succeeded after invalidation" }
         var t: Throwable? = failure.keyFailure

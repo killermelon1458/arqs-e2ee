@@ -74,15 +74,39 @@ public class AndroidSqliteSecurityStore private constructor(
         if (nested) {
             throw StoreException(StoreException.Kind.UNAVAILABLE, "security store transaction must not be nested in an application transaction")
         }
-        return try {
+        var token: ByteArray? = null
+        val result = try {
             runner.runInTransaction(Callable {
                 if (!conn.inTransaction()) throw StoreException(StoreException.Kind.UNAVAILABLE, "TransactionRunner did not open a transaction on the store connection")
                 val tx = SqliteStoreTransaction(conn)
-                try { body.run(tx) } finally { tx.open = false }
+                try {
+                    val r = body.run(tx)
+                    // AR-01: a commit token in every writing transaction. Android's endTransaction
+                    // silently ROLLS BACK when a nested (e.g. Room DAO) transaction failed and the
+                    // failure was caught; the token's absence after the runner returns reveals that.
+                    if (tx.wrote) {
+                        val t = ByteArray(16).also { random.nextBytes(it) }
+                        try {
+                            conn.insert("INSERT INTO ${T}commit_token (token, created_ms) VALUES (?, ?)", arrayOf(t, System.currentTimeMillis()))
+                        } catch (e: SQLException) { throw map(e) }
+                        token = t
+                    }
+                    r
+                } finally { tx.open = false }
             })
         } catch (e: SQLException) {
             throw map(e) // commit/begin failures; body SQL errors are mapped inside the transaction
         }
+        val t = token ?: return result
+        // A NEW statement (autocommit) after the runner returned: 1 row = committed, 0 = rolled back.
+        val deleted = try {
+            conn.update("DELETE FROM ${T}commit_token WHERE token = ?", arrayOf(t))
+        } catch (e: SQLException) {
+            // Outcome unknown: report a transient failure (the caller retries; acceptance becomes DUPLICATE).
+            throw StoreException(StoreException.Kind.UNAVAILABLE, "cannot confirm commit", map(e))
+        }
+        if (deleted != 1) throw StoreException(StoreException.Kind.UNAVAILABLE, "transaction silently rolled back")
+        return result
     }
 
     /** Durability/diagnostic values of the connection (e.g. `synchronous`, `journal_mode`). */
@@ -101,29 +125,121 @@ public class AndroidSqliteSecurityStore private constructor(
 
     override fun toString(): String = "AndroidSqliteSecurityStore(<redacted>)"
 
-    // ---------------------------------------------------------------- reset notification journal
+    // ---------------------------------------------------------------- reset notification journal (AR-02)
 
-    internal class ResetJournal(val oldIdentityId: ByteArray, val relationships: List<ByteArray>, val createdMillis: Long)
+    internal class ResetNotice(val seq: Long, val oldIdentityId: ByteArray, val newIdentityId: ByteArray, val relationships: List<ByteArray>, val createdMillis: Long)
 
-    internal fun writeResetJournal(j: ResetJournal) = adminTx {
-        conn.execute("DELETE FROM ${T}reset_journal", emptyArray())
-        conn.insert("INSERT INTO ${T}reset_journal (id, old_identity_id, relationships, created_ms) VALUES (1, ?, ?, ?)",
-            arrayOf(j.oldIdentityId, packIds(j.relationships), j.createdMillis))
-    }
-
-    internal fun readResetJournal(): ResetJournal? = adminTx {
-        conn.query("SELECT old_identity_id, relationships, created_ms FROM ${T}reset_journal WHERE id = 1", emptyArray()).use { c ->
-            if (!c.moveToFirst()) null else ResetJournal(c.getBlob(0), unpackIds(c.getBlob(1)), c.getLong(2))
+    internal fun readResetNotices(): List<ResetNotice> = inTransaction { t ->
+        (t as SqliteStoreTransaction).sql0.query("SELECT seq, old_identity_id, new_identity_id, relationships, created_ms FROM ${T}reset_notice ORDER BY seq", emptyArray()).use { c ->
+            val out = ArrayList<ResetNotice>()
+            while (c.moveToNext()) out += ResetNotice(c.getLong(0), c.getBlob(1), c.getBlob(2), unpackIds(c.getBlob(3)), c.getLong(4))
+            out
         }
     }
 
-    internal fun clearResetJournal() = adminTx { conn.execute("DELETE FROM ${T}reset_journal", emptyArray()) }
+    internal fun deleteResetNotice(seq: Long) = inTransaction { t ->
+        (t as SqliteStoreTransaction).markWrite()
+        t.sql0.update("DELETE FROM ${T}reset_notice WHERE seq = ?", arrayOf(seq))
+    }
 
-    private fun <R> adminTx(block: () -> R): R = inTransaction { block() }
+    // ---------------------------------------------------------------- key registry (AR-03/AR-04)
+
+    internal enum class KeyState { PENDING, ACTIVE, RETIRED }
+
+    internal class RegisteredKey(val alias: String, val state: KeyState, val createdMillis: Long)
+
+    /** Records [alias] as PENDING in its own committed transaction, BEFORE the key is generated. */
+    internal fun reserveKeyAlias(alias: String, nowMillis: Long) = inTransaction { t ->
+        (t as SqliteStoreTransaction).markWrite()
+        t.sql0.insert("INSERT INTO ${T}key_registry (alias, state, created_ms, updated_ms) VALUES (?, 'PENDING', ?, ?)", arrayOf<Any?>(alias, nowMillis, nowMillis))
+    }
+
+    internal class RegistrySnapshot(val hasIdentity: Boolean, val identityAlias: String?, val keys: List<RegisteredKey>)
+
+    /** Whether an identity exists, its key alias (null if none or malformed blob) and all registry rows, read atomically. */
+    internal fun keyRegistrySnapshot(): RegistrySnapshot = inTransaction { t ->
+        val tx = t as SqliteStoreTransaction
+        val id = t.readIdentity()
+        val alias = id?.let { AndroidKeystoreKeyProtector.Blob.parse(it.protectedPrivateKeys)?.alias }
+        val rows = tx.sql0.query("SELECT alias, state, created_ms FROM ${T}key_registry ORDER BY created_ms", emptyArray()).use { c ->
+            val out = ArrayList<RegisteredKey>()
+            while (c.moveToNext()) {
+                val st = try { KeyState.valueOf(c.getString(1)) } catch (e: IllegalArgumentException) { throw StoreException(StoreException.Kind.CORRUPT, "key registry malformed") }
+                out += RegisteredKey(c.getString(0), st, c.getLong(2))
+            }
+            out
+        }
+        RegistrySnapshot(id != null, alias, rows)
+    }
+
+    /**
+     * Marks [alias] RETIRED if (and only if) it is still PENDING and not the committed identity's
+     * alias: the identity commit sets ACTIVE in the same transaction, so PENDING proves the key
+     * protects nothing that committed. Returns true if it is now safe to delete the key.
+     */
+    internal fun abandonPendingAlias(alias: String, nowMillis: Long): Boolean = inTransaction { t ->
+        val tx = t as SqliteStoreTransaction
+        val current = t.readIdentity()?.let { AndroidKeystoreKeyProtector.Blob.parse(it.protectedPrivateKeys)?.alias }
+        if (current == alias) return@inTransaction false
+        tx.markWrite()
+        tx.sql0.update("UPDATE ${T}key_registry SET state = 'RETIRED', updated_ms = ? WHERE alias = ? AND state = 'PENDING'", arrayOf<Any?>(nowMillis, alias)) == 1
+    }
+
+    /** Removes a registry row after its Keystore key was deleted (only RETIRED/PENDING rows, never ACTIVE). */
+    internal fun forgetKeyAlias(alias: String) = inTransaction { t ->
+        (t as SqliteStoreTransaction).markWrite()
+        t.sql0.update("DELETE FROM ${T}key_registry WHERE alias = ? AND state <> 'ACTIVE'", arrayOf(alias))
+    }
+
+    // ---------------------------------------------------------------- attributes (namespace, observations)
+
+    internal fun readAttr(k: String): String? = inTransaction { t -> (t as SqliteStoreTransaction).attr(k) }
+
+    /**
+     * Pins the protector namespace in the store (AR-03). First use records it; a store whose
+     * identity blob names a key outside [namespace] (pre-registry store) or a different pinned
+     * namespace is refused.
+     */
+    internal fun bindNamespace(namespace: String): Boolean = inTransaction { t ->
+        val tx = t as SqliteStoreTransaction
+        val pinned = tx.attr(ATTR_NAMESPACE)
+        if (pinned != null) return@inTransaction pinned == namespace
+        val alias = t.readIdentity()?.let { AndroidKeystoreKeyProtector.Blob.parse(it.protectedPrivateKeys)?.alias }
+        if (alias != null && !alias.startsWith(AndroidKeystoreKeyProtector.aliasPrefix(namespace))) return@inTransaction false
+        tx.setAttr(ATTR_NAMESPACE, namespace)
+        true
+    }
+
+    /** One persisted failure observation of [kind] for [alias]: returns (count, firstMillis) after recording it. */
+    internal fun recordObservation(kind: String, alias: String, nowMillis: Long): Pair<Int, Long> = inTransaction { t ->
+        val tx = t as SqliteStoreTransaction
+        val key = "obs.$kind"
+        val parts = tx.attr(key)?.split('|')
+        var count = 0
+        var first = nowMillis
+        if (parts != null && parts.size == 3 && parts[0] == alias) {
+            count = parts[1].toIntOrNull() ?: 0
+            first = parts[2].toLongOrNull() ?: nowMillis
+            if (first > nowMillis) first = nowMillis // wall clock moved back: restart the span conservatively
+        }
+        count += 1
+        tx.setAttr(key, "$alias|$count|$first")
+        count to first
+    }
+
+    /** Clears failure observations (after a successful load). Read-only if there are none. */
+    internal fun clearObservations() = inTransaction { t ->
+        val tx = t as SqliteStoreTransaction
+        val n = tx.sql0.query("SELECT COUNT(*) FROM ${T}attr WHERE k LIKE 'obs.%'", emptyArray()).use { c -> c.moveToFirst(); c.getLong(0) }
+        if (n > 0) { tx.markWrite(); tx.sql0.update("DELETE FROM ${T}attr WHERE k LIKE 'obs.%'", emptyArray()) }
+    }
 
     public companion object {
         internal const val T = "arqs_e2ee_"
-        public const val SCHEMA_VERSION: Long = 1
+        /** Schema version 2: commit tokens, key registry, attributes, append-only reset notices. */
+        public const val SCHEMA_VERSION: Long = 2
+        internal const val ATTR_NAMESPACE = "keystore_namespace"
+        private val random = java.security.SecureRandom()
         private val openFiles = ConcurrentHashMap<String, Boolean>()
         private val NAME = Regex("[A-Za-z0-9_-]{1,64}")
 
@@ -186,7 +302,7 @@ public class AndroidSqliteSecurityStore private constructor(
 
         internal fun create(conn: SqlConnection, runner: TransactionRunner, closer: (() -> Unit)?, databaseFile: File?): AndroidSqliteSecurityStore {
             val s = AndroidSqliteSecurityStore(conn, runner, closer, databaseFile)
-            s.inTransaction { ensureSchema(conn) }
+            s.inTransaction { t -> (t as SqliteStoreTransaction).markWrite(); ensureSchema(conn) }
             return s
         }
 
@@ -215,8 +331,15 @@ public class AndroidSqliteSecurityStore private constructor(
                 "message_id BLOB NOT NULL, content_digest BLOB NOT NULL, PRIMARY KEY (relationship_id, sender_identity_id, message_id))",
             "CREATE TABLE IF NOT EXISTS ${T}deferral (digest BLOB PRIMARY KEY NOT NULL, ciphertext BLOB, size_bytes INTEGER NOT NULL, " +
                 "first_receipt_ms INTEGER NOT NULL, deadline_ms INTEGER NOT NULL, eligible BLOB NOT NULL, terminal INTEGER NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS ${T}reset_journal (id INTEGER PRIMARY KEY CHECK (id = 1), old_identity_id BLOB NOT NULL, " +
-                "relationships BLOB NOT NULL, created_ms INTEGER NOT NULL)",
+            // AR-01: commit tokens (one per writing transaction, deleted right after commit).
+            "CREATE TABLE IF NOT EXISTS ${T}commit_token (token BLOB PRIMARY KEY NOT NULL, created_ms INTEGER NOT NULL)",
+            // AR-03/AR-04: Keystore aliases this store created (PENDING -> ACTIVE -> RETIRED -> deleted).
+            "CREATE TABLE IF NOT EXISTS ${T}key_registry (alias TEXT PRIMARY KEY NOT NULL, state TEXT NOT NULL, " +
+                "created_ms INTEGER NOT NULL, updated_ms INTEGER NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS ${T}attr (k TEXT PRIMARY KEY NOT NULL, v TEXT NOT NULL)",
+            // AR-02: append-only reset notifications, written in the reset transaction itself.
+            "CREATE TABLE IF NOT EXISTS ${T}reset_notice (seq INTEGER PRIMARY KEY AUTOINCREMENT, old_identity_id BLOB NOT NULL, " +
+                "new_identity_id BLOB NOT NULL, relationships BLOB NOT NULL, created_ms INTEGER NOT NULL)",
         )
 
         private fun ensureSchema(conn: SqlConnection) {
@@ -226,8 +349,42 @@ public class AndroidSqliteSecurityStore private constructor(
             }
             when {
                 v == null -> conn.insert("INSERT INTO ${T}meta (k, v) VALUES ('schema_version', ?)", arrayOf(SCHEMA_VERSION))
+                v == 1L -> migrateFromV1(conn)
                 v != SCHEMA_VERSION -> throw StoreException(StoreException.Kind.CORRUPT, "unsupported security store schema version")
             }
+            // Stale tokens (a crash between commit and token deletion) are harmless; drop old ones.
+            conn.update("DELETE FROM ${T}commit_token WHERE created_ms < ?", arrayOf(System.currentTimeMillis() - 86_400_000L))
+        }
+
+        /**
+         * v1 -> v2. The v1 single-row reset journal is converted into a notice only if its reset
+         * committed (the identity changed); v1 wrapping keys are not in the registry and are
+         * therefore never pruned (a leak, never a wrong deletion). The current identity's alias is
+         * registered ACTIVE.
+         */
+        private fun migrateFromV1(conn: SqlConnection) {
+            val hasJournal = conn.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name = '${T}reset_journal'", emptyArray()).use { it.moveToFirst() }
+            val identity = conn.query("SELECT x25519, ed25519, protected_keys FROM ${T}identity WHERE id = 1", emptyArray()).use { c ->
+                if (c.moveToFirst()) Triple(c.getBlob(0), c.getBlob(1), c.getBlob(2)) else null
+            }
+            if (hasJournal) {
+                conn.query("SELECT old_identity_id, relationships, created_ms FROM ${T}reset_journal WHERE id = 1", emptyArray()).use { c ->
+                    if (c.moveToFirst() && identity != null) {
+                        val current = us.voidpoint.arqs.e2ee.codec.WireCodec.identityId(identity.first, identity.second)
+                        if (!current.contentEquals(c.getBlob(0))) {
+                            conn.insert("INSERT INTO ${T}reset_notice (old_identity_id, new_identity_id, relationships, created_ms) VALUES (?, ?, ?, ?)",
+                                arrayOf(c.getBlob(0), current, c.getBlob(1), c.getLong(2)))
+                        }
+                    }
+                }
+                conn.execute("DROP TABLE ${T}reset_journal", emptyArray())
+            }
+            identity?.third?.let { AndroidKeystoreKeyProtector.Blob.parse(it)?.alias }?.let { alias ->
+                val now = System.currentTimeMillis()
+                conn.update("DELETE FROM ${T}key_registry WHERE alias = ?", arrayOf(alias))
+                conn.insert("INSERT INTO ${T}key_registry (alias, state, created_ms, updated_ms) VALUES (?, 'ACTIVE', ?, ?)", arrayOf<Any?>(alias, now, now))
+            }
+            conn.update("UPDATE ${T}meta SET v = ? WHERE k = 'schema_version'", arrayOf(SCHEMA_VERSION))
         }
 
         internal fun map(e: SQLException): StoreException = when (e) {
@@ -271,8 +428,35 @@ public class AndroidSqliteSecurityStore private constructor(
 public class SqliteStoreTransaction internal constructor(private val conn: SqlConnection) : StoreTransaction {
     @Volatile internal var open = true
 
-    /** The transaction's connection, for application writes inside the same transaction. */
-    public val sql: SqlConnection get() { check(); return conn }
+    /** True once anything may have been written (then the store verifies the commit, AR-01). */
+    @Volatile internal var wrote = false
+
+    internal fun markWrite() { wrote = true }
+
+    /**
+     * The transaction's connection, for application writes inside the same transaction. Using it
+     * marks the transaction as writing, so its commit is verified (AR-01).
+     */
+    public val sql: SqlConnection get() { check(); wrote = true; return conn }
+
+    /** Adapter-internal access that does not by itself mark the transaction as writing. */
+    internal val sql0: SqlConnection get() { check(); return conn }
+
+    internal fun attr(k: String): String? = op {
+        one("SELECT v FROM ${t}attr WHERE k = ?", arrayOf(k)) { c -> c.str(0) }
+    }
+
+    internal fun setAttr(k: String, v: String) = op {
+        wrote = true
+        upsert("UPDATE ${t}attr SET v = ? WHERE k = ?", arrayOf(v, k), "INSERT INTO ${t}attr (k, v) VALUES (?, ?)", arrayOf(k, v))
+    }
+
+    /** Appends a reset notification row (AR-02); called inside the reset transaction. */
+    internal fun appendResetNotice(oldIdentityId: ByteArray, newIdentityId: ByteArray, relationships: List<ByteArray>, createdMillis: Long) = op {
+        wrote = true
+        conn.insert("INSERT INTO ${t}reset_notice (old_identity_id, new_identity_id, relationships, created_ms) VALUES (?, ?, ?, ?)",
+            arrayOf(oldIdentityId, newIdentityId, AndroidSqliteSecurityStore.packIds(relationships), createdMillis))
+    }
 
     private fun check() { if (!open) throw IllegalStateException("transaction finished") }
 
@@ -318,9 +502,23 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun writeIdentity(record: IdentityRecord): Unit = op {
+        wrote = true
+        // AR-03/AR-04 key registry, in the SAME transaction that commits the identity blob: the new
+        // blob's alias becomes ACTIVE, a replaced blob's alias RETIRED (only RETIRED keys are pruned).
+        val oldAlias = one("SELECT protected_keys FROM ${t}identity WHERE id = 1", emptyArray()) { c -> c.blobOrNull(0) }
+            ?.let { AndroidKeystoreKeyProtector.Blob.parse(it)?.alias }
+        val newAlias = AndroidKeystoreKeyProtector.Blob.parse(record.protectedPrivateKeys)?.alias
+        val now = System.currentTimeMillis()
+        if (oldAlias != null && oldAlias != newAlias) setKeyState(oldAlias, "RETIRED", now)
+        if (newAlias != null) setKeyState(newAlias, "ACTIVE", now)
         conn.execute("DELETE FROM ${t}identity", emptyArray())
         conn.insert("INSERT INTO ${t}identity (id, context, x25519, ed25519, protected_keys, created_ms) VALUES (1, ?, ?, ?, ?, ?)",
             arrayOf(record.context, record.x25519Public, record.ed25519Public, record.protectedPrivateKeys, record.createdAtMillis))
+    }
+
+    private fun setKeyState(alias: String, state: String, now: Long) {
+        upsert("UPDATE ${t}key_registry SET state = ?, updated_ms = ? WHERE alias = ?", arrayOf(state, now, alias),
+            "INSERT INTO ${t}key_registry (alias, state, created_ms, updated_ms) VALUES (?, ?, ?, ?)", arrayOf(alias, state, now, now))
     }
 
     override fun readClock(): ClockRecord? = op {
@@ -330,6 +528,7 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun writeClock(record: ClockRecord): Unit = op {
+        wrote = true
         upsert("UPDATE ${t}clock SET high_water_ms = ?, epoch = ?, awaiting_ack = ? WHERE id = 1",
             arrayOf(record.highWaterMillis, record.epoch, if (record.awaitingAcknowledgment) 1L else 0L),
             "INSERT INTO ${t}clock (id, high_water_ms, epoch, awaiting_ack) VALUES (1, ?, ?, ?)",
@@ -356,6 +555,7 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun writeInvitation(record: InvitationRecord): Unit = op {
+        wrote = true
         val v = arrayOf<Any?>(record.context, record.artifactBytes, record.createdAtMillis, record.expiresAtMillis, record.lifetimeMillis,
             record.monotonicDomain, record.monotonicCreatedNanos, record.state.name, record.terminalReason.name,
             record.acceptedResponseBytes, record.relationshipId)
@@ -388,6 +588,7 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun writeResponder(record: ResponderRecord): Unit = op {
+        wrote = true
         val v = arrayOf<Any?>(record.initiatorIdentityId, record.context, record.invitationId, record.invitationBytes,
             record.responseBytes, record.relationshipId, record.state.name)
         // A different hash with the same collision index violates the UNIQUE index -> exception, never a silent overwrite.
@@ -416,6 +617,7 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun writeRelationship(record: RelationshipRecord): Unit = op {
+        wrote = true
         val v = arrayOf<Any?>(record.peerIdentityId, record.peerX25519Public, record.peerEd25519Public, record.context, record.profile,
             record.role.name, record.state.name, record.createdAtMillis, record.revokedAtMillis)
         upsert("UPDATE ${t}relationship SET peer_identity_id = ?, peer_x25519 = ?, peer_ed25519 = ?, context = ?, profile = ?, " +
@@ -433,6 +635,7 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun insertReplay(record: ReplayRecord): Unit = op {
+        wrote = true
         try {
             conn.insert("INSERT INTO ${t}replay (relationship_id, sender_identity_id, message_id, content_digest) VALUES (?, ?, ?, ?)",
                 arrayOf(record.relationshipId, record.senderIdentityId, record.messageId, record.contentDigest))
@@ -455,6 +658,7 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun writeDeferral(record: DeferralRecord): Unit = op {
+        wrote = true
         val v = arrayOf<Any?>(record.ciphertext, record.sizeBytes, record.firstReceiptMillis, record.deadlineMillis,
             AndroidSqliteSecurityStore.packIds(record.eligibleInvitationIds), if (record.terminal) 1L else 0L)
         upsert("UPDATE ${t}deferral SET ciphertext = ?, size_bytes = ?, first_receipt_ms = ?, deadline_ms = ?, eligible = ?, terminal = ? WHERE digest = ?",
@@ -464,10 +668,16 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     }
 
     override fun deleteDeferral(digest: ByteArray): Unit = op {
+        wrote = true
         conn.update("DELETE FROM ${t}deferral WHERE digest = ?", arrayOf(digest))
     }
 
     override fun clearAll(): Unit = op {
+        wrote = true
+        // The identity row is deleted in this transaction, so its key protects nothing once it commits.
+        one("SELECT protected_keys FROM ${t}identity WHERE id = 1", emptyArray()) { c -> c.blobOrNull(0) }
+            ?.let { AndroidKeystoreKeyProtector.Blob.parse(it)?.alias }
+            ?.let { setKeyState(it, "RETIRED", System.currentTimeMillis()) }
         for (table in listOf("identity", "clock", "invitation", "responder", "relationship", "replay", "deferral")) {
             conn.execute("DELETE FROM $t$table", emptyArray())
         }

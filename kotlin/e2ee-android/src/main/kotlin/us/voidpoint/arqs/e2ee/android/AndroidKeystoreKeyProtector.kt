@@ -24,8 +24,14 @@ import javax.crypto.spec.GCMParameterSpec
  * - **Atomic app-private persistence.** The blob is returned to the engine, which stores it inside
  *   the identity record in the same [us.voidpoint.arqs.e2ee.store.SecurityStore] transaction as the
  *   rest of the identity ([AndroidSqliteSecurityStore]: app-private `no_backup/` or the app's own DB).
- * - **No silent regeneration.** [unwrap] never creates a key. A missing or invalidated key is a
- *   permanent, typed failure; recovery is an explicit [AndroidE2ee.reset] (new identity, re-pair).
+ * - **No silent regeneration.** [unwrap] never creates a key. An invalidated key is a permanent,
+ *   typed failure; recovery is an explicit [AndroidE2ee.reset] (new identity, re-pair). A key that
+ *   the Keystore does not return is reported as TRANSIENT `KEYSTORE_UNAVAILABLE` with
+ *   [KeystoreKeyException.keyNotFound] set: on some releases a busy or restarting Keystore daemon
+ *   answers "not found" (AR-05). [AndroidE2ee.load] confirms `KEY_MISSING` only after repeated,
+ *   persisted observations.
+ * - **Key lifecycle.** Keys are deleted only through [AndroidE2ee] using the store-owned key
+ *   registry (AR-03/AR-04): never "every alias of the namespace except mine".
  *
  * Blob format v1: `0x01 | aliasLen u8 | alias ASCII | ivLen u8 (=12) | iv | ciphertext||tag(16)`.
  *
@@ -48,9 +54,20 @@ public class AndroidKeystoreKeyProtector internal constructor(
         require(NAMESPACE.matches(namespace)) { "namespace must match ${NAMESPACE.pattern}" }
     }
 
-    override fun wrap(plaintext: ByteArray, associatedData: ByteArray): ByteArray {
+    override fun wrap(plaintext: ByteArray, associatedData: ByteArray): ByteArray = wrapReserving(plaintext, associatedData, null)
+
+    /**
+     * [wrap] that first hands the new alias to [reserve] (which records it durably as PENDING in
+     * the store's key registry) BEFORE the key is generated. If [reserve] throws, no key is created.
+     */
+    internal fun wrapReserving(plaintext: ByteArray, associatedData: ByteArray, reserve: ((String) -> Unit)?): ByteArray {
         lastFailure.remove()
         val alias = newAlias()
+        if (reserve != null) {
+            try { reserve(alias) } catch (e: Exception) {
+                throw fail(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, "cannot register wrapping key", e)
+            }
+        }
         val key = try {
             source.create(alias, policy)
         } catch (e: Exception) {
@@ -101,7 +118,7 @@ public class AndroidKeystoreKeyProtector internal constructor(
             source.get(blob.alias)
         } catch (e: Exception) {
             throw fail(source.classify(e, WrappingKeySource.Phase.LOOKUP), "keystore lookup failed", e)
-        } ?: throw fail(KeystoreKeyException.Reason.KEY_MISSING, "wrapping key missing", null)
+        } ?: throw fail(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, "wrapping key not found (unconfirmed)", null, keyNotFound = true)
         return try {
             val c = Cipher.getInstance(TRANSFORMATION)
             try {
@@ -141,21 +158,19 @@ public class AndroidKeystoreKeyProtector internal constructor(
         throw KeystoreKeyException(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, "cannot list keys", e)
     }
 
+    /** True if [alias] belongs to this protector's namespace. */
+    public fun ownsAlias(alias: String): Boolean = alias.startsWith(aliasPrefix)
+
     /**
-     * Deletes every wrapping key of this namespace EXCEPT the one protecting [keep] (the current
-     * identity's blob). Used after a committed reset, or to remove a key orphaned by a failed
-     * initialization. Never call it with a blob other than the committed identity's.
+     * Deletes ONE wrapping key of this namespace. Internal: only [AndroidE2ee]'s registry-based
+     * pruning (and tests) call it; deleting a key a committed identity uses loses that identity.
      */
     @Throws(KeystoreKeyException::class)
-    public fun deleteKeysExcept(keep: ByteArray): List<String> {
-        val keepAlias = aliasOf(keep) ?: throw KeystoreKeyException(KeystoreKeyException.Reason.MALFORMED, "malformed wrapped key")
-        val removed = aliases().filter { it != keepAlias }
-        for (a in removed) {
-            try { source.delete(a) } catch (e: Exception) {
-                throw KeystoreKeyException(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, "cannot delete key", e)
-            }
+    internal fun deleteAlias(alias: String) {
+        require(ownsAlias(alias)) { "alias outside this protector's namespace" }
+        try { source.delete(alias) } catch (e: Exception) {
+            throw KeystoreKeyException(KeystoreKeyException.Reason.KEYSTORE_UNAVAILABLE, "cannot delete key", e)
         }
-        return removed
     }
 
     /** Diagnostic properties of the key protecting [wrapped] (null if absent). */
@@ -178,8 +193,12 @@ public class AndroidKeystoreKeyProtector internal constructor(
         try { source.delete(alias) } catch (_: Exception) { /* best effort */ }
     }
 
-    private fun fail(reason: KeystoreKeyException.Reason, message: String, cause: Throwable?): KeyUnavailableException {
-        val typed = KeystoreKeyException(reason, message, cause)
+    private fun fail(reason: KeystoreKeyException.Reason, message: String, cause: Throwable?, keyNotFound: Boolean = false): KeyUnavailableException {
+        // AR-06: note whether an "authentication required" failure happened while the device was
+        // unlocked (on API 26 an invalidated auth-bound key can look exactly like this).
+        val unlocked = reason == KeystoreKeyException.Reason.USER_AUTHENTICATION_REQUIRED &&
+            (try { source.deviceUnlocked() } catch (_: Exception) { null }) == true
+        val typed = KeystoreKeyException(reason, message, cause, keyNotFound, unlocked)
         lastFailure.set(typed)
         return KeyUnavailableException(reason.permanent, typed.message ?: message, typed)
     }
@@ -214,6 +233,15 @@ public class AndroidKeystoreKeyProtector internal constructor(
         private val DOMAIN = "arqs-e2ee.android-keystore-wrap".toByteArray(Charsets.US_ASCII)
         private val NAMESPACE = Regex("[A-Za-z0-9_-]{1,32}")
 
+        internal fun aliasPrefix(namespace: String): String = "$ALIAS_ROOT.$namespace."
+
+        /** AR-07: `unlockedDeviceRequired` cannot be enforced below API 28; refuse instead of ignoring it. */
+        internal fun checkPolicySupported(policy: KeystorePolicy, sdkInt: Int) {
+            require(!policy.unlockedDeviceRequired || sdkInt >= 28) {
+                "KeystorePolicy.unlockedDeviceRequired needs API 28+ (device is API $sdkInt); it would be silently ignored"
+            }
+        }
+
         /** Default namespace for the single identity of an application. */
         public const val DEFAULT_NAMESPACE: String = "identity"
 
@@ -223,20 +251,27 @@ public class AndroidKeystoreKeyProtector internal constructor(
          */
         @JvmStatic
         @JvmOverloads
-        public fun create(namespace: String = DEFAULT_NAMESPACE, policy: KeystorePolicy = KeystorePolicy.defaults()): AndroidKeystoreKeyProtector =
-            AndroidKeystoreKeyProtector(namespace, policy, AndroidKeystoreSource())
+        public fun create(namespace: String = DEFAULT_NAMESPACE, policy: KeystorePolicy = KeystorePolicy.defaults()): AndroidKeystoreKeyProtector {
+            checkPolicySupported(policy, android.os.Build.VERSION.SDK_INT)
+            return AndroidKeystoreKeyProtector(namespace, policy, AndroidKeystoreSource())
+        }
 
         /**
          * Same, with a [context] used to classify auth-bound key failures: if the optional
          * user-authentication policy is used and the secure lock screen has been removed, failures
-         * are reported as KEY_INVALIDATED (permanent) instead of USER_AUTHENTICATION_REQUIRED.
-         * Recommended whenever [policy] requires user authentication.
+         * are reported as KEY_INVALIDATED (permanent) instead of USER_AUTHENTICATION_REQUIRED, and
+         * "authentication required" failures while the device is unlocked are counted so that
+         * [AndroidE2ee.load] can escalate them (AR-06). Recommended whenever [policy] requires user
+         * authentication.
+         *
+         * Throws IllegalArgumentException if [policy] requests `unlockedDeviceRequired` below API 28 (AR-07).
          */
         @JvmStatic
         @JvmOverloads
         public fun create(context: android.content.Context, namespace: String = DEFAULT_NAMESPACE, policy: KeystorePolicy = KeystorePolicy.defaults()): AndroidKeystoreKeyProtector {
+            checkPolicySupported(policy, android.os.Build.VERSION.SDK_INT)
             val km = context.applicationContext.getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
-            return AndroidKeystoreKeyProtector(namespace, policy, AndroidKeystoreSource { km.isDeviceSecure })
+            return AndroidKeystoreKeyProtector(namespace, policy, AndroidKeystoreSource({ km.isDeviceSecure }, { !km.isDeviceLocked }))
         }
 
         /** GCM AAD: length-prefixed, so alias/associated-data boundaries are unambiguous. */
@@ -281,4 +316,7 @@ internal interface WrappingKeySource {
 
     /** Maps a provider exception to a typed reason (platform-specific exception classes). */
     fun classify(e: Throwable, phase: Phase): KeystoreKeyException.Reason
+
+    /** True if the device is currently unlocked, false if locked, null if unknown. */
+    fun deviceUnlocked(): Boolean? = null
 }

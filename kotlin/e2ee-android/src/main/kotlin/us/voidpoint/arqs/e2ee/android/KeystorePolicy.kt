@@ -16,7 +16,9 @@ package us.voidpoint.arqs.e2ee.android
  *    until the user authenticates. Removing the secure lock screen permanently invalidates the key
  *    ([KeystoreKeyException.Reason.KEY_INVALIDATED]) and therefore the identity: re-pairing is required.
  *    Requires a secure lock screen at key generation.
- *  - [unlockedDeviceRequired] (API 28+): the key is unusable while the device is locked.
+ *  - [unlockedDeviceRequired] (API 28+): the key is unusable while the device is locked. Below API
+ *    28 the platform cannot enforce it, so the protector factories REFUSE such a policy
+ *    (IllegalArgumentException) instead of silently ignoring it (AR-07).
  *  - [preferStrongBox] (API 28+): try a StrongBox-backed key first and fall back to the default
  *    (TEE or software, device dependent) if StrongBox is unavailable.
  *
