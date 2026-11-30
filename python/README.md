@@ -61,10 +61,14 @@ elif r.outcome is Outcome.PAIRING_DEFERRED:
 
 ## Application obligations (§§8–11)
 
-* **Transactions.** `accept_verified(v, write_inbox)` runs the replay check, the application's
-  inbox write (on the same SQLite database, `conn` argument) and the replay insertion in one
-  `BEGIN IMMEDIATE` transaction, rechecking that the relationship is still ACTIVE inside it. If
-  `write_inbox` raises, everything rolls back and the exception propagates. Applications owning
+* **Transactions.** `accept_verified(v, write_inbox)` runs the replay check, the replay insertion
+  and then the application's inbox write (on the same SQLite database, `conn` argument, inside a
+  library SAVEPOINT) in one `BEGIN IMMEDIATE` transaction, rechecking that the relationship is
+  still ACTIVE inside it. If `write_inbox` raises, everything rolls back and the exception
+  propagates. `write_inbox` must not end the transaction: COMMIT/ROLLBACK/BEGIN/END,
+  `conn.commit()`, `executescript()` (implicit COMMIT) and releasing the library savepoint are
+  refused by an SQLite authorizer; any such violation rolls back and returns TRANSIENT /
+  STORAGE_FAILURE (own nested savepoints are fine). Applications owning
   their own transaction use `accept_in_transaction(conn, v)` on a connection from
   `store.connect_application()` already inside `BEGIN IMMEDIATE`, then write their inbox and
   commit/roll back themselves. There is deliberately no standalone `check_replay`.
@@ -75,9 +79,15 @@ elif r.outcome is Outcome.PAIRING_DEFERRED:
   COSE/inner message, context/recipient/profile, ID lengths and payload limit, key-independent
   signature encoding (64 bytes, S < L, canonical R, R not small order; R decodability is not checked,
   SPEC-18), no tombstone with that relationship ID (the sender ID is never used), an eligible
-  pending unexpired invitation, and deferral capacity. Anything else is PERMANENT_REJECT. Carriers record custody with `defer()` (32 entries /
+  pending unexpired invitation, and deferral capacity. Anything else is PERMANENT_REJECT. Carriers record custody with `defer(envelope[, result])` (32 entries /
   8 MiB / 24 h defaults, markers count against quotas), call `reprocess_deferred()` after pairing,
-  accept verified items and `release_deferred()`.
+  accept verified items and `release_deferred()`. `defer` re-classifies the envelope bytes itself
+  (the `OpenResult` is only a hint) and admits atomically; if the relationship became ACTIVE since
+  `open` it stores nothing and returns TRANSIENT (open again). Receive-path checks compare against
+  the clock high-water mark but never advance it. A TRANSIENT result in `reprocess_deferred()`
+  leaves the custody entry untouched.
+* **Input types.** `open`/`defer` accept `bytes`, `bytearray` or `memoryview` (size bound applied
+  before copying); any other type raises `TypeError` (a caller bug, never an outcome to ACK).
 * **Outbox / message-ID collisions.** The core keeps no outbox; retain `SealedMessage` for retries
   (prefer resending the same envelope; `reencrypt()` re-encrypts the identical signed message).
 * **Identity.** `initialize` vs `load` are distinct; `load` never generates keys and reports
@@ -87,6 +97,14 @@ elif r.outcome is Outcome.PAIRING_DEFERRED:
 * **Clock.** Rollback below the persistent high-water mark retires pending invitations and blocks
   invitation operations until `acknowledge_clock_correction()` (returns the number of invitations it
   retired).
+* **Clock sampling.** Every write path samples wall and monotonic time only after the write lock
+  (`BEGIN IMMEDIATE`) is held, so concurrent threads/processes observe time in commit order.
+* **Store files.** The database is created with mode 0600 (`-wal`/`-shm` inherit it). On POSIX a
+  store whose database, `-wal` or `-shm` file is group/other-accessible is refused with
+  INVALID_ARGUMENT (`chmod 600` the files). `secure_delete=ON` is set on every connection and the
+  WAL is truncated after `reset_identity()` (best effort if another connection is reading), so
+  retired private keys do not remain in the store files; filesystem free blocks, backups and
+  snapshots are outside the library's control.
 * **Backups.** Exclude the store database (keys, trust, replay, clock state) from ordinary backups.
 
 ### Private keys at rest
@@ -95,7 +113,10 @@ elif r.outcome is Outcome.PAIRING_DEFERRED:
 unprotected** (tests/development only; recorded in the database, and reopening with a different
 protector is refused). `AesGcmKeyProtector(wrapping_key_callable)` wraps each key with AES-256-GCM
 (fresh nonce, storage label as AAD) under a 32-byte key the application obtains from OS credential
-storage; failures surface as KEY_UNAVAILABLE (transient) or STATE_CORRUPT (tampering). Implement
+storage. A wrapped key-check constant (own AAD label, `meta.key_check`) separates the cases: a
+wrong or unavailable wrapping key is KEY_UNAVAILABLE (transient); a key record that fails while
+the key check passes is STATE_CORRUPT (tampering). Stores created before the key check (none in
+`meta`) report any unwrap failure as STATE_CORRUPT until the next `reset_identity()`. Implement
 `KeyProtector` (`name`, `protect(plaintext, label)`, `unprotect(blob, label)`) for other backends.
 CPython cannot zeroize key memory.
 

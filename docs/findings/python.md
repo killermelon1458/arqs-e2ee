@@ -302,3 +302,99 @@ Kotlin↔Python harness passes 39/40; the one failure is Kotlin's own `verify-ve
 its provisional `arqs-e2ee-fixtures/kotlin-1` format (K-11). (4) A same-length `sed -i` edit within
 the same second left a stale `__pycache__` .pyc (CPython mtime+size validation) during development;
 re-runs were done after clearing caches.
+
+## Adversarial review fixes (review/python 883f9b1, AI-assisted, findings PYR-F1..F8)
+
+Regression tests: `python/tests/test_review_regressions.py` (the 9 review tests, renamed from
+`test_review_adversarial.py`, plus 17 added) and `python/tests/_review_mp.py` (multi-process
+helpers / stand-alone repro). All 23 non-guard tests fail on the pre-fix code.
+
+### PY-F31 — PYR-F1: clock sampled outside the write lock (medium, impl, resolved)
+Wall/monotonic time was sampled before `BEGIN IMMEDIATE` and compared with the high-water mark
+after the lock, so concurrent operations committing out of order looked like a clock rollback
+(all PENDING invitations CANCELLED, deferrals terminal, invite/complete blocked), remotely
+triggerable with §8.2.1-passing unknown-relationship envelopes processed concurrently; a stale
+sample could also let `complete_pairing` use a time older than another transaction's. Fix: every
+write path samples via `E2EE._now_locked(t)` inside the transaction after the lock is held
+(initialize, reset, acknowledge, create/cancel/list/complete invitation, accept_invitation,
+deferral admission, defer, reprocess_deferred and its GC); the `create_invitation` expiry
+overflow check moved inside too. Tests: the two review tests (threads with a preempting real
+clock; 8 threads of attacker envelopes with SystemClock), a 4-process real-clock test mixing
+receive-path admissions and invitation creation, a 6-thread pairing/invitation/open test, a spy
+clock asserting the write lock is held at every sample, and the in-transaction overflow check.
+
+### PY-F32 — PYR-F2: defer() trusted the caller's OpenResult (medium, impl, resolved)
+`defer` admitted any envelope paired with a PAIRING_DEFERRED result, unbound to the bytes. Fix:
+`defer(envelope, result=None)` reruns decryption, strict parsing, context/recipient and
+signature-encoding checks from the bytes, then in ONE write transaction looks up the relationship
+(REVOKED → PERMANENT_REJECT/PEER_REVOKED; ACTIVE → TRANSIENT, nothing stored, reopen), runs the
+shared admission (`_admission_in_txn`: clock compare, expiry sweep, eligible invitations, GC,
+dedup/terminal marker, capacity) and inserts. `result` is only a hint (verified → INVALID_ARGUMENT;
+unverified non-deferred → passed through, nothing stored, as in PY-F28). Associated invitations are
+now all PENDING invitations at admission (previously the intersection with the caller's set).
+
+### PY-F33 — PYR-F3: bytes-like envelopes classified PERMANENT_REJECT (low, impl, resolved)
+`open(bytearray)` returned PERMANENT_REJECT, making a carrier ACK and drop a valid message. Fix:
+`open`/`defer` accept bytes/bytearray/memoryview (size bound on `nbytes` before copying); other
+types raise `TypeError` instead of producing an outcome.
+
+### PY-F34 — PYR-F4: write_inbox could end the acceptance transaction (medium, impl, resolved)
+A callback issuing COMMIT (or `executescript`, which commits implicitly) committed its inbox row
+without the replay row and released the lock, so a concurrent acceptance of the same message also
+wrote the inbox. Fix: the replay row is inserted before the callback; the callback runs inside
+SAVEPOINT `arqs_e2ee_inbox` with an SQLite authorizer that denies every transaction-control
+statement and any operation on the library savepoint; afterwards the savepoint is RELEASEd and
+`in_transaction` is asserted before COMMIT. Any violation → rollback, `AcceptResult(TRANSIENT,
+STORAGE_FAILURE)`; an ordinary callback exception still rolls back and propagates. Contract
+documented in `accept_verified` and README. Review tests F4/F4b adjusted only for the result
+choice (TRANSIENT instead of an exception; F4b pre-creates its inbox table because executescript
+is now refused); the at-most-once property is still asserted, plus a variants test (COMMIT, END,
+ROLLBACK, BEGIN, RELEASE/ROLLBACK TO library savepoint, `conn.commit()`; own savepoints allowed).
+
+### PY-F35 — PYR-F5: store files created 0644 (low, impl, resolved)
+Fix: `SqliteStore(create=True)` pre-creates the database with `O_EXCL|O_NOFOLLOW`, mode 0600
+(SQLite gives `-wal`/`-shm` the database's mode). On POSIX, opening refuses (INVALID_ARGUMENT) if
+the database, `-wal` or `-shm` has any group/other permission bit. Decision: refuse rather than
+warn or silently chmod. `test_durability::test_not_a_database_is_corrupt` now chmods its junk file
+to 0600 so it still reaches the corruption check.
+
+### PY-F36 — PYR-F6: retired private key survived reset in -wal / free pages (low, impl, resolved)
+Fix: `PRAGMA secure_delete=ON` on every connection (store, application, in-memory) and
+`PRAGMA wal_checkpoint(TRUNCATE)` after `reset_identity` commits (best effort: a concurrent reader
+can delay truncation). Tests: old plaintext seed (InsecurePlaintextKeys) and old wrapped key blobs
+(AesGcmKeyProtector) absent from every store file after reset. Filesystem free blocks, backups and
+snapshots remain out of scope.
+
+### PY-F37 — PYR-F7: InnerMessage repr exposed unverified plaintext (low, impl, resolved)
+`wire.InnerMessage` byte fields `signed_bytes`, `payload_bytes`, `signature`,
+`application_payload` are `field(repr=False)`.
+
+### PY-F38 — PYR-F8: wrong wrapping key indistinguishable from tampering (low, impl, resolved)
+Fix: `meta.key_check` = `KeyProtector.protect(constant, b"arqs-e2ee/key-check/v1")`, written by
+`initialize` (and by `reset_identity` if missing). `load` verifies it first: failure → KEY_UNAVAILABLE
+(TRANSIENT); if it passes, an identity-key unwrap failure stays STATE_CORRUPT. Stores without the
+row (created before this change) keep the old behaviour until the next reset. Existing
+`test_key_protector_selection_and_aes_gcm` now expects KEY_UNAVAILABLE for the wrong key.
+
+### PY-F39 — lead R5: receive path advanced the clock mark (medium, impl, resolved)
+Unauthenticated input (deferral admission in `open`/`defer`) advanced the high-water mark, so a
+briefly-ahead clock plus any unknown-relationship envelope could ratchet the mark into the future
+and block invite/complete. Fix: `_clock_gate(..., advance=False)` on the receive path: it still
+compares (a time below the mark is a rollback, handled as before) but never advances; invitation
+operations advance it. Spec Rev 3 already permits this. Tests: mark unchanged after open+defer
+with a +1 h clock, invitations unaffected after correction; rollback below the mark still detected.
+
+### PY-F40 — lead R7 / R6 (info, impl, checked)
+R7: `reprocess_deferred` only retires an entry on PERMANENT_REJECT; TRANSIENT (and
+IDENTITY_UNAVAILABLE) leave it untouched, and the GC does not depend on the outcome. Regression test
+injects TRANSIENT on both the unknown-relationship (admission) and known-relationship paths and
+checks the custody entries are unchanged, then reprocesses successfully. R6: `VerifiedMessage`
+(slots, no `__dict__`, setattr/delattr refused, mint-token constructor, not picklable/copyable,
+bytes fields) keeps a regression test; `object.__setattr__` on slots remains possible in CPython
+(in-process code is trusted).
+
+### PY-F41 — verification after the fixes (info)
+2026-11-30: `pytest` 1316 passed (35-128 s depending on load; regression file 3 extra runs, all pass); `verify-vectors` spec corpus 1823/0, generated/python 384/0,
+generated/kotlin 385/0; `gen_fixtures.py` output byte-identical (no diff); harness Python↔Python
+40/40 and Kotlin↔Python 40/40 (Kotlin CLI `installDist --offline`; the PY-F30 verify-vectors
+failure no longer occurs).

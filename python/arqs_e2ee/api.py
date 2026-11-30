@@ -9,6 +9,7 @@ storage I/O and on the SQLite busy timeout; a busy store surfaces as STORAGE_FAI
 from __future__ import annotations
 
 import dataclasses
+import hmac
 import sqlite3
 from typing import Callable, Iterable
 
@@ -23,6 +24,14 @@ PENDING, CONSUMED, CANCELLED, EXPIRED = "PENDING", "CONSUMED", "CANCELLED", "EXP
 RESPONDED, REVOKED, ACTIVE = "RESPONDED", "REVOKED", "ACTIVE"
 
 _MINT = object()  # module-private capability for constructing VerifiedMessage
+
+# Key-check value (PY-F38 / PYR-F8): a constant wrapped by the store's KeyProtector under its
+# own AEAD label, stored in ``meta``. If it fails to unwrap, the configured wrapping key is
+# wrong/unavailable (KEY_UNAVAILABLE, transient); if it unwraps but an identity key does not,
+# the stored key record was tampered with or corrupted (STATE_CORRUPT).
+_KEY_CHECK_LABEL = b"arqs-e2ee/key-check/v1"
+_KEY_CHECK_PLAIN = b"arqs-e2ee key-check value v1\x00\x00\x00\x00"
+_INBOX_SAVEPOINT = "arqs_e2ee_inbox"
 
 
 # --- value types -----------------------------------------------------------------------
@@ -203,18 +212,39 @@ def _check_id(v: object, n: int, what: str) -> bytes:
 class E2EE:
     """One local identity bound to one security store and one immutable context."""
 
-    def __init__(self, _mint: object, store: _SqlStoreBase, clock: Clock, limits: Limits, row: tuple) -> None:
+    def __init__(self, _mint: object, store: _SqlStoreBase, clock: Clock, limits: Limits, row: tuple,
+                 key_check: bytes | None = None) -> None:
         if _mint is not _MINT:
             raise TypeError("use E2EE.initialize() or E2EE.load()")
         self._store = store
         self._clock = clock
         self._limits = limits
-        self._set_identity(row)
+        self._set_identity(row, key_check)
 
     # ---- identity lifecycle ----------------------------------------------------------
-    def _set_identity(self, row: tuple) -> None:
+    @staticmethod
+    def _verify_key_check(kp, blob: bytes) -> None:  # noqa: ANN001
+        """Distinguish a wrong/unavailable wrapping key (transient) from a corrupted key record."""
+        try:
+            v = kp.unprotect(blob, _KEY_CHECK_LABEL)
+        except E2EEError as e:
+            if e.category == Category.KEY_UNAVAILABLE:
+                raise
+            raise E2EEError(Category.KEY_UNAVAILABLE, "wrapping key does not match this store") from None
+        except Exception:  # noqa: BLE001
+            raise E2EEError(Category.KEY_UNAVAILABLE, "key protector failed") from None
+        if not isinstance(v, (bytes, bytearray)) or not hmac.compare_digest(bytes(v), _KEY_CHECK_PLAIN):
+            raise E2EEError(Category.KEY_UNAVAILABLE, "wrapping key does not match this store")
+
+    @staticmethod
+    def _key_check_blob(store: _SqlStoreBase) -> bytes:
+        return store.key_protector.protect(_KEY_CHECK_PLAIN, _KEY_CHECK_LABEL)
+
+    def _set_identity(self, row: tuple, key_check: bytes | None = None) -> None:
         lid, xpub, epub, xpriv, eseed, ctx = row
         kp = self._store.key_protector
+        if key_check is not None:
+            self._verify_key_check(kp, key_check)
         try:
             x_raw = kp.unprotect(xpriv, b"arqs-e2ee/x25519/" + lid)
             e_raw = kp.unprotect(eseed, b"arqs-e2ee/ed25519/" + lid)
@@ -237,13 +267,15 @@ class E2EE:
         wire.validate_context(context)
         clock = clock or SystemClock()
         limits = limits or Limits()
-        now = _now_checked(clock)
         row = cls._new_identity_row(store, context)
+        kc = cls._key_check_blob(store)
         with store.transaction() as t:
+            now = _now_checked(clock)  # sampled while the write lock is held (PYR-F1)
             if t.one("SELECT 1 FROM identity") is not None:
                 raise E2EEError(Category.IDENTITY_EXISTS, "store already holds an identity")
             if cls._other_security_state(t):
                 raise E2EEError(Category.STATE_CORRUPT, "security state present without identity")
+            t.x("INSERT OR REPLACE INTO meta VALUES ('key_check', ?)", (kc,))
             cls._insert_identity(t, row, now)
         return cls(_MINT, store, clock, limits, row[:6])
 
@@ -276,7 +308,11 @@ class E2EE:
                 if cls._other_security_state(t):
                     raise E2EEError(Category.STATE_CORRUPT, "security state present without identity")
                 raise E2EEError(Category.NOT_INITIALIZED, "no identity in store")
-        return cls(_MINT, store, clock or SystemClock(), limits or Limits(), tuple(row))
+            kc = t.one("SELECT v FROM meta WHERE k='key_check'")
+        # Stores created before the key-check value existed have none; they keep the old
+        # behaviour (any unwrap failure is STATE_CORRUPT) until the next reset_identity.
+        return cls(_MINT, store, clock or SystemClock(), limits or Limits(), tuple(row),
+                   bytes(kc[0]) if kc is not None else None)
 
     def reset_identity(self) -> tuple[PublicIdentity, list[bytes]]:
         """Explicit reset: retire old keys, disable all old trust/pairing state, enable a new identity.
@@ -284,10 +320,11 @@ class E2EE:
         Returns the new public identity and the relationship IDs that were revoked so the
         application can reconcile transport cleanup.
         """
-        now = _now_checked(self._clock)
         row = self._new_identity_row(self._store, self._ctx)
+        kc = self._key_check_blob(self._store)
         with self._store.transaction() as t:
             self._require_current(t)
+            now = _now_checked(self._clock)
             old = self._lid
             revoked = [r[0] for r in t.q("SELECT relationship_id FROM relationship WHERE lid=? AND state='ACTIVE'", (old,))]
             t.x("UPDATE relationship SET state='REVOKED', reason='identity-reset' WHERE lid=? AND state='ACTIVE'", (old,))
@@ -296,7 +333,11 @@ class E2EE:
             t.x("DELETE FROM deferred WHERE lid=?", (old,))
             t.x("INSERT INTO retired_identity VALUES (?,?,?)", (old, self._ctx, now))
             t.x("DELETE FROM identity")
+            t.x("INSERT OR IGNORE INTO meta VALUES ('key_check', ?)", (kc,))
             self._insert_identity(t, row, now)
+        # PYR-F6: the deleted identity row (old private keys) is zeroed in the database pages
+        # (secure_delete=ON); truncate the WAL so no older page image survives in -wal.
+        self._store.scrub_after_key_deletion()
         self._set_identity(row[:6])
         return self.public_identity(), revoked
 
@@ -342,8 +383,22 @@ class E2EE:
                 t.x("UPDATE invitation SET state='EXPIRED', reason='expired' WHERE lid=? AND invitation_id=?",
                     (self._lid, inv_id))
 
-    def _clock_gate(self, t: Txn, now: int) -> E2EEError | None:
+    def _now_locked(self, t: Txn) -> tuple[int, tuple[str, int] | None]:
+        """Sample wall and monotonic time. MUST be called inside a write transaction, after the
+        write lock is held (PYR-F1): concurrent operations then observe time in commit order,
+        so a legitimate concurrent operation can never look like a clock rollback and a stale
+        sample can never be used after another transaction's state change.
+        """
+        del t  # the parameter documents (and forces call sites to show) the lock requirement
+        return _now_checked(self._clock), self._clock.monotonic()
+
+    def _clock_gate(self, t: Txn, now: int, *, advance: bool = True) -> E2EEError | None:
         """Evaluate the wall clock against the persistent high-water mark.
+
+        ``now`` must come from ``_now_locked`` in this transaction. ``advance=False`` (the
+        receive path: unauthenticated input, R5) only compares against the mark and never
+        moves it forward, so a briefly-ahead clock plus an unknown-relationship envelope
+        cannot ratchet the mark into the future; invitation operations advance it.
 
         On rollback: retire every pending invitation (EXPIRED if the mark already proves
         expiry, otherwise CANCELLED/clock-rollback), expire deferrals, and mark the clock
@@ -364,7 +419,8 @@ class E2EE:
             t.x("UPDATE deferred SET terminal=1 WHERE lid=?", (self._lid,))
             t.x("UPDATE clock_state SET unreliable=1 WHERE lid=?", (self._lid,))
             return E2EEError(Category.CLOCK_UNRELIABLE, "clock rollback detected")
-        t.x("UPDATE clock_state SET high_water_ms=? WHERE lid=?", (now, self._lid))
+        if advance and now > hw:
+            t.x("UPDATE clock_state SET high_water_ms=? WHERE lid=?", (now, self._lid))
         return None
 
     def report_clock_unreliable(self) -> None:
@@ -382,9 +438,9 @@ class E2EE:
         Any invitation still PENDING is retired first (CANCELLED/clock-epoch). Returns the
         number of invitations retired by this call.
         """
-        now = _now_checked(self._clock)
         with self._store.transaction() as t:
             self._require_current(t)
+            now, _mono = self._now_locked(t)
             n = t.x("UPDATE invitation SET state='CANCELLED', reason='clock-epoch' WHERE lid=? AND state='PENDING'",
                     (self._lid,))
             t.x("UPDATE clock_state SET high_water_ms=?, epoch=epoch+1, unreliable=0 WHERE lid=?", (now, self._lid))
@@ -395,12 +451,11 @@ class E2EE:
         lifetime = self._limits.invitation_lifetime_ms if lifetime_ms is None else lifetime_ms
         if not isinstance(lifetime, int) or isinstance(lifetime, bool) or lifetime <= 0 or lifetime > I63_MAX:
             raise E2EEError(Category.INVALID_ARGUMENT, "lifetime must be a finite positive duration")
-        now = _now_checked(self._clock)
-        if now + lifetime > I63_MAX:
-            raise E2EEError(Category.INVALID_ARGUMENT, "expiry overflow")
-        mono = self._clock.monotonic()
         with self._tx_deferred_errors() as t:
             self._require_current(t)
+            now, mono = self._now_locked(t)
+            if now + lifetime > I63_MAX:
+                raise E2EEError(Category.INVALID_ARGUMENT, "expiry overflow")  # rolls back
             err = self._clock_gate(t, now)
             if err:
                 raise _Deferred(err)
@@ -423,10 +478,9 @@ class E2EE:
 
     def cancel_invitation(self, invitation_id: bytes) -> str:
         _check_id(invitation_id, 32, "invitation_id")
-        now = _now_checked(self._clock)
-        mono = self._clock.monotonic()
         with self._tx_deferred_errors() as t:
             self._require_current(t)
+            now, mono = self._now_locked(t)
             self._sweep_expired(t, now, mono)
             row = t.one("SELECT state FROM invitation WHERE lid=? AND invitation_id=?", (self._lid, invitation_id))
             if row is None:
@@ -443,10 +497,9 @@ class E2EE:
             raise _Deferred(E2EEError(Category.PAIRING_ALREADY_USED, "invitation already consumed"))
 
     def list_invitations(self) -> list[InvitationInfo]:
-        now = _now_checked(self._clock)
-        mono = self._clock.monotonic()
         with self._store.transaction() as t:
             self._require_current(t)
+            now, mono = self._now_locked(t)
             self._sweep_expired(t, now, mono)
             rows = t.q("SELECT invitation_id,state,reason,created_ms,expires_ms,relationship_id FROM invitation "
                        "WHERE lid=? ORDER BY created_ms", (self._lid,))
@@ -468,10 +521,9 @@ class E2EE:
         self._check_not_self(peer)
         if approve_identity_id != pid:
             raise E2EEError(Category.APPROVAL_MISMATCH, "approval does not name the responder identity")
-        now = _now_checked(self._clock)
-        mono = self._clock.monotonic()
         with self._tx_deferred_errors() as t:
             self._require_current(t)
+            now, mono = self._now_locked(t)
             row = t.one("SELECT signed,context,state,accepted_response,relationship_id,expires_ms,lifetime_ms,"
                         "mono_domain,mono_created_ns FROM invitation WHERE lid=? AND invitation_id=?",
                         (self._lid, resp.invitation_id))
@@ -530,9 +582,9 @@ class E2EE:
         if approve_identity_id != pid:
             raise E2EEError(Category.APPROVAL_MISMATCH, "approval does not name the initiator identity")
         inv_hash = inv.invitation_hash
-        now = _now_checked(self._clock)
         with self._store.transaction() as t:
             self._require_current(t)
+            now, _mono = self._now_locked(t)
             rec = t.one("SELECT state, response, relationship_id FROM responder WHERE lid=? AND invitation_hash=?",
                         (self._lid, inv_hash))
             if rec is not None:
@@ -682,14 +734,37 @@ class E2EE:
         enc_ct = crypto.hpke_seal(peer_x, wire.hpke_info(peer_id), signed_message)
         return SealedMessage(inner.message_id, wire.encode_envelope(peer_id, enc_ct), signed_message)
 
-    def open(self, envelope: bytes) -> OpenResult:
-        """Section 8.1 steps 1-5. No acceptance side effects; never returns unverified plaintext."""
+    def _coerce_envelope(self, envelope: object) -> bytes:
+        """Accept any bytes-like envelope (PYR-F3). The size bound is applied before copying.
+
+        A non-bytes-like argument is a caller error (TypeError), never a classification of
+        the input: a carrier must not ACK and drop a message because of its own type bug.
+        """
+        if isinstance(envelope, bytes):
+            return envelope
+        if isinstance(envelope, (bytearray, memoryview)):
+            mv = memoryview(envelope)
+            if mv.nbytes > self._limits.max_envelope:
+                raise E2EEError(Category.PAYLOAD_TOO_LARGE, "envelope too large")
+            return mv.tobytes()
+        raise TypeError("envelope must be a bytes-like object")
+
+    def open(self, envelope: bytes | bytearray | memoryview) -> OpenResult:
+        """Section 8.1 steps 1-5. No acceptance side effects; never returns unverified plaintext.
+
+        Raises TypeError if ``envelope`` is not bytes-like (caller error, not an outcome).
+        """
         try:
-            return self._open(envelope)
+            env = self._coerce_envelope(envelope)
+        except E2EEError as e:
+            return OpenResult(None, outcome_for(e.category), e.category)
+        try:
+            return self._open(env)
         except E2EEError as e:
             return OpenResult(None, outcome_for(e.category), e.category)
 
-    def _open(self, envelope: bytes) -> OpenResult:
+    def _decrypt(self, envelope: bytes) -> tuple[wire.InnerMessage, bytes]:
+        """Steps that need no security state: (1)-(4) and, for the caller, the inner message."""
         lim = self._limits
         # (1) input size, exact canonical envelope, outer version/profile, local recipient
         env = wire.parse_envelope(envelope, max_envelope=lim.max_envelope)
@@ -704,6 +779,10 @@ class E2EE:
             raise E2EEError(Category.CONTEXT_MISMATCH, "inner context mismatch")
         if inner.recipient_identity_id != self._lid or inner.recipient_identity_id != env.recipient_identity_id:
             raise E2EEError(Category.WRONG_RECIPIENT, "inner recipient mismatch")
+        return inner, signed
+
+    def _open(self, envelope: bytes) -> OpenResult:
+        inner, signed = self._decrypt(envelope)
         with self._store.transaction(write=False) as t:
             self._require_current(t)
             row = t.one("SELECT peer_identity_id,peer_ed25519,context,profile,state FROM relationship "
@@ -738,42 +817,42 @@ class E2EE:
         """
         if not crypto.ed25519_signature_encoding_ok(inner.signature):
             raise E2EEError(Category.INVALID_SIGNATURE, "signature encoding invalid")
-        ids = self._deferral_admission(envelope)
-        return OpenResult(None, Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, frozenset(ids))
-
-    def _deferral_admission(self, envelope: bytes) -> list[bytes]:
-        """Eligible pending unexpired invitations and bounded deferral capacity.
-
-        Persists observed expiry / clock-rollback effects. Returns the PENDING invitation IDs
-        or raises (UNKNOWN_PEER: none eligible; LIMIT_EXCEEDED: capacity; PAIRING_EXPIRED:
-        terminal marker for this exact ciphertext). An envelope already in live custody is
-        admitted without consuming more capacity. ``defer`` rechecks all of this atomically.
-        """
-        lim = self._limits
-        digest = crypto.sha256(envelope)
-        now = _now_checked(self._clock)
-        mono = self._clock.monotonic()
         with self._tx_deferred_errors() as t:
             self._require_current(t)
-            if self._clock_gate(t, now) is not None:
-                raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship; clock unreliable"))
-            self._sweep_expired(t, now, mono)
-            pending = [r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'",
-                                         (self._lid,))]
-            if not pending:
-                raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship"))
-            self._gc_deferred(t, now)
-            ex = t.one("SELECT ciphertext, terminal FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
-            if ex is not None:
-                if ex[0] != envelope:
-                    raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral digest collision"))
-                if ex[1]:
-                    raise _Deferred(E2EEError(Category.PAIRING_EXPIRED, "deferral expired"))
-                return pending
-            n, total = t.one("SELECT COUNT(*), COALESCE(SUM(size),0) FROM deferred WHERE lid=?", (self._lid,))
-            if n + 1 > lim.deferral_max_entries or total + len(envelope) > lim.deferral_max_bytes:
-                raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral capacity exhausted"))
-            return pending
+            ids, _existing = self._admission_in_txn(t, envelope, crypto.sha256(envelope))
+        return OpenResult(None, Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, frozenset(ids))
+
+    def _admission_in_txn(self, t: Txn, envelope: bytes, digest: bytes) -> tuple[list[bytes], bool]:
+        """Eligible pending unexpired invitations and bounded deferral capacity.
+
+        Runs inside a ``_tx_deferred_errors`` transaction, so observed expiry / clock-rollback
+        effects persist. Time is sampled here, under the write lock (PYR-F1). This is the
+        receive path, driven by unauthenticated input: it compares against the clock mark but
+        never advances it (R5). Returns (PENDING invitation IDs, already-in-live-custody) or
+        raises ``_Deferred`` (UNKNOWN_PEER: none eligible / clock unreliable; LIMIT_EXCEEDED:
+        capacity or digest collision; PAIRING_EXPIRED: terminal marker for this ciphertext).
+        """
+        lim = self._limits
+        now, mono = self._now_locked(t)
+        if self._clock_gate(t, now, advance=False) is not None:
+            raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship; clock unreliable"))
+        self._sweep_expired(t, now, mono)
+        pending = [r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'",
+                                     (self._lid,))]
+        if not pending:
+            raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship"))
+        self._gc_deferred(t, now)
+        ex = t.one("SELECT ciphertext, terminal FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
+        if ex is not None:
+            if ex[0] != envelope:
+                raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral digest collision"))
+            if ex[1]:
+                raise _Deferred(E2EEError(Category.PAIRING_EXPIRED, "deferral expired"))
+            return pending, True
+        n, total = t.one("SELECT COUNT(*), COALESCE(SUM(size),0) FROM deferred WHERE lid=?", (self._lid,))
+        if n + 1 > lim.deferral_max_entries or total + len(envelope) > lim.deferral_max_bytes:
+            raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral capacity exhausted"))
+        return pending, False
 
     # ---- acceptance (section 9) ----------------------------------------------------------
     def _check_verified(self, v: VerifiedMessage) -> None:
@@ -804,10 +883,27 @@ class E2EE:
 
     def accept_verified(self, verified: VerifiedMessage,
                         write_inbox: Callable[[sqlite3.Connection, VerifiedMessage], None] | None = None) -> AcceptResult:
-        """Transactional acceptance. ``write_inbox(conn, verified)`` runs inside the same
-        transaction (same database) only for a NEW message; if it raises, the replay
-        insertion rolls back and the exception propagates. Authorization is rechecked
-        inside the transaction.
+        """Transactional acceptance (section 9). Authorization is rechecked inside the transaction.
+
+        For a NEW message the replay record is inserted first, then ``write_inbox(conn, verified)``
+        runs on the store's connection, inside the same transaction and inside a SAVEPOINT.
+
+        ``write_inbox`` contract (PYR-F4):
+
+        * it may only read/write tables (same database file) with ordinary statements;
+        * it must NOT end or alter the enclosing transaction: no ``COMMIT``/``ROLLBACK``/
+          ``BEGIN``/``END``, no ``executescript()`` (which issues an implicit COMMIT), no
+          ``conn.commit()``/``conn.rollback()``, and no release/rollback of the library's
+          savepoint. Transaction-control statements are refused by an SQLite authorizer while
+          the callback runs; it may use its own (nested) savepoints;
+        * if it raises, everything (replay insertion and inbox writes) rolls back and the
+          exception propagates.
+
+        A contract violation is detected (authorizer, savepoint RELEASE, ``in_transaction``):
+        the transaction rolls back and the result is TRANSIENT/STORAGE_FAILURE (the message is
+        not accepted; the carrier must not ACK). Because the replay row precedes the callback,
+        a transaction ended by any undetected means still commits the replay row together with
+        whatever the callback wrote, so a second acceptance is a DUPLICATE (at-most-once).
         """
         self._check_verified(verified)
         for _attempt in range(3):
@@ -821,9 +917,6 @@ class E2EE:
                     elif d is Outcome.DUPLICATE:
                         result = AcceptResult(Outcome.DUPLICATE)
                     else:
-                        if write_inbox is not None:
-                            write_inbox(t.conn, verified)
-                        self._store.fault("after_inbox_write")
                         try:
                             t.conn.execute("INSERT INTO replay VALUES (?,?,?,?,?)",
                                            verified.replay_key + (verified.content_digest,))
@@ -831,15 +924,54 @@ class E2EE:
                             # lost a concurrent unique insertion: roll back everything and
                             # reclassify against the committed digest
                             raise _Retry() from None
+                        if write_inbox is not None:
+                            self._run_inbox_callback(t.conn, write_inbox, verified)
+                        self._store.fault("after_inbox_write")
+                        if not t.conn.in_transaction:
+                            raise _Violation()
                         result = AcceptResult(Outcome.ACCEPTED)
                 return result
             except _Retry:
                 continue
+            except _Violation:
+                return AcceptResult(Outcome.TRANSIENT, Category.STORAGE_FAILURE)
             except _Abort as a:
                 return AcceptResult(a.err.outcome, a.err.category)
             except E2EEError as e:
                 return AcceptResult(e.outcome, e.category)
         return AcceptResult(Outcome.TRANSIENT, Category.STORAGE_FAILURE)
+
+    @staticmethod
+    def _run_inbox_callback(conn: sqlite3.Connection, write_inbox: Callable, verified: VerifiedMessage) -> None:
+        """Run ``write_inbox`` in a savepoint with transaction control denied (PYR-F4)."""
+        sp = _INBOX_SAVEPOINT
+        violated: list[bool] = []
+
+        def authorizer(action: int, arg1, arg2, _db, _trigger) -> int:  # noqa: ANN001
+            if action == sqlite3.SQLITE_TRANSACTION:
+                violated.append(True)
+                return sqlite3.SQLITE_DENY
+            if action == sqlite3.SQLITE_SAVEPOINT and isinstance(arg2, str) and arg2.lower() == sp:
+                violated.append(True)
+                return sqlite3.SQLITE_DENY
+            return sqlite3.SQLITE_OK
+
+        conn.execute(f"SAVEPOINT {sp}")
+        conn.set_authorizer(authorizer)
+        try:
+            write_inbox(conn, verified)
+        except BaseException:
+            if violated:
+                raise _Violation() from None
+            raise
+        finally:
+            conn.set_authorizer(None)
+        if violated or not conn.in_transaction:
+            raise _Violation()
+        try:
+            conn.execute(f"RELEASE {sp}")
+        except sqlite3.Error:
+            raise _Violation() from None
 
     def accept_in_transaction(self, conn: sqlite3.Connection, verified: VerifiedMessage) -> AcceptResult:
         """For applications that own the transaction on their own connection to the same
@@ -899,51 +1031,49 @@ class E2EE:
             if (terminal and not live_pending) or not (assoc & (pending | consumed)):
                 t.x("DELETE FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
 
-    def defer(self, envelope: bytes, result: OpenResult) -> DeferralResult:
+    def defer(self, envelope: bytes | bytearray | memoryview, result: OpenResult | None = None) -> DeferralResult:
         """Record custody of a PAIRING_DEFERRED envelope (bounded, persistent, deduplicated).
 
-        An unverified non-deferred ``result`` (e.g. capacity already exhausted at ``open``) is
-        passed through unchanged as the outcome; a verified result is a caller error.
+        The envelope is re-classified from its bytes (PYR-F2): decryption, strict parsing,
+        context/recipient checks and the signature encoding checks are rerun, and then, in
+        ONE write transaction, the relationship lookup, the eligible-invitation evaluation and
+        the capacity check are made and the custody entry is inserted. ``result`` is only a
+        hint: it is never trusted for admission. If given, a verified ``result`` is a caller
+        error, and an unverified non-deferred ``result`` (e.g. capacity already exhausted at
+        ``open``) is passed through unchanged with nothing stored. If the envelope's
+        relationship has become ACTIVE since ``open``, nothing is stored and the outcome is
+        TRANSIENT (category None): open it again.
         """
-        if result.verified is not None:
-            raise E2EEError(Category.INVALID_ARGUMENT, "only PAIRING_DEFERRED results can be deferred")
-        if result.outcome is not Outcome.PAIRING_DEFERRED:
-            return DeferralResult(result.outcome, result.category)
+        if result is not None:
+            if result.verified is not None:
+                raise E2EEError(Category.INVALID_ARGUMENT, "only PAIRING_DEFERRED results can be deferred")
+            if result.outcome is not Outcome.PAIRING_DEFERRED:
+                return DeferralResult(result.outcome, result.category)
         lim = self._limits
-        digest = crypto.sha256(envelope)
         try:
-            now = _now_checked(self._clock)
-            mono = self._clock.monotonic()
+            env = self._coerce_envelope(envelope)
+            inner, _signed = self._decrypt(env)
+            if not crypto.ed25519_signature_encoding_ok(inner.signature):
+                raise E2EEError(Category.INVALID_SIGNATURE, "signature encoding invalid")
+            digest = crypto.sha256(env)
             with self._tx_deferred_errors() as t:
                 self._require_current(t)
-                err = self._clock_gate(t, now)
-                if err:
-                    raise _Deferred(err)
-                self._sweep_expired(t, now, mono)
-                self._gc_deferred(t, now)
-                ex = t.one("SELECT ciphertext, terminal FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
-                if ex is not None:
-                    if ex[0] != envelope:
-                        return DeferralResult(Outcome.PERMANENT_REJECT, Category.LIMIT_EXCEEDED)
-                    if ex[1]:
-                        return DeferralResult(Outcome.PERMANENT_REJECT, Category.PAIRING_EXPIRED)
+                rel = t.one("SELECT state FROM relationship WHERE lid=? AND relationship_id=?",
+                            (self._lid, inner.relationship_id))
+                if rel is not None:
+                    if rel[0] != ACTIVE:
+                        return DeferralResult(Outcome.PERMANENT_REJECT, Category.PEER_REVOKED)
+                    return DeferralResult(Outcome.TRANSIENT, None)  # relationship now known: reopen
+                pending, existing = self._admission_in_txn(t, env, digest)
+                if existing:
                     return DeferralResult(Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, False)
-                pending = {r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'",
-                                             (self._lid,))}
-                eligible = sorted(set(result.eligible_invitation_ids) & pending)
-                if not eligible:
-                    return DeferralResult(Outcome.PERMANENT_REJECT, Category.UNKNOWN_PEER)
-                n, total = t.one("SELECT COUNT(*), COALESCE(SUM(size),0) FROM deferred WHERE lid=?", (self._lid,))
-                if n + 1 > lim.deferral_max_entries or total + len(envelope) > lim.deferral_max_bytes:
-                    return DeferralResult(Outcome.PERMANENT_REJECT, Category.LIMIT_EXCEEDED)
+                now, _mono = self._now_locked(t)
                 deadline = min(now + lim.deferral_residence_ms, I63_MAX)
                 t.x("INSERT INTO deferred VALUES (?,?,?,?,?,?,?,0)",
-                    (self._lid, digest, envelope, len(envelope), now, deadline, b"".join(eligible)))
+                    (self._lid, digest, env, len(env), now, deadline, b"".join(sorted(pending))))
                 self._store.fault("defer")
             return DeferralResult(Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, True)
         except E2EEError as e:
-            if e.category == Category.CLOCK_UNRELIABLE:
-                return DeferralResult(Outcome.PERMANENT_REJECT, e.category)
             return DeferralResult(e.outcome, e.category)
 
     def deferred_entries(self) -> list[tuple[bytes, bool, int]]:
@@ -958,9 +1088,9 @@ class E2EE:
         Verified results are returned for the application to ``accept_verified`` and then
         ``release_deferred``. Permanently rejected entries become terminal markers.
         """
-        now = _now_checked(self._clock)
         with self._store.transaction() as t:
             self._require_current(t)
+            now, _mono = self._now_locked(t)
             self._gc_deferred(t, now)
             live = t.q("SELECT digest, ciphertext, invitation_ids FROM deferred WHERE lid=? AND terminal=0 "
                        "ORDER BY first_receipt_ms",
@@ -971,10 +1101,12 @@ class E2EE:
             if r.outcome is Outcome.PAIRING_DEFERRED and not (r.eligible_invitation_ids & self._split_ids(ids)):
                 # still unverifiable and none of its own invitations remains pending
                 r = OpenResult(None, Outcome.PERMANENT_REJECT, Category.UNKNOWN_PEER)
+            # Only a PERMANENT_REJECT retires the entry; TRANSIENT / IDENTITY_UNAVAILABLE leave
+            # the custody copy untouched for a later attempt (R7).
             if r.outcome is Outcome.PERMANENT_REJECT:
                 with self._store.transaction() as t:
                     t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
-                    self._gc_deferred(t, _now_checked(self._clock))
+                    self._gc_deferred(t, self._now_locked(t)[0])
             out.append(ReprocessItem(digest, ct, r))
         return out
 
@@ -991,6 +1123,10 @@ class E2EE:
 
 class _Retry(Exception):
     pass
+
+
+class _Violation(Exception):
+    """Internal: the write_inbox callback broke the transaction contract."""
 
 
 class _Abort(Exception):
