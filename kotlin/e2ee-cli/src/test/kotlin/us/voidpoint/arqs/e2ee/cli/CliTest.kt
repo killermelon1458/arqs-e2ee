@@ -72,7 +72,7 @@ class CliTest {
         val resp = cli("--store", b, "accept", inv, "--approve", aid).out
         now += 10_000
         val r = cli("--store", a, "complete", resp, "--approve", bid)
-        assertEquals(2, r.code); assertTrue(r.err.contains("PAIRING_EXPIRED"))
+        assertEquals(2, r.code); assertTrue(r.err.contains("PAIRING_EXPIRED")); assertEquals("PAIRING_EXPIRED", r.json["category"].asString)
         val inv2 = cli("--store", a, "invite").out
         val id2 = cli("--store", b, "inspect", inv2).json["invitation_id"].asString
         assertEquals(0, cli("--store", a, "cancel-invitation", id2).code)
@@ -81,10 +81,74 @@ class CliTest {
     }
 
     @Test
-    fun verifyVectorsOnCommittedFixtures() {
-        val r = cli("--store", "unused", "verify-vectors", Paths.get("fixtures").toAbsolutePath().toString())
-        assertEquals(0, r.code, r.out)
-        assertTrue(r.json["passed"].asInt > 80)
-        assertEquals(0, r.json["failed"].asInt)
+    fun verifyVectorsNeedsNoStoreAndPassesSpecAndKotlinCorpora() {
+        val tv = Paths.get("../../test-vectors/v1").toAbsolutePath().normalize()
+        for (d in listOf(tv, tv.resolve("generated/kotlin"))) {
+            val r = cli("verify-vectors", d.toString())
+            assertEquals(0, r.code, r.out.take(2000))
+            assertEquals(0, r.json["failed"].asInt)
+            assertTrue(r.json["passed"].asInt > 90)
+            for (k in listOf("files", "skipped", "failures")) assertTrue(r.json[k].isJsonArray, k)
+        }
+        assertTrue(cli("verify-vectors", tv.toString()).json["skipped"].asJsonArray.any { it.asString == "cddl-instances/" })
+    }
+
+    @Test
+    fun revision2OutputsExitCodesAndClockAcknowledgment(@TempDir d: Path) {
+        val a = d.resolve("a").toString(); val b = d.resolve("b").toString()
+        val aid = cli("--store", a, "init", "--context", "ctx").json["identity_id"].asString
+        val bid = cli("--store", b, "init", "--context", "ctx").json["identity_id"].asString
+        // cancel: PENDING -> CANCELLED; again / unknown -> exit 2 with failure JSON
+        val inv0 = cli("--store", a, "invite").out
+        val id0 = cli("--store", b, "inspect", inv0).json["invitation_id"].asString
+        val c1 = cli("--store", a, "cancel-invitation", id0)
+        assertEquals(0, c1.code); assertEquals("CANCELLED", c1.json["state"].asString); assertEquals(id0, c1.json["invitation_id"].asString)
+        val c2 = cli("--store", a, "cancel-invitation", id0)
+        assertEquals(2, c2.code); assertEquals("PERMANENT_REJECT", c2.json["outcome"].asString); assertEquals("PAIRING_CANCELLED", c2.json["category"].asString)
+        assertEquals("UNKNOWN_INVITATION", cli("--store", a, "cancel-invitation", "00".repeat(32)).json["category"].asString)
+        // pairing; peers enums
+        val inv = cli("--store", a, "invite").out
+        val resp = cli("--store", b, "accept", inv, "--approve", aid).out
+        val rel = cli("--store", a, "complete", resp, "--approve", bid).json["relationship_id"].asString
+        val pa = cli("--store", a, "peers").json["relationships"].asJsonArray[0].asJsonObject
+        val pb = cli("--store", b, "peers").json["relationships"].asJsonArray[0].asJsonObject
+        assertEquals("initiator", pa["role"].asString); assertEquals("responder", pb["role"].asString); assertEquals("ACTIVE", pa["state"].asString)
+        // relocatable store: a directory copy is an independent equivalent store
+        val copy = d.resolve("b-copy"); copyDir(Paths.get(b), copy)
+        assertEquals(bid, cli("--store", copy.toString(), "identity").json["identity_id"].asString)
+        // seal failure -> exit 2 with failure JSON
+        val big = d.resolve("big.bin"); Files.write(big, ByteArray(1_048_577))
+        val sf = cli("--store", a, "seal", rel, big.toString(), d.resolve("x").toString())
+        assertEquals(2, sf.code); assertEquals("PAYLOAD_TOO_LARGE", sf.json["category"].asString)
+        val unk = cli("--store", a, "seal", "11".repeat(32), big.toString(), d.resolve("x").toString())
+        assertEquals(2, unk.code); assertEquals("PERMANENT_REJECT", unk.json["outcome"].asString)
+        // open: category null for ACCEPTED; copy store accepts independently
+        val pin = d.resolve("p"); Files.write(pin, byteArrayOf(1)); val env = d.resolve("e")
+        cli("--store", a, "seal", rel, pin.toString(), env.toString())
+        val o1 = cli("--store", b, "open", env.toString(), d.resolve("o1").toString())
+        assertTrue(o1.json["category"].isJsonNull); assertEquals(aid, o1.json["sender_identity_id"].asString)
+        assertEquals("ACCEPTED", cli("--store", copy.toString(), "open", env.toString(), d.resolve("o2").toString()).json["outcome"].asString)
+        val dup = cli("--store", b, "open", env.toString(), d.resolve("o3").toString())
+        assertEquals("DUPLICATE", dup.json["outcome"].asString); assertTrue(dup.json["category"].isJsonNull); assertTrue(dup.json.has("message_id"))
+        // revoke idempotent; unknown -> 2
+        val r1 = cli("--store", b, "revoke", rel); val r2 = cli("--store", b, "revoke", rel)
+        assertEquals(0, r2.code); assertEquals(r1.out, r2.out); assertEquals("REVOKED", r2.json["state"].asString)
+        assertEquals(2, cli("--store", b, "revoke", "22".repeat(32)).code)
+        // clock rollback: invite blocked (exit 2, CLOCK_UNRELIABLE) until acknowledge-clock
+        cli("--store", a, "invite")
+        now -= 60_000
+        val blocked = cli("--store", a, "invite")
+        assertEquals(2, blocked.code); assertEquals("CLOCK_UNRELIABLE", blocked.json["category"].asString)
+        val ack = cli("--store", a, "acknowledge-clock")
+        assertEquals(0, ack.code); assertTrue(ack.json["ok"].asBoolean)
+        assertEquals(0, ack.json["retired_invitations"].asInt) // detection already retired the pending one
+        assertEquals(0, cli("--store", a, "invite").code)
+        // inspect failure shape
+        val bad = cli("--store", b, "inspect", inv + "=")
+        assertEquals(2, bad.code); assertFalse(bad.json["valid"].asBoolean); assertEquals("PERMANENT_REJECT", bad.json["outcome"].asString)
+    }
+
+    private fun copyDir(from: Path, to: Path) {
+        Files.walk(from).use { s -> s.forEach { p -> val t = to.resolve(from.relativize(p).toString()); if (Files.isDirectory(p)) Files.createDirectories(t) else Files.copy(p, t) } }
     }
 }

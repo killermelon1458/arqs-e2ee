@@ -45,6 +45,8 @@ public object SchemaVectors {
         public val skipped: List<String>,
         public val failures: List<String>,
         public val categoryHintMismatches: List<String>,
+        /** Informative observations that are not failures (e.g. SCHEMA/INTEROP_CLI inspection conflicts). */
+        public val notes: List<String>,
     ) {
         /** INTEROP_CLI: success iff nothing failed and at least one recognised file was processed. */
         public val ok: Boolean get() = failed == 0 && files.isNotEmpty()
@@ -55,6 +57,7 @@ public object SchemaVectors {
             add("skipped", JsonArray().also { a -> skipped.forEach(a::add) })
             add("failures", JsonArray().also { a -> failures.forEach(a::add) })
             add("category_hint_mismatches", JsonArray().also { a -> categoryHintMismatches.forEach(a::add) })
+            add("notes", JsonArray().also { a -> notes.forEach(a::add) })
         }
 
         override fun toString(): String = GsonBuilder().disableHtmlEscaping().create().toJson(toJson())
@@ -64,6 +67,7 @@ public object SchemaVectors {
         var passed = 0
         val failures = ArrayList<String>()
         val hints = ArrayList<String>()
+        val notes = ArrayList<String>()
 
         fun pass() { passed++ }
         fun fail(id: String, msg: String) { failures += "$file: $id: $msg" }
@@ -118,7 +122,7 @@ public object SchemaVectors {
             }
         }
         return Summary(cols.sumOf { it.passed }, cols.sumOf { it.failures.size }, cols.map { it.file }, skipped,
-            cols.flatMap { it.failures }, cols.flatMap { it.hints })
+            cols.flatMap { it.failures }, cols.flatMap { it.hints }, cols.flatMap { it.notes })
     }
 
     // ================================================================== valid.json
@@ -290,8 +294,11 @@ public object SchemaVectors {
 
     private fun reject(e: E2eeException) = Got("reject", e.category)
 
-    /** Strict read-only inspection by the receiver (no state change). */
-    private fun inspects(engine: E2ee, bytes: ByteArray): Boolean = try { engine.inspectBytes(bytes); true } catch (e: E2eeException) { false }
+    /** Strict read-only inspection by the receiver (no state change), as the artifact kind [op] needs. */
+    private fun inspects(engine: E2ee, bytes: ByteArray, op: String): Boolean = try {
+        val i = engine.inspectBytes(bytes)
+        if (op == "complete-pairing") i is InspectedResponse else i is InspectedInvitation
+    } catch (e: E2eeException) { false }
 
     private fun acceptInvitation(engine: E2ee, bytes: ByteArray, approve: IdentityId? = null): Got = try {
         val i = engine.inspectBytes(bytes) as? InspectedInvitation ?: return Got("reject", ErrorCategory.INVALID_ARTIFACT)
@@ -360,7 +367,14 @@ public object SchemaVectors {
                 // Unless rejected_by restricts the rejecting operations, strict inspection must fail too.
                 if (exp["result"].asString == "reject" && exp["rejected_by"] == null && op != "decode-artifact-text") {
                     val fresh = receivers.receiver(k["receiver"].asString, k["state"].asString, limit)
-                    ensure(!inspects(fresh.engine, unhex(k["input_hex"].asString))) { "read-only inspection accepted an input that must fail strict inspection" }
+                    if (inspects(fresh.engine, unhex(k["input_hex"].asString), op)) {
+                        // INTEROP_CLI rev 2: local-state (pairing-stage) checks are enforced by
+                        // accept/complete and MAY be skipped by read-only inspect. A case needing
+                        // local state without `rejected_by` is a corpus defect (findings K-14), so it
+                        // is reported as a note; any other stage is a failure.
+                        if (exp["stage"]?.asString == "pairing") c.notes += "${c.file}: $id: stage 'pairing' without rejected_by; read-only inspect accepts (local-state check)"
+                        else throw CheckFailure("read-only inspection accepted an input that must fail strict inspection")
+                    }
                 }
             }
         }

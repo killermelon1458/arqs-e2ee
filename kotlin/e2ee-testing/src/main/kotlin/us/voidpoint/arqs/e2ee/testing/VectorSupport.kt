@@ -41,11 +41,25 @@ public object VectorSupport {
 
     private fun bcHpke() = HPKE(HPKE.mode_base, HPKE.kem_X25519_SHA256, HPKE.kdf_HKDF_SHA256, HPKE.aead_AES_GCM256)
 
-    /** RFC 9180 DeriveKeyPair(ikmE) for DHKEM(X25519): returns (skE, pkE). TEST-ONLY (BouncyCastle). */
+    private fun hmac(key: ByteArray, data: ByteArray): ByteArray =
+        javax.crypto.Mac.getInstance("HmacSHA256").run { init(javax.crypto.spec.SecretKeySpec(key, "HmacSHA256")); doFinal(data) }
+
+    /**
+     * RFC 9180 §7.1.3 DeriveKeyPair(ikmE) for DHKEM(X25519, HKDF-SHA256): returns (skE, pkE) with
+     * skE the raw 32-byte LabeledExpand output (the representation used by the RFC 9180 test
+     * vectors and SCHEMA.md `hpke_sk_e`; X25519 clamps it on use). TEST-ONLY tooling; pkE is
+     * cross-checked against BouncyCastle's DeriveKeyPair.
+     */
     @JvmStatic
     public fun deriveEphemeral(ikmE: ByteArray): Pair<ByteArray, ByteArray> {
-        val bc = bcHpke(); val kp = bc.deriveKeyPair(ikmE)
-        return bc.serializePrivateKey(kp.private) to bc.serializePublicKey(kp.public)
+        val suite = "KEM".toByteArray() + byteArrayOf(0x00, 0x20)
+        val v1 = "HPKE-v1".toByteArray()
+        val prk = hmac(ByteArray(32), v1 + suite + "dkp_prk".toByteArray() + ikmE) // salt "" == 32 zero bytes for HMAC
+        val sk = hmac(prk, byteArrayOf(0, 32) + v1 + suite + "sk".toByteArray() + byteArrayOf(1)).copyOf(32)
+        val pk = com.google.crypto.tink.subtle.X25519.publicFromPrivate(sk)
+        val bc = bcHpke()
+        check(bc.serializePublicKey(bc.deriveKeyPair(ikmE).public).contentEquals(pk)) { "DeriveKeyPair cross-check failed" }
+        return sk to pk
     }
 
     /**

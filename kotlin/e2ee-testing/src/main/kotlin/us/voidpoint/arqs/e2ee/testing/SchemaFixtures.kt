@@ -147,7 +147,7 @@ public object SchemaFixtures {
     private val M65 = msg(A, B, REL, "m6 A->B 65 bytes", ByteArray(65) { 0x42 })
 
     private fun common(o: JsonObject) {
-        o.addProperty("schema", SCHEMA_ID); o.addProperty("notice", NOTICE); o.addProperty("spec", "PROTOCOL_V1.md Revision 2")
+        o.addProperty("schema", SCHEMA_ID); o.addProperty("notice", NOTICE); o.addProperty("spec", "PROTOCOL_V1.md Draft Revision 3")
         o.add("generator", JsonObject().apply {
             addProperty("command", "cd kotlin && ./gradlew :e2ee-testing:generateFixtures")
             add("versions", JsonObject().apply {

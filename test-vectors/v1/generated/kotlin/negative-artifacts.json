@@ -1,0 +1,569 @@
+{
+  "schema": "arqs-e2ee-v1/fixtures/1",
+  "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+  "spec": "PROTOCOL_V1.md Draft Revision 3",
+  "generator": {
+    "command": "cd kotlin && ./gradlew :e2ee-testing:generateFixtures",
+    "versions": {
+      "generator": "kotlin e2ee-testing SchemaFixtures",
+      "tink": "1.24.0",
+      "bouncycastle": "1.87",
+      "gson": "2.13.2"
+    }
+  },
+  "cases": [
+    {
+      "id": "kt-inv-alg-minus8",
+      "description": "protected {1: -8}, validly signed over it",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10127a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158406d2065c3591347360e83e1c9d881abf1f0b4d20bef62fee30cdacdc369bfc0daabde9f6007803a05c3a7ba480a2e1d942c50deaaa765a0b7b0e58955d986a807",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "alg -8"
+      ],
+      "spec_refs": [
+        "s3",
+        "s4.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-untagged",
+      "description": "untagged COSE_Sign1",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "8443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "untagged"
+      ],
+      "spec_refs": [
+        "s4.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-tag-98",
+      "description": "tag 98 (COSE_Sign) instead of 18",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d8628443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "wrong tag"
+      ],
+      "spec_refs": [
+        "s4.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-protected-extra-kid",
+      "description": "protected header with an extra kid, validly signed",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28446a201320441aaa058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158404bd26f4a0bf5c0bc43abae8185886a422f726abb06a744fdb591cee41d18302f35ff4f3cf1c2dff2fbffdf9c210ed7e3190334785a6b3dfa52c2b307922c1d00",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "extra protected header"
+      ],
+      "spec_refs": [
+        "s4.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-unprotected-kid",
+      "description": "non-empty unprotected header",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a10441aa58ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "unprotected header"
+      ],
+      "spec_refs": [
+        "s4.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-detached",
+      "description": "detached payload (nil)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a0f65840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "detached payload"
+      ],
+      "spec_refs": [
+        "s4.2"
+      ]
+    },
+    {
+      "id": "kt-inv-trailing-byte",
+      "description": "valid invitation followed by 0x00",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e00",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "trailing bytes"
+      ],
+      "spec_refs": [
+        "s4.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-sig-S-plus-L",
+      "description": "signature S replaced by S + L",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc82d43a1ee5cea0405ca2e1651e6fa6f626ac5f1f588db4221cacd255396ae21e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "S >= L"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": false
+    },
+    {
+      "id": "kt-inv-sig-bitflip",
+      "description": "one bit of R flipped",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b140659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "bad signature"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": false
+    },
+    {
+      "id": "kt-inv-small-order-A-and-R",
+      "description": "A = R = identity point, S = 0: both Ed25519 equations hold",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b0558200100000000000000000000000000000000000000000000000000000000000000816f68706b652d656432353531392e7631584001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY",
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "small-order A",
+        "small-order R"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": false,
+      "notes": "a cofactored or cofactorless verifier without small-order checks accepts it"
+    },
+    {
+      "id": "kt-inv-A-noncanonical-y",
+      "description": "Ed25519 A with y = p + 1 (non-canonical)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "non-canonical A"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": false
+    },
+    {
+      "id": "kt-inv-x25519-u0",
+      "description": "identity X25519 key u0, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f72738301582000000000000000000000000000000000000000000000000000000000000000005820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158409325b8c622c6a24550cd2997613841892d792731ebcbd0b1c90a6e406051fa2ea6c61e9b197359c0e111d9e4ab08a50c586677bb7dfe2871423e4d879f4d7a0c",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-u1",
+      "description": "identity X25519 key u1, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f72738301582001000000000000000000000000000000000000000000000000000000000000005820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e763158405c6e979ad70298ff470ef5ff1f7a964c76edb9833342bc33ba3c2def578a1f4a123a11aab1a573b536fb2069499a6d33f13afd029c7bac765f5583c19cc11d08",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-p-minus-1",
+      "description": "identity X25519 key p-minus-1, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840355fc6a70ff4cb53aac8539679e5229ef28aef7e1f5b8a3b0317f587e5a56874e4bd0295f26c0cdfd532eecb8b0e7e2709e502a8404499c64d526290a47aac01",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-order8-a",
+      "description": "identity X25519 key order8-a, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b8005820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a6c4d289a3634c43a62dba9df30e2a596b935c07001b91582c9902b837cdcd89aaa7f03349febfbf894526a36fdfe4c7c44909e79c74d26495ad1e100cae7200",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-order8-b",
+      "description": "identity X25519 key order8-b, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f7273830158205f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11575820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840d17f3f24555b22c318d887339c810ebe8506e187971df5be64628355f11a8cdca6ab2a01774231e14badb156247086ef9534efefabbfd4167a4180f198708b03",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-p",
+      "description": "identity X25519 key p, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820edffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840e59cbd3208b21b945bfd43c1c04aa24572fdad761fa1db6668435d009742b160b0b5543bf8cb980bfeb0878a934327d1450b69c0daf903fc110e39420365d305",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-p-plus-1",
+      "description": "identity X25519 key p-plus-1, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820eeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840f4c97cffba4f82f9765ce642d3c009b18828b586d8b19990f606a248e21db2ddbba743398a0527c5c5eceb41ebc30c2a07919350e2bdff9ebd4840c0a0204004",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-2p255-minus-1",
+      "description": "identity X25519 key 2p255-minus-1, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f5820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840e1b0f7172cd421969ffa0a24ba0b7ecce1edcdc76531d74c02a2ee68c2c97dc247bde867d6e30ef5c72a6495e5e76c78b221ed539a15b45fa27ae0f2a5ab390a",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-x25519-valid-bit255",
+      "description": "identity X25519 key valid-bit255, correctly self-signed (only the X25519 check rejects it)",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b855820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584066e749a5d021215edb5e8e42ed0f6829e3d9dbf60da77e741a36d33e8f0c011ab96d224546c5e83849906fbddb7bf4fe4f67c553a396587f84bd8ba5d65cd20b",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_KEY"
+        ],
+        "stage": "identity"
+      },
+      "defects": [
+        "bad X25519 identity key"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-version-2",
+      "description": "invitation artifact_version 2, correctly signed",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0258204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7631584067596790f8d2b22253b5f4961d84e832f3330213062e27839d723ed7729636b7d98ee8965b080f9d2417db4c8f573629539ed6a2931a4ebd9f60d77410cd4906",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "UNSUPPORTED_VERSION"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "version"
+      ],
+      "spec_refs": [
+        "s6.1",
+        "s13"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-inv-profile-unknown",
+      "description": "supported_profiles [\"hpke-ed25519.v9\"], correctly signed",
+      "operation": "accept-invitation",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e7639584033bb0b58bda9bfd7ec97d5c79d06b9cf00dfb57cc6f941bfe2007adcb605215afcf744fcbc8f0d541c62141359743cf24a389934dc20d2ba6ee8d33af220320b",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "UNSUPPORTED_PROFILE"
+        ],
+        "stage": "structure"
+      },
+      "defects": [
+        "profile"
+      ],
+      "spec_refs": [
+        "s6.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-resp-wrong-invitation-hash",
+      "description": "response bound to an unrelated invitation hash",
+      "operation": "complete-pairing",
+      "receiver": "A",
+      "state": "A-pending",
+      "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f591258205e37e3cbbaac17d412e19832558871f44fadfc9f9a173b869b7ccbf28a18b8b4781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e7631584045481e214fe9463fdbdaf7a4af89bf98c6eb0d3db67adf940ca538f0c7cb05e4a4b34ce54ad37915b85155be82fb2bf891b9ff676618dfc68a6cd0b5db1ef700",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "PAIRING_CONFLICT"
+        ],
+        "stage": "pairing",
+        "rejected_by": [
+          "complete-pairing"
+        ]
+      },
+      "defects": [
+        "invitation hash"
+      ],
+      "spec_refs": [
+        "s6.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-resp-S-plus-L",
+      "description": "valid response with S replaced by S + L",
+      "operation": "complete-pairing",
+      "receiver": "A",
+      "state": "A-pending",
+      "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f727383015820f851b5686c4614d7a0a994196156db07bc594059975f5ce0d810432e79f7be75582045a444220dd161d3c0f67373d755a19b922245811fbd347d11847d01d9bbc0866f68706b652d656432353531392e76315840985257c13e65cd88112267f66f698955a0239d1fb4ec68ed899b347231ee6f17687818b0f1e37cec662c393d95f2432cc3678503bac666a9b9d73d2796b4f713",
+      "expected": {
+        "result": "reject",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "S >= L"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": false
+    },
+    {
+      "id": "kt-resp-from-C-positive",
+      "description": "positive reference: a valid response from C completes A's pending invitation",
+      "operation": "complete-pairing",
+      "receiver": "A",
+      "state": "A-pending",
+      "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912582076a004bdcfb2b69971a9f115b6985820ee5226713420e25475bec77ce8ad7ab8781a6f72672e617271732e653265652e746573742d766563746f7273830158200eb339ce838e66c6eefcc4fcce92bd740161089acfa5ce353130ca50e45e3c2c5820edc9fecce96bb677d14045ecc3bdeae0e98ab99cecadad904b12f09bb0e925146f68706b652d656432353531392e76315840e19b21b0bdd4a9a6b621f6c96b4cee20c5c1cdea41b42a4cd0415614494f7336b85e5eb9cc0130908b1268d9d11b1cbf27c10217ef87b7822f170b9d76600a02",
+      "expected": {
+        "result": "accept",
+        "category_hint": []
+      },
+      "defects": [],
+      "spec_refs": [
+        "s6.2"
+      ],
+      "signature_valid": true,
+      "notes": "trust comes from the external approval of C's identity, not from the binding (s6.2)"
+    }
+  ]
+}

@@ -77,9 +77,18 @@ contract. All calls block on cryptography and storage I/O — never call them on
   key bytes only to `KeyProtector.wrap` at creation and receives them from `unwrap` at load.
 * **Untrusted input budget (§10)**: rate/concurrency/byte limits before calling `open`; recipient
   keys are public, so valid HPKE ciphertext can be produced by anyone.
-* **Deferral custody (§8.2)**: if you take custody of PAIRING_DEFERRED input, use
-  `deferredEnvelopes().offer()` before releasing the transport copy and call `reprocess()` after
-  `completePairing`. Emit no receipts for deferred input.
+* **Deferral custody (§8.2, §8.2.1)**: `open` reports PAIRING_DEFERRED only after every
+  key-independent check of draft Rev 3 §8.2.1 passed (bounds, canonical envelope, header and
+  recipient, strict `enc` + HPKE, canonical COSE_Sign1 and inner message, context/recipient/profile,
+  ID lengths and payload limit, signature encoding: 64 bytes, S < L, R canonical and not small-order;
+  no REVOKED relationship with the inner relationship ID — the unauthenticated sender ID is never a
+  reject key; an eligible PENDING unexpired invitation; deferral capacity, i.e. `offer` would admit
+  it). Any failure is PERMANENT_REJECT. Deferred input is still unauthenticated. If you take custody,
+  use `deferredEnvelopes().offer()` before releasing the transport copy and call `reprocess()` after
+  `completePairing`; reprocessing runs the complete `open` + `acceptVerified` sequence again (nothing
+  from the earlier checks is reused). Emit no receipts for deferred input.
+* **Clock acknowledgment (§6.1)**: after a detected rollback, invitation operations fail with
+  CLOCK_UNRELIABLE until `acknowledgeClockCorrection()` (returns the number of invitations it retired).
 * **Outbox / receipts / freshness / idempotency**: sender outbox, authenticated application receipts,
   operation IDs and staleness rules belong in the application payload.
 * **Reset**: `E2ee.reset` revokes and removes all old state atomically and returns the relationships
@@ -98,4 +107,7 @@ data), `SecurityStore` (Room transaction running the `TransactionBody`), `E2eeCl
   state, a swapped identity record and key loss are detected and never cause key regeneration.
 * Private keys are in process memory while loaded (Tink primitives); `toString()` of all types is
   redacted and exceptions carry fixed messages only.
-* Android behaviour (Conscrypt HPKE path, minSdk 26) is not yet executed.
+* Android behaviour is not executed here. `ConscryptProviderPathTest` (e2ee-testing, test-only
+  `conscrypt-openjdk-uber` 2.5.2 installed as the top JCA provider) runs the whole corpus with
+  Conscrypt present, but Conscrypt for OpenJDK has no XDH, so Tink falls back to pure-Java X25519 on
+  the JVM; the Conscrypt X25519 path must be checked on-device (findings K-04, K-16).
