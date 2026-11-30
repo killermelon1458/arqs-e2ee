@@ -53,7 +53,7 @@ Message fields: `relationship_id`, `message_id` (16 bytes), `application_payload
 `inner_message_cbor` (= COSE payload = replay-digest input), `signed_message` (signed-object
 fields as above), `outer_header_cbor`, `hpke_info` = C(["arqs-e2ee.hpke", outer_header]),
 `hpke_aad` (`""`), `hpke_suite` (0/0x20/1/2), `hpke_ikm_e` (RFC 9180 DeriveKeyPair input),
-`hpke_sk_e`/`hpke_pk_e`, `enc`, `ct` (ciphertext‖tag), `enc_and_ct`, `envelope`
+`hpke_sk_e` (the raw 32-byte `sk` output of RFC 9180 DeriveKeyPair, **before** RFC 7748 clamping; a provider that serialises the clamped scalar yields a different but equivalent value — K-15)/`hpke_pk_e`, `enc`, `ct` (ciphertext‖tag), `enc_and_ct`, `envelope`
 (= C([outer_header, enc‖ct])), `envelope_sha256`, `replay_key` (local identity, relationship,
 sender, message ID) and `replay_digest`.
 
