@@ -106,7 +106,7 @@ class MessagingTest {
         // low-order / non-canonical enc is rejected before HPKE
         for (enc in listOf(ByteArray(32), ByteArray(32).also { it[0] = 1 }, encCt.copyOf(32).also { it[31] = (it[31].toInt() or 0x80).toByte() })) {
             val bad = Wire.encodeEnvelope(pub.identityId.raw(), enc + encCt.copyOfRange(32, encCt.size))
-            assertEquals(ErrorCategory.DECRYPTION_FAILED, rejected(pr.b, bad))
+            assertEquals(ErrorCategory.INVALID_KEY, rejected(pr.b, bad)) // prevalidation, provider never called
         }
     }
 

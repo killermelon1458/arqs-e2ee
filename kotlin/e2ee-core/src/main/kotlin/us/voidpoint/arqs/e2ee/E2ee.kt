@@ -3,6 +3,7 @@ package us.voidpoint.arqs.e2ee
 import us.voidpoint.arqs.e2ee.internal.CborWriter
 import us.voidpoint.arqs.e2ee.internal.CodecException
 import us.voidpoint.arqs.e2ee.internal.Crypto
+import us.voidpoint.arqs.e2ee.internal.Ed25519Policy
 import us.voidpoint.arqs.e2ee.internal.Wire
 import us.voidpoint.arqs.e2ee.internal.X25519Policy
 import us.voidpoint.arqs.e2ee.store.ClockRecord
@@ -162,7 +163,8 @@ public class E2ee private constructor(
         return ClockCheck(true, now, mono)
     }
 
-    private fun retirePendingForClockFailure(tx: StoreTransaction, now: Long, mono: MonotonicTime?) {
+    private fun retirePendingForClockFailure(tx: StoreTransaction, @Suppress("UNUSED_PARAMETER") now: Long, mono: MonotonicTime?): Int {
+        var n = 0
         for (inv in tx.listInvitations()) {
             if (inv.state != InvitationState.PENDING) continue
             // Monotonic evidence alone is trusted here; the wall clock is the unreliable input.
@@ -171,7 +173,9 @@ public class E2ee private constructor(
                 if (reason != null) inv.withState(InvitationState.EXPIRED, reason)
                 else inv.withState(InvitationState.CANCELLED, TerminalReason.CLOCK_FAILURE),
             )
+            n++
         }
+        return n
     }
 
     private fun monotonicExpiry(inv: InvitationRecord, mono: MonotonicTime?): TerminalReason? {
@@ -256,20 +260,23 @@ public class E2ee private constructor(
     }
 
     /**
-     * Explicit local acknowledgment of a corrected clock after rollback detection: retires any
-     * remaining PENDING invitation and starts a new high-water epoch at the current time.
+     * Explicit local acknowledgment of a corrected clock (§6.1). If a rollback was detected (and
+     * not yet acknowledged) or the current wall time is still below the high-water mark, every
+     * remaining affected PENDING invitation is retired first (EXPIRED if monotonic evidence shows
+     * expiry, else CANCELLED/CLOCK_FAILURE). Then a new high-water epoch starts at the current time
+     * and invitation operations are unblocked. Returns the number of invitations retired by this
+     * call (0 if none were still pending, e.g. because detection already retired them).
      */
     @Throws(E2eeException::class)
-    public fun acknowledgeClockCorrection() {
-        tx { t ->
-            requireSameIdentity(t)
-            val now = clock.wallMillis()
-            if (!clock.isWallClockReliable()) return@tx R.Fail(ErrorCategory.CLOCK_UNRELIABLE, "clock still reported unreliable")
-            retirePendingForClockFailure(t, now, clock.monotonic())
-            val c = t.readClock() ?: ClockRecord(Long.MIN_VALUE, 0, false)
-            t.writeClock(ClockRecord(now, c.epoch + 1, false))
-            R.Ok(Unit)
-        }
+    public fun acknowledgeClockCorrection(): Int = tx { t ->
+        requireSameIdentity(t)
+        val now = clock.wallMillis()
+        if (!clock.isWallClockReliable()) return@tx R.Fail(ErrorCategory.CLOCK_UNRELIABLE, "clock still reported unreliable")
+        val c = t.readClock() ?: ClockRecord(Long.MIN_VALUE, 0, false)
+        val affected = c.awaitingAcknowledgment || now < c.highWaterMillis
+        val retired = if (affected) retirePendingForClockFailure(t, now, clock.monotonic()) else 0
+        t.writeClock(ClockRecord(now, c.epoch + 1, false))
+        R.Ok(retired)
     }
 
     /** Read-only strict inspection of `e2ee1:` text. Never mutates state or establishes trust. */
@@ -484,7 +491,8 @@ public class E2ee private constructor(
                 return OpenResult.reject(e.category)
             }
             if (!env.recipientId.contentEquals(localId)) return OpenResult.reject(ErrorCategory.WRONG_RECIPIENT)
-            if (!X25519Policy.isAcceptable(env.encAndCt.copyOfRange(0, 32))) return OpenResult.reject(ErrorCategory.DECRYPTION_FAILED)
+            // §5.1/§8.1: strict `enc` validation before any provider use (providers mask/reduce, K-01).
+            if (!X25519Policy.isAcceptable(env.encAndCt.copyOfRange(0, 32))) return OpenResult.reject(ErrorCategory.INVALID_KEY)
             val signed = keys.hpkeOpen(env.encAndCt, Wire.hpkeInfo(localId)) ?: return OpenResult.reject(ErrorCategory.DECRYPTION_FAILED)
             val cose: Wire.CoseSign1
             val msg: Wire.Message
@@ -498,17 +506,19 @@ public class E2ee private constructor(
             if (!msg.recipientId.contentEquals(localId) || !msg.recipientId.contentEquals(env.recipientId)) {
                 return OpenResult.reject(ErrorCategory.WRONG_RECIPIENT)
             }
-            class Lookup(val rel: RelationshipRecord?, val pending: List<InvitationId>)
+            // Rev 3 §8.2.1 key-independent signature checks (64 bytes, S < L, R canonical and not
+            // small-order). Applied to every message, so in particular before any deferral.
+            if (!Ed25519Policy.isAcceptableSignatureEncoding(cose.signature)) return OpenResult.reject(ErrorCategory.INVALID_SIGNATURE)
+            class Lookup(val rel: RelationshipRecord?, val deferral: OpenResult?)
             val lk = txRaw { t ->
                 requireSameIdentity(t)
                 val rel = t.readRelationship(msg.relationshipId)
-                if (rel != null) Lookup(rel, emptyList()) else {
-                    val ck = checkClock(t)
-                    val pending = if (ck.ok) refreshPending(t, ck.now, ck.mono) else emptyList()
-                    Lookup(null, pending.map { InvitationId(it.invitationId) })
-                }
+                if (rel != null) Lookup(rel, null) else Lookup(null, deferralDecision(t, envelope))
             }
-            val rel = lk.rel ?: return if (lk.pending.isEmpty()) OpenResult.reject(ErrorCategory.UNKNOWN_PEER) else OpenResult.deferred(lk.pending)
+            // A tombstone whose ID equals the inner relationship ID is found above and rejected below
+            // (PEER_REVOKED); the unauthenticated sender ID is never used to reject (a revoked peer
+            // may legitimately re-pair).
+            val rel = lk.rel ?: return lk.deferral!!
             if (rel.state != RelationshipState.ACTIVE) return OpenResult.reject(ErrorCategory.PEER_REVOKED)
             if (!rel.peerIdentityId.contentEquals(msg.senderId)) return OpenResult.reject(ErrorCategory.UNKNOWN_PEER)
             if (rel.context != msg.context) return OpenResult.reject(ErrorCategory.CONTEXT_MISMATCH)
@@ -590,6 +600,23 @@ public class E2ee private constructor(
             }
         }
         return AcceptanceResult(ReceiveOutcome.TRANSIENT, ErrorCategory.STORAGE_FAILURE, lastConflict)
+    }
+
+    /**
+     * Rev 3 pre-deferral rule, final steps (all key-independent checks already passed): an
+     * eligible PENDING, unexpired invitation must exist and bounded deferral capacity must admit
+     * the exact ciphertext (an existing custody entry counts as admitted; a terminal marker or an
+     * exhausted quota rejects). Runs inside the lookup transaction.
+     */
+    private fun deferralDecision(t: StoreTransaction, envelope: ByteArray): OpenResult {
+        val a = deferredEnvelopes().admit(t, envelope, Wire.sha256(envelope), clock.wallMillis())
+        return when (a.decision) {
+            DeferredEnvelopes.Decision.STORED, DeferredEnvelopes.Decision.ALREADY_STORED ->
+                OpenResult.deferred(a.eligible.map(::InvitationId))
+            DeferredEnvelopes.Decision.REJECTED_QUOTA -> OpenResult.reject(ErrorCategory.LIMIT_EXCEEDED)
+            DeferredEnvelopes.Decision.REJECTED_EXPIRED, DeferredEnvelopes.Decision.NOT_DEFERRABLE ->
+                OpenResult.reject(ErrorCategory.UNKNOWN_PEER)
+        }
     }
 
     /** Deferred-envelope custody helper bound to this engine (§8.2). */

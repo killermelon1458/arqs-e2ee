@@ -19,8 +19,9 @@ import us.voidpoint.arqs.e2ee.OpenResult
 import us.voidpoint.arqs.e2ee.PairingApproval
 import us.voidpoint.arqs.e2ee.ReceiveOutcome
 import us.voidpoint.arqs.e2ee.RelationshipId
-import us.voidpoint.arqs.e2ee.testing.Fixtures
+import us.voidpoint.arqs.e2ee.store.InvitationState
 import us.voidpoint.arqs.e2ee.testing.FileSecurityStore
+import us.voidpoint.arqs.e2ee.testing.SchemaVectors
 import us.voidpoint.arqs.e2ee.testing.InsecureTestKeyProtector
 import java.io.IOException
 import java.io.PrintStream
@@ -31,8 +32,9 @@ import java.nio.file.StandardCopyOption
 import kotlin.system.exitProcess
 
 /**
- * TEST-ONLY interoperability CLI implementing docs/INTEROP_CLI.md. Uses an explicitly insecure file
- * store ([FileSecurityStore], marker `TEST-ONLY-INSECURE`). Never prints private keys or plaintext.
+ * TEST-ONLY interoperability CLI implementing docs/INTEROP_CLI.md (contract revision 2). Uses an
+ * explicitly insecure, relocatable file store ([FileSecurityStore], marker `TEST-ONLY-INSECURE`).
+ * Never prints private keys or plaintext.
  */
 fun main(args: Array<String>) {
     exitProcess(Cli(System.out, System.err, System.getenv()).run(args))
@@ -49,7 +51,8 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
     private fun clock(): E2eeClock {
         val fixed = env["ARQS_E2EE_TEST_NOW_EPOCH_MS"] ?: return E2eeClock.system()
         val ms = fixed.toLongOrNull() ?: throw Usage("ARQS_E2EE_TEST_NOW_EPOCH_MS must be an integer")
-        // Test-only wall clock; a CLI process has no monotonic domain shared with other invocations.
+        // Test-only wall clock. INTEROP_CLI rev 2: monotonic elapsed-time evidence (§6.1) is
+        // unavailable under the test clock, so expiry is decided by the test clock alone.
         return object : E2eeClock {
             override fun wallMillis() = ms
             override fun monotonic(): MonotonicTime? = null
@@ -59,17 +62,31 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
     private val config = E2eeConfig.defaults()
     private val protector = InsecureTestKeyProtector()
 
+    /** Prints the contract's failure object; protocol-level rejections exit 2, transient failures 1. */
+    private fun failure(category: ErrorCategory, transient: Boolean): Int {
+        json(JsonObject().apply {
+            addProperty("outcome", if (transient) ReceiveOutcome.TRANSIENT.name else ReceiveOutcome.PERMANENT_REJECT.name)
+            addProperty("category", category.name)
+        })
+        err.println("rejected: $category")
+        return if (transient) 1 else 2
+    }
+
     fun run(argv: Array<String>): Int = try {
         val args = argv.toMutableList()
-        val store = takeOption(args, "--store") ?: throw Usage("--store DIR is required")
+        // `--store DIR` is a global option placed before the subcommand; it is also accepted after it.
+        val store = takeOption(args, "--store")
         val cmd = args.removeFirstOrNull() ?: throw Usage("missing command")
-        dispatch(cmd, Paths.get(store), args)
+        if (cmd == "verify-vectors") {
+            val d = Paths.get(idArg(args, "DIR")); noMore(args)
+            verifyVectors(d) // needs no store
+        } else dispatch(cmd, Paths.get(store ?: throw Usage("--store DIR is required")), args)
     } catch (e: Usage) {
         err.println("usage error: " + e.message); 1
     } catch (e: Reject) {
-        err.println("rejected: " + e.category); 2
+        failure(e.category, false)
     } catch (e: E2eeException) {
-        err.println("rejected: " + e.category); if (e.isTransient) 1 else 2
+        failure(e.category, e.isTransient)
     } catch (e: Exception) {
         err.println("internal error: " + e.javaClass.simpleName); 1
     }
@@ -123,7 +140,16 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
             }
             "cancel-invitation" -> {
                 val id = parseId(idArg(args, "INVITATION_ID_HEX"), InvitationId::fromHex); noMore(args)
-                load(dir).cancelInvitation(id)
+                val e = load(dir)
+                // Contract: unknown or non-PENDING invitation -> exit 2 (the library treats re-cancel as a no-op).
+                val info = e.listInvitations().firstOrNull { it.invitationId == id } ?: throw Reject(ErrorCategory.UNKNOWN_INVITATION)
+                when (info.state) {
+                    InvitationState.PENDING -> Unit
+                    InvitationState.CANCELLED -> throw Reject(ErrorCategory.PAIRING_CANCELLED)
+                    InvitationState.EXPIRED -> throw Reject(ErrorCategory.PAIRING_EXPIRED)
+                    InvitationState.CONSUMED -> throw Reject(ErrorCategory.PAIRING_ALREADY_USED)
+                }
+                e.cancelInvitation(id)
                 json(JsonObject().apply { addProperty("invitation_id", id.toHex()); addProperty("state", "CANCELLED") })
             }
             "inspect" -> {
@@ -140,7 +166,12 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
                     })
                     0
                 } catch (x: E2eeException) {
-                    json(JsonObject().apply { addProperty("valid", false); addProperty("category", x.category.name) })
+                    if (x.isTransient) return failure(x.category, true)
+                    json(JsonObject().apply {
+                        addProperty("valid", false)
+                        addProperty("outcome", ReceiveOutcome.PERMANENT_REJECT.name)
+                        addProperty("category", x.category.name)
+                    })
                     2
                 }
             }
@@ -173,7 +204,7 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
                     addProperty("relationship_id", r.relationshipId.toHex())
                     addProperty("peer_identity_id", r.peerIdentityId.toHex())
                     addProperty("state", r.state.name)
-                    addProperty("role", r.role.name)
+                    addProperty("role", r.role.name.lowercase(java.util.Locale.ROOT))
                 })
                 json(JsonObject().apply { add("relationships", arr) })
             }
@@ -195,9 +226,10 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
                 val inF = Paths.get(idArg(args, "IN_FILE")); val outF = Paths.get(idArg(args, "OUT_FILE")); noMore(args)
                 return open(load(dir), inF, outF)
             }
-            "verify-vectors" -> {
-                val d = Paths.get(idArg(args, "DIR")); noMore(args)
-                return verifyVectors(d)
+            "acknowledge-clock" -> {
+                noMore(args)
+                val n = load(dir).acknowledgeClockCorrection()
+                json(JsonObject().apply { addProperty("ok", true); addProperty("retired_invitations", n) })
             }
             else -> throw Usage("unknown command")
         }
@@ -216,19 +248,22 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
         // The test "inbox" is OUT_FILE: written inside the acceptance transaction to a temp file and
         // moved into place only after commit (a crash in between can lose the file; test tool only).
         val a = e.acceptVerified(v) { _, m -> Files.write(tmp, m.payload()) }
+        // Authenticated IDs are printed iff the signature verified under the pinned key (any outcome
+        // after a VERIFIED open, e.g. also MESSAGE_ID_CONFLICT), never for deferred/unauthenticated input.
         return if (a.outcome == ReceiveOutcome.ACCEPTED) {
             Files.move(tmp, outF, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
             report(a.outcome, a.category, v)
         } else {
             Files.deleteIfExists(tmp)
-            report(a.outcome, a.category, if (a.outcome == ReceiveOutcome.DUPLICATE || a.category == ErrorCategory.MESSAGE_ID_CONFLICT) v else null)
+            report(a.outcome, a.category, v)
         }
     }
 
     private fun report(outcome: ReceiveOutcome, category: ErrorCategory?, v: us.voidpoint.arqs.e2ee.VerifiedMessage?): Int {
         json(JsonObject().apply {
             addProperty("outcome", outcome.name)
-            if (category == null) add("category", JsonNull.INSTANCE) else addProperty("category", category.name)
+            val c = if (outcome == ReceiveOutcome.ACCEPTED || outcome == ReceiveOutcome.DUPLICATE) null else category
+            if (c == null) add("category", JsonNull.INSTANCE) else addProperty("category", c.name)
             if (v != null) {
                 addProperty("relationship_id", v.relationshipId.toHex())
                 addProperty("sender_identity_id", v.senderIdentityId.toHex())
@@ -241,23 +276,8 @@ class Cli(private val out: PrintStream, private val err: PrintStream, private va
 
     private fun verifyVectors(dir: Path): Int {
         if (!Files.isDirectory(dir)) throw Usage("not a directory")
-        val files = Files.walk(dir).use { s -> s.filter { Files.isRegularFile(it) && it.toString().endsWith(".json") }.sorted().toList() }
-        var passed = 0
-        val failures = JsonArray(); val skipped = JsonArray(); val checked = JsonArray()
-        for (f in files) {
-            val text = String(Files.readAllBytes(f), Charsets.UTF_8)
-            if (!text.contains("\"" + Fixtures.FORMAT + "\"")) { skipped.add(dir.relativize(f).toString()); continue }
-            val rep = Fixtures.verify(text)
-            checked.add(dir.relativize(f).toString())
-            passed += rep.passed
-            for (x in rep.failures) failures.add(dir.relativize(f).toString() + ": " + x)
-        }
-        val ok = checked.size() > 0 && failures.size() == 0
-        json(JsonObject().apply {
-            addProperty("ok", ok); addProperty("format", Fixtures.FORMAT)
-            add("files", checked); add("skipped", skipped)
-            addProperty("passed", passed); addProperty("failed", failures.size()); add("failures", failures)
-        })
-        return if (ok) 0 else 2
+        val summary = SchemaVectors.verifyDirectory(dir)
+        json(summary.toJson())
+        return if (summary.ok) 0 else 2
     }
 }
