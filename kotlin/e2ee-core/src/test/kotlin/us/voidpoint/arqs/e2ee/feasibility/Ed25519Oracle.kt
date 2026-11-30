@@ -58,6 +58,21 @@ object Ed25519Oracle {
 
     private fun isSmall(P: Pt) = mul(BigInteger.valueOf(8), P) == O
 
+    fun encode(P: Pt): ByteArray {
+        val b = le(P.y); if (P.x.testBit(0)) b[31] = (b[31].toInt() or 0x80).toByte(); return b
+    }
+
+    /** TEST-ONLY: an RFC 8032-valid signature with an arbitrary (non-deterministic) nonce r. */
+    fun signWithNonce(seed: ByteArray, msg: ByteArray, r: BigInteger): ByteArray {
+        val h = MessageDigest.getInstance("SHA-512").digest(seed)
+        val a0 = h.copyOfRange(0, 32); a0[0] = (a0[0].toInt() and 248).toByte(); a0[31] = ((a0[31].toInt() and 127) or 64).toByte()
+        val a = BigInteger(1, a0.reversedArray())
+        val A = encode(mul(a, B)); val R = encode(mul(r.mod(L), B))
+        val k = BigInteger(1, MessageDigest.getInstance("SHA-512").apply { update(R); update(A); update(msg) }.digest().reversedArray()).mod(L)
+        val s = (r + k * a).mod(L)
+        return R + le(s)
+    }
+
     fun evaluate(pk: ByteArray, msg: ByteArray, sig: ByteArray): Verdict {
         if (pk.size != 32 || sig.size != 64) return Verdict(false, false, false, false, false, false, false)
         val A = decode(pk); val Rb = sig.copyOfRange(0, 32); val R = decode(Rb)
