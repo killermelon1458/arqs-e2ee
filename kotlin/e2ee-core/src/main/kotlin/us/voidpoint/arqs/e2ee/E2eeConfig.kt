@@ -21,13 +21,13 @@ public class E2eeConfig private constructor(b: Builder) {
     }
 
     public class Builder internal constructor() {
-        internal var maxPayloadBytes = 1_048_576
-        internal var defaultInvitationLifetimeMillis = 24L * 3600 * 1000
-        internal var maxPendingInvitations = 16
-        internal var maxRelationships = 1024
-        internal var maxDeferredEntries = 32
-        internal var maxDeferredBytes = 8L * 1024 * 1024
-        internal var maxDeferralMillis = 24L * 3600 * 1000
+        @get:JvmSynthetic @set:JvmSynthetic internal var maxPayloadBytes = 1_048_576
+        @get:JvmSynthetic @set:JvmSynthetic internal var defaultInvitationLifetimeMillis = 24L * 3600 * 1000
+        @get:JvmSynthetic @set:JvmSynthetic internal var maxPendingInvitations = 16
+        @get:JvmSynthetic @set:JvmSynthetic internal var maxRelationships = 1024
+        @get:JvmSynthetic @set:JvmSynthetic internal var maxDeferredEntries = 32
+        @get:JvmSynthetic @set:JvmSynthetic internal var maxDeferredBytes = 8L * 1024 * 1024
+        @get:JvmSynthetic @set:JvmSynthetic internal var maxDeferralMillis = 24L * 3600 * 1000
 
         public fun maxPayloadBytes(v: Int): Builder = apply { require(v in 0..(Int.MAX_VALUE - 1024)) { "maxPayloadBytes" }; maxPayloadBytes = v }
         public fun defaultInvitationLifetimeMillis(v: Long): Builder = apply { require(v > 0) { "lifetime" }; defaultInvitationLifetimeMillis = v }

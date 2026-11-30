@@ -23,6 +23,7 @@ import us.voidpoint.arqs.e2ee.store.SecurityStore
 import us.voidpoint.arqs.e2ee.store.StoreException
 import us.voidpoint.arqs.e2ee.store.StoreTransaction
 import us.voidpoint.arqs.e2ee.store.TerminalReason
+import us.voidpoint.arqs.e2ee.store.TransactionConflictException
 import java.util.Collections
 import java.util.WeakHashMap
 
@@ -32,7 +33,11 @@ import java.util.WeakHashMap
  * Thread-safety: instances are immutable apart from an internal registry of issued
  * [VerifiedMessage]s and may be shared between threads. Every state transition runs inside one
  * store transaction and re-reads the state it depends on, so concurrent pairing, revocation and
- * acceptance are correct provided the store honours the [SecurityStore] isolation contract.
+ * acceptance are correct provided the store honours the [SecurityStore] isolation contract
+ * (serializable, or snapshot isolation with first-committer-wins; the engine writes explicit
+ * conflict points via [StoreTransaction.bumpVersion] and re-runs an operation whose transaction
+ * lost a [TransactionConflictException]). All clock readings used for invitation gates are
+ * sampled inside the transaction that compares and persists them.
  * All methods block (cryptography and storage I/O); call them off UI threads. No coroutines.
  *
  * Errors: pairing/management methods throw [E2eeException]; [open] and [acceptVerified] return
@@ -48,7 +53,17 @@ public class E2ee private constructor(
     /** The single immutable application context of this identity. */
     public val context: ApplicationContext,
 ) {
-    private val issued: MutableMap<VerifiedMessage, Boolean> = Collections.synchronizedMap(WeakHashMap())
+    /**
+     * Issued [VerifiedMessage]s (identity-keyed) mapped to the canonical replay tuple captured at
+     * verification time; [acceptVerified] uses only this tuple, never caller-visible objects (KR-R6).
+     */
+    private val issued: MutableMap<VerifiedMessage, IssuedTuple> = Collections.synchronizedMap(WeakHashMap())
+
+    /** PAIRING_DEFERRED results issued by [open], bound to SHA-256 of the exact envelope (KR-R3). */
+    private val issuedDeferrals: MutableMap<OpenResult, ByteArray> = Collections.synchronizedMap(WeakHashMap())
+
+    private class IssuedTuple(val rid: ByteArray, val sid: ByteArray, val mid: ByteArray, val digest: ByteArray)
+
     private val localId: ByteArray get() = publicIdentity.identityId.raw()
 
     public val identityId: IdentityId get() = publicIdentity.identityId
@@ -68,7 +83,7 @@ public class E2ee private constructor(
     }
 
     private fun <T> txRaw(body: (StoreTransaction) -> T): T = try {
-        store.inTransaction { body(it) }
+        withConflictRetry(store, body)
     } catch (e: E2eeException) {
         throw e
     } catch (e: StoreException) {
@@ -82,6 +97,9 @@ public class E2ee private constructor(
             is R.Ok -> r.value
             is R.Fail -> throw E2eeException(r.category, r.message)
         }
+
+    /** Pairing/invitation conflict point: every pairing state transition of this identity bumps it. */
+    private fun pairingConflictPoint(t: StoreTransaction) = t.bumpVersion(PAIRING_VERSION_KEY.copyOf())
 
     private fun requireSameIdentity(tx: StoreTransaction) {
         val rec = tx.readIdentity()
@@ -129,6 +147,7 @@ public class E2ee private constructor(
     }
 
     private fun revokeInTx(tx: StoreTransaction, rel: RelationshipRecord, now: Long) {
+        tx.bumpVersion(relationshipVersionKey(rel.relationshipId))
         tx.writeRelationship(rel.revoked(now))
         for (r in tx.listResponders()) {
             if (r.relationshipId.contentEquals(rel.relationshipId) && r.state != ResponderState.REVOKED) {
@@ -143,23 +162,32 @@ public class E2ee private constructor(
 
     private class ClockCheck(val ok: Boolean, val now: Long, val mono: MonotonicTime?)
 
+    /** Missing clock record while the identity exists = corrupt state, never a fresh store (KR-R4). */
+    private fun readClockOrCorrupt(tx: StoreTransaction): ClockRecord =
+        tx.readClock() ?: throw E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "clock high-water record missing; security state corrupt")
+
     /**
-     * Evaluates the wall clock against the persisted high-water mark. On rollback or known
-     * unreliability every PENDING invitation is retired (EXPIRED if either clock already shows
-     * expiry, else CANCELLED/CLOCK_FAILURE) and further invitation operations are blocked until
-     * [acknowledgeClockCorrection]. Otherwise the mark is advanced in the same transaction.
+     * Evaluates the wall clock against the persisted high-water mark. Both clocks are sampled HERE,
+     * inside the caller's transaction (after its earlier reads), so concurrent operations cannot
+     * commit a mark sampled later than this reading and cause a false rollback, and a stale reading
+     * cannot complete an operation after expiry. On rollback or known unreliability every PENDING
+     * invitation is retired (EXPIRED if monotonic evidence shows expiry, else CANCELLED/CLOCK_FAILURE)
+     * and further invitation operations are blocked until [acknowledgeClockCorrection].
+     *
+     * [advance]: only local invitation operations (create/complete) advance the mark. The receive and
+     * deferral paths, which run on unauthenticated input, compare but never advance it (KR-R5).
      */
-    private fun checkClock(tx: StoreTransaction): ClockCheck {
+    private fun checkClock(tx: StoreTransaction, advance: Boolean): ClockCheck {
+        val c = readClockOrCorrupt(tx)
         val now = clock.wallMillis()
         val mono = clock.monotonic()
-        val c = tx.readClock() ?: ClockRecord(Long.MIN_VALUE, 0, false)
         if (!clock.isWallClockReliable() || now < c.highWaterMillis) {
             retirePendingForClockFailure(tx, now, mono)
-            tx.writeClock(ClockRecord(c.highWaterMillis, c.epoch, true))
+            if (!c.awaitingAcknowledgment) tx.writeClock(ClockRecord(c.highWaterMillis, c.epoch, true))
             return ClockCheck(false, now, mono)
         }
         if (c.awaitingAcknowledgment) return ClockCheck(false, now, mono)
-        if (now > c.highWaterMillis) tx.writeClock(ClockRecord(now, c.epoch, false))
+        if (advance && now > c.highWaterMillis) tx.writeClock(ClockRecord(now, c.epoch, false))
         return ClockCheck(true, now, mono)
     }
 
@@ -211,7 +239,7 @@ public class E2ee private constructor(
         if (lifetimeMillis <= 0) throw E2eeException(ErrorCategory.INVALID_ARGUMENT, "lifetime must be positive")
         return tx { t ->
             requireSameIdentity(t)
-            val ck = checkClock(t)
+            val ck = checkClock(t, advance = true)
             if (!ck.ok) return@tx R.Fail(ErrorCategory.CLOCK_UNRELIABLE, "clock rollback or unreliable clock; acknowledge correction first")
             val pending = refreshPending(t, ck.now, ck.mono)
             if (pending.size >= config.maxPendingInvitations) return@tx R.Fail(ErrorCategory.LIMIT_EXCEEDED, "too many pending invitations")
@@ -222,6 +250,7 @@ public class E2ee private constructor(
             do { id = Crypto.randomBytes(32) } while (t.readInvitation(id) != null)
             val payload = Wire.encodeInvitationPayload(id, context.value, keys.x25519Public, keys.ed25519Public)
             val artifact = sign(payload)
+            pairingConflictPoint(t)
             t.writeInvitation(
                 InvitationRecord(id, context.value, artifact, ck.now, expires, lifetimeMillis, ck.mono?.domain,
                     ck.mono?.nanos ?: 0L, InvitationState.PENDING, TerminalReason.NONE, null, null),
@@ -241,6 +270,7 @@ public class E2ee private constructor(
                 InvitationState.CONSUMED -> R.Fail(ErrorCategory.PAIRING_ALREADY_USED, "invitation already consumed")
                 InvitationState.EXPIRED -> R.Fail(ErrorCategory.PAIRING_EXPIRED, "invitation expired")
                 InvitationState.PENDING -> {
+                    pairingConflictPoint(t)
                     t.writeInvitation(inv.withState(InvitationState.CANCELLED, TerminalReason.USER_CANCELLED))
                     R.Ok(Unit)
                 }
@@ -270,11 +300,12 @@ public class E2ee private constructor(
     @Throws(E2eeException::class)
     public fun acknowledgeClockCorrection(): Int = tx { t ->
         requireSameIdentity(t)
+        val c = readClockOrCorrupt(t)
         val now = clock.wallMillis()
         if (!clock.isWallClockReliable()) return@tx R.Fail(ErrorCategory.CLOCK_UNRELIABLE, "clock still reported unreliable")
-        val c = t.readClock() ?: ClockRecord(Long.MIN_VALUE, 0, false)
         val affected = c.awaitingAcknowledgment || now < c.highWaterMillis
         val retired = if (affected) retirePendingForClockFailure(t, now, clock.monotonic()) else 0
+        pairingConflictPoint(t)
         t.writeClock(ClockRecord(now, c.epoch + 1, false))
         R.Ok(retired)
     }
@@ -351,6 +382,7 @@ public class E2ee private constructor(
             val relId = Wire.relationshipId(h, Wire.sha256(response))
             if (t.readRelationship(relId) != null) return@tx R.Fail(ErrorCategory.PAIRING_CONFLICT, "relationship ID collision")
             val now = clock.wallMillis()
+            pairingConflictPoint(t)
             replacement?.let { revokeInTx(t, it, now) }
             t.writeRelationship(
                 RelationshipRecord(relId, peer.identityId.raw(), peer.xRaw(), peer.edRaw(), context.value, Wire.PROFILE,
@@ -399,7 +431,7 @@ public class E2ee private constructor(
                 InvitationState.EXPIRED -> return@tx R.Fail(ErrorCategory.PAIRING_EXPIRED, "invitation expired")
                 InvitationState.PENDING -> Unit
             }
-            val ck = checkClock(t)
+            val ck = checkClock(t, advance = true)
             if (!ck.ok) return@tx R.Fail(ErrorCategory.CLOCK_UNRELIABLE, "clock rollback or unreliable clock; invitation retired")
             expiry(inv, ck.now, ck.mono)?.let {
                 t.writeInvitation(inv.withState(InvitationState.EXPIRED, it))
@@ -416,6 +448,7 @@ public class E2ee private constructor(
             }
             val relId = Wire.relationshipId(insp.invitationHash.raw(), Wire.sha256(respBytes))
             if (t.readRelationship(relId) != null) return@tx R.Fail(ErrorCategory.PAIRING_CONFLICT, "relationship ID collision")
+            pairingConflictPoint(t)
             replacement?.let { revokeInTx(t, it, ck.now) }
             t.writeRelationship(
                 RelationshipRecord(relId, peer.identityId.raw(), peer.xRaw(), peer.edRaw(), context.value, Wire.PROFILE,
@@ -445,6 +478,7 @@ public class E2ee private constructor(
         requireSameIdentity(t)
         val rel = t.readRelationship(relationshipId.raw()) ?: return@tx R.Fail(ErrorCategory.UNKNOWN_PEER, "unknown relationship")
         if (rel.state == RelationshipState.REVOKED) return@tx R.Ok(false)
+        pairingConflictPoint(t)
         revokeInTx(t, rel, clock.wallMillis())
         R.Ok(true)
     }
@@ -518,7 +552,9 @@ public class E2ee private constructor(
             // A tombstone whose ID equals the inner relationship ID is found above and rejected below
             // (PEER_REVOKED); the unauthenticated sender ID is never used to reject (a revoked peer
             // may legitimately re-pair).
-            val rel = lk.rel ?: return lk.deferral!!
+            val rel = lk.rel ?: return lk.deferral!!.also {
+                if (it.status == OpenResult.Status.PAIRING_DEFERRED) issuedDeferrals[it] = Wire.sha256(envelope)
+            }
             if (rel.state != RelationshipState.ACTIVE) return OpenResult.reject(ErrorCategory.PEER_REVOKED)
             if (!rel.peerIdentityId.contentEquals(msg.senderId)) return OpenResult.reject(ErrorCategory.UNKNOWN_PEER)
             if (rel.context != msg.context) return OpenResult.reject(ErrorCategory.CONTEXT_MISMATCH)
@@ -526,11 +562,12 @@ public class E2ee private constructor(
             if (!Crypto.ed25519Verify(rel.peerEd25519Public, Wire.sigStructure(cose.payload), cose.signature)) {
                 return OpenResult.reject(ErrorCategory.INVALID_SIGNATURE)
             }
+            val digest = Wire.sha256(cose.payload)
             val vm = VerifiedMessage.create(
                 RelationshipId(msg.relationshipId), IdentityId(msg.senderId), IdentityId(msg.recipientId),
-                MessageId(msg.messageId), context, Digest32(Wire.sha256(cose.payload)), msg.payload,
+                MessageId(msg.messageId), context, Digest32(digest), msg.payload,
             )
-            issued[vm] = true
+            issued[vm] = IssuedTuple(msg.relationshipId.copyOf(), msg.senderId.copyOf(), msg.messageId.copyOf(), digest.copyOf())
             return OpenResult.verified(vm)
         } catch (e: E2eeException) {
             return when (e.category) {
@@ -545,18 +582,29 @@ public class E2ee private constructor(
      * relationship is still ACTIVE with the same pinned sender, looks up the replay key, and for a new
      * message calls [handler] (the application's inbox write) and inserts the replay record. If the
      * handler throws, everything is rolled back and TRANSIENT is returned. A concurrent duplicate
-     * insertion is reclassified against the committed digest. Only ACCEPTED/DUPLICATE allow the
-     * carrier to release custody.
+     * insertion is reclassified against the committed digest; a lost write-write conflict (e.g. a
+     * concurrent revocation under snapshot isolation) re-runs the whole check. Only ACCEPTED/DUPLICATE
+     * allow the carrier to release custody.
+     *
+     * Only the canonical (relationship, sender, message ID, digest) tuple captured when [open] issued
+     * [message] is used; [handler] receives a message rebuilt from that tuple. The transaction passed
+     * to [handler] is the engine's own [StoreTransaction] (so the application can write its rows in
+     * the same transaction); the handler MUST NOT call security-record methods on it.
      */
     public fun acceptVerified(message: VerifiedMessage, handler: AcceptanceHandler): AcceptanceResult {
-        if (issued[message] != true) {
-            return AcceptanceResult(ReceiveOutcome.PERMANENT_REJECT, ErrorCategory.INVALID_ARGUMENT, null)
-        }
-        val rid = message.relationshipId.raw()
-        val sid = message.senderIdentityId.raw()
-        val mid = message.messageId.raw()
+        // The canonical tuple captured by open(); caller-visible objects are never trusted (KR-R6).
+        val tuple = issued[message]
+            ?: return AcceptanceResult(ReceiveOutcome.PERMANENT_REJECT, ErrorCategory.INVALID_ARGUMENT, null)
+        val rid = tuple.rid.copyOf()
+        val sid = tuple.sid.copyOf()
+        val mid = tuple.mid.copyOf()
+        val digest = tuple.digest.copyOf()
+        // The handler sees a message rebuilt from the canonical tuple (same values as issued).
+        val canonical = VerifiedMessage.create(
+            RelationshipId(rid), IdentityId(sid), publicIdentity.identityId, MessageId(mid), context, Digest32(digest), message.payload(),
+        )
         var lastConflict: Throwable? = null
-        repeat(3) {
+        repeat(MAX_CONFLICT_ATTEMPTS) { attempt ->
             try {
                 return store.inTransaction { t ->
                     requireSameIdentity(t)
@@ -570,21 +618,28 @@ public class E2ee private constructor(
                     }
                     val existing = t.readReplay(rid, sid, mid)
                     if (existing != null) {
-                        return@inTransaction if (existing.contentDigest.contentEquals(message.contentDigest.raw())) {
+                        return@inTransaction if (existing.contentDigest.contentEquals(digest)) {
                             AcceptanceResult(ReceiveOutcome.DUPLICATE, null, null)
                         } else AcceptanceResult(ReceiveOutcome.PERMANENT_REJECT, ErrorCategory.MESSAGE_ID_CONFLICT, null)
                     }
+                    // Conflict point shared with revocation: under snapshot isolation a revocation
+                    // committed while this transaction is open makes this one fail and re-run (KR-R1).
+                    // Only the ACCEPTED path writes it; DUPLICATE/reject classifications are read-only.
+                    t.bumpVersion(relationshipVersionKey(rid))
                     try {
-                        handler.onNewMessage(t, message)
+                        handler.onNewMessage(t, canonical)
                     } catch (e: Throwable) {
                         if (e is ReplayConflictException) throw e
                         throw HandlerFailure(e)
                     }
-                    t.insertReplay(ReplayRecord(rid, sid, mid, message.contentDigest.raw()))
+                    t.insertReplay(ReplayRecord(rid, sid, mid, digest))
                     AcceptanceResult(ReceiveOutcome.ACCEPTED, null, null)
                 }
             } catch (e: ReplayConflictException) {
                 lastConflict = e // lost a concurrent unique insertion: reclassify in a fresh transaction
+            } catch (e: TransactionConflictException) {
+                lastConflict = e // lost a write-write conflict (e.g. concurrent revocation): re-check
+                if (!conflictBackoff(attempt + 1)) return AcceptanceResult(ReceiveOutcome.TRANSIENT, ErrorCategory.STORAGE_FAILURE, e)
             } catch (e: HandlerFailure) {
                 return AcceptanceResult(ReceiveOutcome.TRANSIENT, ErrorCategory.APPLICATION_FAILURE, e.original)
             } catch (e: E2eeException) {
@@ -620,15 +675,26 @@ public class E2ee private constructor(
     }
 
     /** Deferred-envelope custody helper bound to this engine (§8.2). */
-    public fun deferredEnvelopes(): DeferredEnvelopes = DeferredEnvelopes(this, store, config, clock)
+    public fun deferredEnvelopes(): DeferredEnvelopes = DeferredEnvelopes.create(this, store, config, clock)
 
+    /**
+     * PENDING unexpired invitation IDs, or null while the clock is unreliable/rolled back. Used by
+     * the receive/deferral paths: compares against the high-water mark but never advances it.
+     */
+    @JvmSynthetic
     internal fun pendingInvitationIds(t: StoreTransaction): List<ByteArray>? {
-        val ck = checkClock(t)
+        val ck = checkClock(t, advance = false)
         if (!ck.ok) return null
         return refreshPending(t, ck.now, ck.mono).map { it.invitationId }
     }
 
+    @JvmSynthetic
     internal fun verifyIdentityInTx(t: StoreTransaction) = requireSameIdentity(t)
+
+    /** True iff [result] is a PAIRING_DEFERRED result issued by this engine's [open] for exactly [envelopeDigest]. */
+    @JvmSynthetic
+    internal fun isIssuedDeferral(result: OpenResult, envelopeDigest: ByteArray): Boolean =
+        issuedDeferrals[result]?.contentEquals(envelopeDigest) == true
 
     // ======================================================================== lifecycle
 
@@ -644,19 +710,63 @@ public class E2ee private constructor(
 
     public companion object {
         private const val KEY_BLOB_VERSION: Byte = 1
+        private const val MAX_CONFLICT_ATTEMPTS = 16
+        private val PAIRING_VERSION_KEY = "pairing".toByteArray(Charsets.US_ASCII)
+        private val DEFERRAL_VERSION_KEY = "deferral".toByteArray(Charsets.US_ASCII)
 
+        @JvmSynthetic
+        internal fun relationshipVersionKey(rid: ByteArray): ByteArray = "rel".toByteArray(Charsets.US_ASCII) + rid
+
+        @JvmSynthetic
+        internal fun deferralVersionKey(): ByteArray = DEFERRAL_VERSION_KEY.copyOf()
+
+        /**
+         * Runs [body] in one store transaction, re-running it (bounded) in a fresh transaction when the
+         * store reports a lost write-write conflict. Every body re-reads the state it depends on.
+         */
+        @JvmSynthetic
+        internal fun <T> withConflictRetry(store: SecurityStore, body: (StoreTransaction) -> T): T {
+            var attempt = 0
+            while (true) {
+                try {
+                    return store.inTransaction { body(it) }
+                } catch (e: TransactionConflictException) {
+                    if (++attempt >= MAX_CONFLICT_ATTEMPTS || !conflictBackoff(attempt)) throw e
+                }
+            }
+        }
+
+        /**
+         * Randomized exponential backoff before re-running a transaction that lost a conflict, so
+         * symmetric contenders do not keep colliding. Returns false if the thread was interrupted.
+         */
+        @JvmSynthetic
+        internal fun conflictBackoff(attempt: Int): Boolean {
+            if (attempt <= 1) return true
+            val bound = 1L shl minOf(attempt, 7) // up to ~128 ms
+            return try {
+                Thread.sleep(java.util.concurrent.ThreadLocalRandom.current().nextLong(bound))
+                true
+            } catch (e: InterruptedException) {
+                Thread.currentThread().interrupt()
+                false
+            }
+        }
+
+        @JvmSynthetic
         internal fun mapStore(e: StoreException): E2eeException = when (e.kind) {
             StoreException.Kind.CORRUPT -> E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "security state corrupt", e)
             else -> E2eeException(ErrorCategory.STORAGE_FAILURE, "storage unavailable", e)
         }
 
+        @JvmSynthetic
         internal fun keyAad(ctx: String, x: ByteArray, ed: ByteArray): ByteArray {
             val w = CborWriter().array(4).text("arqs-e2ee.local-keys").uint(1).text(ctx)
             return Wire.writeIdentity(w, x, ed).toByteArray()
         }
 
         private fun <T> storeCall(store: SecurityStore, body: (StoreTransaction) -> T): T = try {
-            store.inTransaction { body(it) }
+            withConflictRetry(store, body)
         } catch (e: E2eeException) {
             throw e
         } catch (e: StoreException) {
@@ -743,10 +853,14 @@ public class E2ee private constructor(
                 throw if (e.permanent) E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "private keys lost or invalid")
                 else E2eeException(ErrorCategory.KEY_UNAVAILABLE, "key storage temporarily unavailable")
             }
+            var xsk: ByteArray? = null
+            var seed: ByteArray? = null
             try {
                 if (plain.size != 65 || plain[0] != KEY_BLOB_VERSION) throw E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "private key blob corrupt")
                 val keys = try {
-                    Crypto.LocalKeys.fromPrivate(plain.copyOfRange(1, 33), plain.copyOfRange(33, 65))
+                    xsk = plain.copyOfRange(1, 33)
+                    seed = plain.copyOfRange(33, 65)
+                    Crypto.LocalKeys.fromPrivate(xsk, seed)
                 } catch (e: Exception) {
                     throw E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "private key blob corrupt")
                 }
@@ -756,7 +870,8 @@ public class E2ee private constructor(
                 val ctx = ApplicationContext.of(rec.context)
                 return E2ee(store, config, clock, keys, PublicIdentity.trusted(rec.x25519Public, rec.ed25519Public), ctx)
             } finally {
-                Crypto.zeroize(plain)
+                // Best effort: the JVM may have made further copies (e.g. GC moves, provider internals).
+                Crypto.zeroize(plain, xsk, seed)
             }
         }
 
@@ -778,7 +893,13 @@ public class E2ee private constructor(
         ): ResetResult {
             val n = generate(protector, context, clock)
             val revoked = storeCall(store) { t ->
-                val active = t.listRelationships().filter { it.state == RelationshipState.ACTIVE }.map { RelationshipId(it.relationshipId) }
+                val all = t.listRelationships()
+                val active = all.filter { it.state == RelationshipState.ACTIVE }.map { RelationshipId(it.relationshipId) }
+                // Conflict points: concurrent pairing, acceptance or custody writes of the old identity
+                // must not commit into the new identity's state under snapshot isolation.
+                t.bumpVersion(PAIRING_VERSION_KEY.copyOf())
+                t.bumpVersion(DEFERRAL_VERSION_KEY.copyOf())
+                for (r in all) t.bumpVersion(relationshipVersionKey(r.relationshipId))
                 t.clearAll()
                 t.writeIdentity(n.record)
                 t.writeClock(ClockRecord(clock.wallMillis(), 0, false))

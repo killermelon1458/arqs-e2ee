@@ -16,8 +16,8 @@ public class PublicIdentity private constructor(x25519: ByteArray, ed25519: Byte
 
     public fun x25519PublicKey(): ByteArray = x.copyOf()
     public fun ed25519PublicKey(): ByteArray = ed.copyOf()
-    internal fun xRaw(): ByteArray = x
-    internal fun edRaw(): ByteArray = ed
+    @JvmSynthetic internal fun xRaw(): ByteArray = x
+    @JvmSynthetic internal fun edRaw(): ByteArray = ed
 
     /** Canonical CBOR encoding of the identity array. */
     public fun encoded(): ByteArray = Wire.encodeIdentity(x, ed)
@@ -37,6 +37,7 @@ public class PublicIdentity private constructor(x25519: ByteArray, ed25519: Byte
             return PublicIdentity(x25519Public, ed25519Public)
         }
 
+        @JvmSynthetic
         internal fun trusted(x25519Public: ByteArray, ed25519Public: ByteArray) = PublicIdentity(x25519Public, ed25519Public)
     }
 }
