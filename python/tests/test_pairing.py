@@ -104,7 +104,7 @@ def test_cancelled_invitation(mk):
     assert a.cancel_invitation(inv_id) == "CANCELLED"
     resp = b.accept_invitation(inv, a.identity_id)
     assert cat(a.complete_pairing, resp, b.identity_id) == Category.PAIRING_CANCELLED
-    assert a.cancel_invitation(inv_id) == "CANCELLED"
+    assert cat(a.cancel_invitation, inv_id) == Category.PAIRING_CANCELLED  # non-PENDING (INTEROP_CLI rev 2)
     assert cat(a.cancel_invitation, b"\x01" * 32) == Category.UNKNOWN_INVITATION
 
 

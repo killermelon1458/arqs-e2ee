@@ -15,7 +15,11 @@ import us.voidpoint.arqs.e2ee.store.IdentityRecord
 import us.voidpoint.arqs.e2ee.store.RelationshipRecord
 import us.voidpoint.arqs.e2ee.store.RelationshipState
 import us.voidpoint.arqs.e2ee.store.Role
-import us.voidpoint.arqs.e2ee.testing.Fixtures
+import us.voidpoint.arqs.e2ee.testing.SchemaFixtures
+import us.voidpoint.arqs.e2ee.testing.SchemaVectors
+import us.voidpoint.arqs.e2ee.testing.VectorSupport
+import org.junit.jupiter.api.Assumptions.assumeTrue
+import java.nio.file.Path
 import us.voidpoint.arqs.e2ee.testing.InMemorySecurityStore
 import us.voidpoint.arqs.e2ee.testing.InsecureTestKeyProtector
 import us.voidpoint.arqs.e2ee.testing.TestClock
@@ -24,65 +28,56 @@ import java.nio.file.Files
 import java.nio.file.Paths
 
 class FixtureAndVectorTest {
-    private val fixtureFile = Paths.get("../e2ee-cli/fixtures/v1/kotlin-core.json")
+    private val tv = Paths.get("../../test-vectors/v1").toAbsolutePath().normalize()
+    private val generatedDir = tv.resolve("generated/kotlin")
 
     @Test
-    fun fixturesAreReproducibleCommittedAndSelfVerifying() {
-        val a = Fixtures.generate(); val b = Fixtures.generate()
+    fun kotlinGeneratedFixturesAreReproducibleAndCommitted() {
+        val a = SchemaFixtures.generate(); val b = SchemaFixtures.generate()
         assertEquals(a, b)
-        if (System.getProperty("arqs.updateFixtures") == "true" || !Files.exists(fixtureFile)) {
-            Files.createDirectories(fixtureFile.parent); Files.write(fixtureFile, a.toByteArray())
+        if (System.getProperty("arqs.updateFixtures") == "true" || !Files.exists(generatedDir.resolve("valid.json"))) SchemaFixtures.write(generatedDir)
+        for ((name, text) in a) {
+            assertEquals(text, String(Files.readAllBytes(generatedDir.resolve(name))), "committed $name differs from generator output (run :e2ee-testing:generateFixtures)")
         }
-        assertEquals(a, String(Files.readAllBytes(fixtureFile)), "committed fixture differs from generator output")
-        val rep = Fixtures.verify(a)
-        assertTrue(rep.ok, rep.failures.toString())
-        println("FIXTURE checks passed: " + rep.passed)
-    }
-
-    private fun engineFor(root: JsonObject, self: String, peer: String): E2ee {
-        val me = root[self].asJsonObject; val other = root[peer].asJsonObject
-        fun b(o: JsonObject, k: String) = hex(o[k].asString)
-        val ctx = root["context"].asString
-        val protector = InsecureTestKeyProtector()
-        val plain = byteArrayOf(1) + b(me, "x25519_private") + b(me, "ed25519_seed")
-        val store = InMemorySecurityStore()
-        store.inTransaction { t ->
-            t.writeIdentity(IdentityRecord(ctx, b(me, "x25519_public"), b(me, "ed25519_public"),
-                protector.wrap(plain, E2ee.keyAad(ctx, b(me, "x25519_public"), b(me, "ed25519_public"))), 0))
-            t.writeRelationship(RelationshipRecord(hex(root["relationship_id"].asString), b(other, "identity_id"),
-                b(other, "x25519_public"), b(other, "ed25519_public"), ctx, Wire.PROFILE,
-                if (self == "initiator") Role.INITIATOR else Role.RESPONDER, RelationshipState.ACTIVE, 0, 0))
-        }
-        return E2ee.load(store, protector, E2eeConfig.defaults(), TestClock())
     }
 
     @Test
-    fun productionEngineOpensFixtureEnvelopesAndRejectsNegatives() {
-        val root = JsonParser.parseString(Fixtures.generate()).asJsonObject
-        val engines = mapOf("responder" to engineFor(root, "responder", "initiator"), "initiator" to engineFor(root, "initiator", "responder"))
-        for (me in root["messages"].asJsonArray) {
-            val m = me.asJsonObject
-            val to = m["direction"].asString.substringAfter("->")
-            val r = engines.getValue(to).open(hex(m["envelope"].asString))
-            assertEquals(OpenResult.Status.VERIFIED, r.status, m["name"].asString)
-            val v = r.verifiedMessage!!
-            assertArrayEquals(hex(m["application_payload"].asString), v.payload())
-            assertArrayEquals(hex(m["content_digest"].asString), v.contentDigest.toByteArray())
-            assertEquals(ReceiveOutcome.ACCEPTED, engines.getValue(to).acceptVerified(v, TestInbox()).outcome)
-        }
-        val resp = engines.getValue("responder")
-        var n = 0
-        for (ne in root["negative"].asJsonArray) {
-            val o = ne.asJsonObject; val bytes = hex(o["hex"].asString)
-            when (o["kind"].asString) {
-                "artifact" -> assertTrue(runCatching { resp.inspectBytes(bytes) }.isFailure, o["name"].asString)
-                "envelope" -> assertNotEquals(OpenResult.Status.VERIFIED, resp.open(bytes).status, o["name"].asString)
-            }
-            n++
-        }
-        assertTrue(n > 30)
-        // the fixture invitation itself inspects fine from the responder's engine
-        assertTrue(resp.inspect(root["invitation"].asJsonObject["text"].asString) is InspectedInvitation)
+    fun kotlinValidSetEqualsSpecCorpusValidSet() {
+        // Same SCHEMA seed labels => every derived value must agree with the independent spec generator.
+        fun strip(o: JsonObject) = o.deepCopy().apply { remove("generator") }
+        val ours = JsonParser.parseString(SchemaFixtures.generate().getValue("valid.json")).asJsonObject
+        val spec = JsonParser.parseString(String(Files.readAllBytes(tv.resolve("valid.json")))).asJsonObject
+        for (k in spec.keySet() - "generator") assertEquals(spec[k], ours[k], "valid.json field $k")
+        assertEquals(strip(spec), strip(ours))
+    }
+
+    private fun verify(dir: Path): SchemaVectors.Summary {
+        val s = SchemaVectors.verifyDirectory(dir)
+        println("VERIFY-VECTORS $dir: passed=${s.passed} failed=${s.failed} files=${s.files} skipped=${s.skipped}")
+        s.categoryHintMismatches.forEach { println("  hint: $it") }
+        s.failures.forEach { println("  FAIL: $it") }
+        return s
+    }
+
+    @Test
+    fun specCorpusPassesProductionVerifier() {
+        val s = verify(tv)
+        assertEquals(SchemaVectors.RECOGNISED.sorted(), s.files.sorted())
+        assertTrue(s.ok, s.failures.joinToString("\n"))
+    }
+
+    @Test
+    fun kotlinGeneratedCorpusPassesProductionVerifier() {
+        val s = verify(generatedDir)
+        assertTrue(s.ok, s.failures.joinToString("\n"))
+    }
+
+    @Test
+    fun pythonGeneratedCorpusIfPresent() {
+        val py = tv.resolve("generated/python")
+        assumeTrue(Files.isDirectory(py), "no test-vectors/v1/generated/python yet")
+        val s = verify(py)
+        assertTrue(s.ok, s.failures.joinToString("\n"))
     }
 
     @Test
@@ -103,7 +98,7 @@ class FixtureAndVectorTest {
         val keys = Crypto.LocalKeys.fromPrivate(skR, ByteArray(32) { 1 })
         assertArrayEquals(pkR, keys.x25519Public)
         val info = Wire.hpkeInfo(ByteArray(32) { 9 })
-        val (enc, ct) = Fixtures.deterministicSeal(pkR, info, "pt".toByteArray(), hex(v["ikmE"].asString))
+        val (enc, ct) = VectorSupport.deterministicSeal(pkR, info, "pt".toByteArray(), hex(v["ikmE"].asString))
         assertArrayEquals(hex(v["enc"].asString), enc) // same ephemeral key as the RFC vector
         assertArrayEquals("pt".toByteArray(), keys.hpkeOpen(enc + ct, info))
         assertEquals(null, keys.hpkeOpen(enc + ct, Wire.hpkeInfo(ByteArray(32))))

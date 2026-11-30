@@ -1,8 +1,10 @@
 # e2ee-cli — Kotlin interop CLI (TEST-ONLY)
 
-Implements [docs/INTEROP_CLI.md](../../docs/INTEROP_CLI.md). The store is the explicitly insecure
-`FileSecurityStore` from `e2ee-testing` (directory with a `TEST-ONLY-INSECURE` marker, `state.bin`
-holding **unprotected private keys**, `lock`). Never use it for real data.
+Implements [docs/INTEROP_CLI.md](../../docs/INTEROP_CLI.md) **contract revision 2**. The store is the
+explicitly insecure `FileSecurityStore` from `e2ee-testing` (directory with a `TEST-ONLY-INSECURE`
+marker, `state.bin` holding **unprotected private keys**, `lock`). Never use it for real data.
+Stores are relocatable: the directory holds only relative state, so a copy taken while no CLI
+process uses it is an independent, equivalent store.
 
 ```
 cd kotlin && ./gradlew :e2ee-cli:installDist
@@ -14,57 +16,62 @@ $C --store B accept "$TEXT" --approve <A identity_id hex> [--replace <relationsh
 $C --store A complete "$RESP" --approve <B identity_id hex> [--replace <relationship hex>]
 $C --store A seal <relationship hex> in.bin env.bin
 $C --store B open env.bin out.bin
-$C --store X verify-vectors ../kotlin/e2ee-cli/fixtures
+$C --store A acknowledge-clock
+$C verify-vectors ../test-vectors/v1                 # no store needed
 ```
 
-`--store DIR` may appear anywhere on the command line and is required for every command
-(`verify-vectors` does not read it). `ARQS_E2EE_TEST_NOW_EPOCH_MS` replaces the wall clock (the CLI
-never provides a monotonic clock: separate processes share no monotonic domain).
+`--store DIR` is a global option before the subcommand (also accepted after it). It is required for
+every command except `verify-vectors`. `ARQS_E2EE_TEST_NOW_EPOCH_MS` replaces the wall clock; while it
+is set the CLI provides **no** monotonic clock, so expiry is decided by the test clock alone (without
+it the monotonic domain is per process and never comparable across invocations either).
 
-## Output details not fixed by INTEROP_CLI.md (Kotlin choices, to be reconciled by the lead)
+## Outputs and exit codes
 
 | Command | Output |
 |---|---|
-| `cancel-invitation` | `{"invitation_id":…,"state":"CANCELLED"}`; cancelling an already cancelled invitation succeeds |
-| `revoke` | `{"relationship_id":…,"state":"REVOKED"}`; revoking a revoked relationship succeeds (no change) |
-| `peers` | `state` is `ACTIVE`/`REVOKED`, `role` is `INITIATOR`/`RESPONDER` |
-| `open` | `category` is `null` on ACCEPTED/DUPLICATE; IDs present on ACCEPTED, DUPLICATE and MESSAGE_ID_CONFLICT (authenticated outcomes); exit 0 ACCEPTED/DUPLICATE, 2 PERMANENT_REJECT/PAIRING_DEFERRED/IDENTITY_UNAVAILABLE, 1 TRANSIENT. PAIRING_DEFERRED input is *not* taken into custody by the CLI (the harness should redeliver). |
-| `accept`/`complete`/`invite`/… failures | stderr `rejected: <CATEGORY>`, exit 2 (exit 1 for transient storage/key failures and usage errors) |
-| `inspect` | does not reject self-pairing (pure artifact check); `accept`/`complete` do |
+| any protocol-level rejection | `{"outcome":"PERMANENT_REJECT","category":…}`, exit 2 (transient storage/key failure: `{"outcome":"TRANSIENT",…}`, exit 1); usage errors exit 1 with a message on stderr only |
+| `cancel-invitation` | `{"invitation_id":…,"state":"CANCELLED"}`; unknown → `UNKNOWN_INVITATION`, already CANCELLED/EXPIRED/CONSUMED → `PAIRING_CANCELLED`/`PAIRING_EXPIRED`/`PAIRING_ALREADY_USED`, exit 2 |
+| `revoke` | `{"relationship_id":…,"state":"REVOKED"}`; idempotent for REVOKED (exit 0, same output); unknown → exit 2 |
+| `peers` | `state` ∈ `ACTIVE`/`REVOKED`, `role` ∈ `initiator`/`responder` |
+| `seal` | `{"message_id":…}`; unknown/revoked relationship or payload over limit → exit 2 failure JSON |
+| `inspect` | success `{"kind","valid":true,"identity_id","invitation_id","context"}`; failure `{"valid":false,"outcome":"PERMANENT_REJECT","category":…}`, exit 2. Strict parsing, signature and configured-context checks; self-pairing / key-reuse / local-state checks are left to `accept`/`complete` |
+| `open` | `{"outcome","category","relationship_id","sender_identity_id","message_id"}`; `category` is `null` for ACCEPTED/DUPLICATE; the three IDs are present iff the signature verified under the pinned key (any outcome after a VERIFIED open, e.g. DUPLICATE, MESSAGE_ID_CONFLICT), never for deferred/unauthenticated input. Exit 0 ACCEPTED/DUPLICATE; 2 PERMANENT_REJECT/PAIRING_DEFERRED/IDENTITY_UNAVAILABLE; 1 TRANSIENT. The CLI never takes custody of deferred input. |
+| `acknowledge-clock` | `{"ok":true,"retired_invitations":N}`. Retires PENDING invitations still affected by a detected (or ongoing) rollback and starts a new high-water epoch. `invite` exits 2 with `CLOCK_UNRELIABLE` while a detected rollback is unacknowledged |
+| `verify-vectors DIR` | `{"passed","failed","files","skipped","failures","category_hint_mismatches","notes"}`; exit 0 iff `failed == 0` and at least one recognised file was processed, else 2 |
 
 The OUT_FILE of `open` is the CLI's "inbox": written to `OUT_FILE.e2ee-tmp` inside the acceptance
 transaction and renamed after commit.
 
-## Fixture format `arqs-e2ee-fixtures/kotlin-1` (provisional)
+## `verify-vectors` (SCHEMA.md fixtures)
 
-Generated by `us.voidpoint.arqs.e2ee.testing.Fixtures.generate()` (reproducible byte-for-byte; the
-core test `FixtureAndVectorTest` fails if `fixtures/v1/kotlin-core.json` differs from generator
-output; regenerate with `./gradlew :e2ee-core:test -Darqs.updateFixtures=true` — note the property
-must reach the test JVM, or delete the file and rerun). One JSON object, lowercase hex everywhere,
-all private values are PUBLIC TEST VALUES derived as `SHA-256("arqs-e2ee fixture <label> …")`:
+`SchemaVectors` (e2ee-testing) processes every recognised file directly inside DIR
+(`valid.json`, `negative-artifacts.json`, `negative-text.json`, `negative-envelopes.json`,
+`sequences.json`, `key-validation.json`); everything else (`cddl-instances/`, `generated/`, …) is
+listed in `skipped`.
 
-| Key | Content |
-|---|---|
-| `format` | `"arqs-e2ee-fixtures/kotlin-1"` |
-| `context` | application context used by every object |
-| `initiator`, `responder` | `x25519_private`, `ed25519_seed`, `x25519_public`, `ed25519_public`, `identity` (C(identity)), `identity_id` |
-| `invitation` | `invitation_id`, `payload` (C(invitation)), `sig_structure`, `signature`, `artifact` (tagged COSE_Sign1), `text` (`e2ee1:`), `hash` |
-| `response` | `payload`, `sig_structure`, `signature`, `artifact`, `text`, `hash` |
-| `relationship_id` | H(C(["arqs-e2ee.relationship",1,invitation hash,response hash])) |
-| `messages[]` | `name`, `direction` (`initiator->responder` / `responder->initiator`), `message_id`, `application_payload`, `inner_payload`, `sig_structure`, `signature`, `signed_message`, `outer_header`, `hpke_info`, `hpke_aad` (always `""`), `hpke_ikmE` (RFC 9180 DeriveKeyPair input for the ephemeral key), `enc`, `ciphertext`, `envelope`, `content_digest`, `replay_key{local_identity_id, relationship_id, sender_identity_id, message_id}` |
-| `negative[]` | `name`, `kind` (`artifact` = must fail strict decode or signature; `envelope` = addressed to the responder from the initiator, must not yield an accepted message), `hex`, `expect` (`"reject"`) |
+* `valid.json`: re-derives every value (keys from seeds, identity CBOR/hash input/ID, payloads,
+  Sig_structures, deterministic Ed25519 signatures, COSE bytes, text, hashes, relationship IDs,
+  outer header/info, RFC 9180 DeriveKeyPair skE/pkE, deterministic HPKE enc/ct (BouncyCastle,
+  test-only), envelopes, replay keys/digests); then the **production engine** opens and accepts every
+  message in the named receiver state and reproduces the pairing transcript (`acceptInvitation`
+  returns exactly `valid.response`, `completePairing` yields `valid.relationship`).
+* case files and `sequences.json`: each case runs on a fresh in-memory store materialised from
+  `valid.states` (`FixtureReceivers`; fixture identity loaded through `FixedKeysTestProtector`),
+  with `receiver_limits` applied, through `inspectBytes`/`acceptInvitation`/`completePairing`/`open`
+  + `acceptVerified`/`revokeRelationship`. `expected.outcome`/`expected.result` must match exactly;
+  `category_hint` mismatches are only listed. Without `rejected_by`, a rejected artifact must also
+  fail read-only inspection of the required kind; for `stage: pairing` cases (local-state checks,
+  which INTEROP_CLI lets `inspect` skip) a mismatch is listed under `notes` (findings K-14).
+* `key-validation.json`: every entry through the production §5.1 predicates
+  (`WireCodec.isAcceptableX25519`, `isAcceptableEd25519Point`, `verifyEd25519`), plus the
+  speccheck and Wycheproof-x25519 cross-reference entries. (Wycheproof-ed25519 cross-reference rows
+  carry no message/signature; e2ee-core's `KeyValidationCorpusTest` joins them with the Wycheproof
+  file.)
 
-Negative coverage: COSE alg −8, untagged, wrong tag, extra protected header, non-empty unprotected
-map, detached payload, trailing byte, S+L, bit-flipped signature, small-order A and R whose equation
-holds, non-canonical A, identity X25519 keys {0, 1, p−1, two order-8 points, p, p+1, 2^255−1, valid
-key with bit 255 set}, invitation version 2, unknown profile; envelope tag flip, wrong recipient,
-header version 2, 47-byte enc‖ct, trailing byte, every bad X25519 value as `enc`, HPKE info of a
-different recipient, non-empty HPKE AAD, inner signature by a non-pinned key, inner S+L, wrong inner
-context, wrong inner recipient, unknown relationship.
+## Generated fixtures
 
-`verify-vectors DIR` walks DIR for `*.json` files containing the format string, re-derives every
-value (identity IDs, payload encodings, deterministic Ed25519 signatures, COSE bytes, text, hashes,
-relationship ID, header/info, deterministic HPKE via BouncyCastle, Tink decryption with the
-recipient key, inner verification, digests) and checks every negative is rejected. Prints
-`{"ok","format","files","skipped","passed","failed","failures"}`; exit 0 only if at least one file
-was checked and nothing failed. Files in other formats are listed under `skipped`.
+`./gradlew :e2ee-testing:generateFixtures` writes `test-vectors/v1/generated/kotlin/`
+(`valid.json`, `negative-artifacts.json`, `negative-envelopes.json`; byte-for-byte reproducible;
+`FixtureAndVectorTest` fails if the committed files differ). `valid.json` uses the SCHEMA seed
+convention and labels, and is asserted equal to `test-vectors/v1/valid.json` in every field except
+`generator`. Negative cases (ids `kt-*`) are Kotlin-crafted; `notes` mark the Rev 3 pre-deferral cases.

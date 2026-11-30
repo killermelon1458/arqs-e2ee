@@ -7,7 +7,9 @@
 
 Machine-readable schema: [`fixtures.schema.json`](fixtures.schema.json) (JSON Schema
 2020-12). Generator: `test-vectors/generator/` (see its README). Specification:
-`docs/PROTOCOL_V1.md` Revision 2; `sN` in `spec_refs` means §N, `AppA/AppB` the appendices.
+`docs/PROTOCOL_V1.md` Draft Revision 3 (no wire change from Revision 2; `key-validation.json` still cites
+Revision 2 §5.1, which is unchanged); `sN` in `spec_refs` means §N (`s8.2.1` = §8.2.1), `AppA/AppB` the appendices.
+The schema identifier `arqs-e2ee-v1/fixtures/1` and every field name are unchanged.
 
 ## Conventions
 
@@ -26,7 +28,7 @@ Machine-readable schema: [`fixtures.schema.json`](fixtures.schema.json) (JSON Sc
 | `valid.json` | One complete valid set (below). |
 | `negative-artifacts.json` | `cases` for `accept-invitation` (receiver B) and `complete-pairing` (receiver A). |
 | `negative-text.json` | `cases` for `decode-artifact-text`; `base_artifact` names the valid artifact the text cases derive from. |
-| `negative-envelopes.json` | `cases` for `open-envelope` (receiver B unless stated). Includes three positive references and size-boundary cases. |
+| `negative-envelopes.json` | `cases` for `open-envelope` (receiver B unless stated). Includes three positive references and size-boundary cases. Cases `env-predefer-*` (Revision 3) exercise the §8.2.1 pre-deferral validation for an unknown relationship ID while an invitation is pending: key-independent signature encoding (S ≥ L, small-order R, noncanonical R, sign bit with x = 0) → PERMANENT_REJECT; a well-encoded but wrong signature → PAIRING_DEFERRED; relationship ID equal to a tombstone → PERMANENT_REJECT; a revoked peer's sender ID with a fresh relationship ID → PAIRING_DEFERRED; inner payload over / at `receiver_limits.max_payload_bytes` → PERMANENT_REJECT / PAIRING_DEFERRED. |
 | `sequences.json` | Multi-step stateful cases (replay, conflicts, retries, revocation). |
 | `key-validation.json` | Profile-specific X25519 / Ed25519 acceptance corpus (§5.1) with Wycheproof/speccheck cross-reference. |
 | `cddl-instances/` | Raw CBOR files + `index.json` (entry point, `expect_valid`) used by `spec/cddl/validate.py`. |
@@ -51,7 +53,7 @@ Message fields: `relationship_id`, `message_id` (16 bytes), `application_payload
 `inner_message_cbor` (= COSE payload = replay-digest input), `signed_message` (signed-object
 fields as above), `outer_header_cbor`, `hpke_info` = C(["arqs-e2ee.hpke", outer_header]),
 `hpke_aad` (`""`), `hpke_suite` (0/0x20/1/2), `hpke_ikm_e` (RFC 9180 DeriveKeyPair input),
-`hpke_sk_e`/`hpke_pk_e`, `enc`, `ct` (ciphertext‖tag), `enc_and_ct`, `envelope`
+`hpke_sk_e` (the raw 32-byte `sk` output of RFC 9180 DeriveKeyPair, **before** RFC 7748 clamping; a provider that serialises the clamped scalar yields a different but equivalent value — K-15)/`hpke_pk_e`, `enc`, `ct` (ciphertext‖tag), `enc_and_ct`, `envelope`
 (= C([outer_header, enc‖ct])), `envelope_sha256`, `replay_key` (local identity, relationship,
 sender, message ID) and `replay_digest`.
 

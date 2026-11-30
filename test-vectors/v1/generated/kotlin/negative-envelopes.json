@@ -1,0 +1,648 @@
+{
+  "schema": "arqs-e2ee-v1/fixtures/1",
+  "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+  "spec": "PROTOCOL_V1.md Draft Revision 3",
+  "generator": {
+    "command": "cd kotlin && ./gradlew :e2ee-testing:generateFixtures",
+    "versions": {
+      "generator": "kotlin e2ee-testing SchemaFixtures",
+      "tink": "1.24.0",
+      "bouncycastle": "1.87",
+      "gson": "2.13.2"
+    }
+  },
+  "cases": [
+    {
+      "id": "kt-env-valid-m1",
+      "description": "positive reference: valid.messages[0]",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "ACCEPTED",
+        "category_hint": []
+      },
+      "defects": [],
+      "spec_refs": [
+        "s8"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-tag-bitflip",
+      "description": "last tag byte flipped",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687431",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "AEAD"
+      ],
+      "spec_refs": [
+        "s8.1"
+      ]
+    },
+    {
+      "id": "kt-env-header-recipient-A",
+      "description": "outer recipient = A's fingerprint",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a359015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "WRONG_RECIPIENT"
+        ],
+        "stage": "outer"
+      },
+      "defects": [
+        "recipient"
+      ],
+      "spec_refs": [
+        "s8.1"
+      ]
+    },
+    {
+      "id": "kt-env-header-version-2",
+      "description": "outer header version 2",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283026f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "UNSUPPORTED_VERSION"
+        ],
+        "stage": "outer"
+      },
+      "defects": [
+        "version"
+      ],
+      "spec_refs": [
+        "s8.1"
+      ]
+    },
+    {
+      "id": "kt-env-enc-ct-47",
+      "description": "enc||ct of 47 bytes",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0582ff4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca149",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "outer"
+      },
+      "defects": [
+        "length"
+      ],
+      "spec_refs": [
+        "s8"
+      ]
+    },
+    {
+      "id": "kt-env-trailing-byte",
+      "description": "valid envelope followed by 0x00",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e568743000",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_ARTIFACT"
+        ],
+        "stage": "outer"
+      },
+      "defects": [
+        "trailing bytes"
+      ],
+      "spec_refs": [
+        "s4.1"
+      ]
+    },
+    {
+      "id": "kt-env-enc-u0",
+      "description": "enc replaced by u0 (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e00000000000000000000000000000000000000000000000000000000000000007c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-u1",
+      "description": "enc replaced by u1 (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e01000000000000000000000000000000000000000000000000000000000000007c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-p-minus-1",
+      "description": "enc replaced by p-minus-1 (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-order8-a",
+      "description": "enc replaced by order8-a (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ee0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b8007c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-order8-b",
+      "description": "enc replaced by order8-b (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015e5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f11577c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-p",
+      "description": "enc replaced by p (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eedffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-p-plus-1",
+      "description": "enc replaced by p-plus-1 (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015eeeffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-2p255-minus-1",
+      "description": "enc replaced by 2p255-minus-1 (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015effffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-enc-valid-bit255",
+      "description": "enc replaced by valid-bit255 (rest of m1 unchanged)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a8c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_KEY",
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "bad enc"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.1"
+      ],
+      "signature_valid": true,
+      "notes": "for valid-bit255 a masking provider decrypts m1 successfully; strict enc validation must reject first"
+    },
+    {
+      "id": "kt-env-info-other-recipient",
+      "description": "HPKE info built for A's fingerprint",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ecca73aef8697f07404f3682f0a2801305eb6d54ed5919acf22de803591d5263ee6355ac5925ec97822739f3f0493559359aeb3f0238da5e3a8fe10676421fd08e04687bc72ac7db7643dec4b535182b4580413efe17c5c8f17b0b91e84c8dd5d15df2c3202d049fc5d6062635bda6106fee8829147bf3e3460b4537c77dd989e226a9a36a02a30ad1ee0e2c50235ef5cea6ccd3fc5b00160f65703ce186885ffafe7da66ecadc180df90139f7fe89f65294586e44d17050b5288b65c3b4b5ab4ba0fd230f7ee9d77815f1a4d73cb0764ef88a33af3cf4e01ebaaef645ac48b023e04eb27c10746deee839f41adfaa0fbbde8f1262f8ff52a4376e5a4f83ab339bde796827bb2d94547580ee5365ec0ecaffe54389638abf87158c9431dd663f09ac365a10460563c9ecccfd9e3eb9c36738d9caab50a1a0b91c52f4eca570ebed3d1da18497de14843a164c73a02329c9c353d0da053cb356a70d0298e44",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "info"
+      ],
+      "spec_refs": [
+        "s8"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-aad-nonempty",
+      "description": "HPKE AAD = 0x01",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ec30aff506ae5e7c00b81943d4b844cb2f0c00ef7330252165a7d9ecb5b335f35bb521d2bd76515115ee7f8ae3b83983c20b54d35422e26ffb11150287dac6e4fa105f9364bd0ab9056368a7d8a20682ee85b32ee780be3b209f58a70508af4bede44a4019c1d62aa2c287272eff04f8b7ff2ab9ec7153677ddf31e46f897726c99255bb91af2da4cc0cc0a79b3ab1c41852b5422b0a52e15e056ba82c7b70287b3497ce64eaab66859fea3a8f3e32d9ab7ff87bc1520c7fc31dff517cf48c0453e94f705d75be9aa22f1ff093e9145f7b4e1156d06c3273b75ff0f3470e4de41d22259d07553282bd3470145faf03f7e0feb51b3d1964e51fffce7096c322ca71c9c093134ccf62e73b82c46a09d881e399ddcd4798c7635a6c3795809cdc4d965e8ef5c0c0c84762c690bd38f2875ce14db6c26fc08497a6017ce0b79ba766be57c1c1ed7530ef4e3f23aad911bdadcbd647648def40ad9db57fb00f4db",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "DECRYPTION_FAILED"
+        ],
+        "stage": "hpke"
+      },
+      "defects": [
+        "aad"
+      ],
+      "spec_refs": [
+        "s8"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-inner-signed-by-C",
+      "description": "inner claims sender A but is signed by C",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013583e296e1244a00a4c9102c8c7b03a117b4cc09b223284ac5183249ca57976d0ea8967c4d2467896e5746bbf0737bc018cc5cfe5e3f80e20f2d2370a4d8564b27d1f8447380e71008739cec250601e1fdc4b955e8328612ef207edcf3ddeeaf28fbde44bc2d4355e4b746a847002db927b1a1374c6439b15eb06cd079e628e70096b152fc4434644e619e1e8ca67505157d2d9c16abddd5190b715edd57080090e5dc0f303eaf87efe8cf59a9079a46f3f5ddc7ef94a1e167e99459269d1d6ad5ed7f284606056e04c2bb34412db26e4e1eee4b7bb1c91385c4de60d5e47b5edff4116b7b04226975bc7b73d9842c4ab857c3615e888d78ab513b992e80b0ae76a0532b0d43864773daca1cf4c51a073d756f430755f42d7b64b21a6a9f76069a835c0f584b69032d27532c31572e2a3ccec0ac17a5",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "signer"
+      ],
+      "spec_refs": [
+        "s8.1"
+      ],
+      "signature_valid": false
+    },
+    {
+      "id": "kt-env-inner-S-plus-L",
+      "description": "inner signature S + L",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013543d1d1b77fa69753e3f3fbaeb2c9c64ea4ef9cffcb0e2ccada1c95d1b37f132cfec37c76b02b97aae44cb8d44f659ca15c6b82bc1ebd98eebc1cc165d520b57f660d3518293b0dde055fee4f56f61455e6a715f2c8d31f0204221cfc4882fa1f93b49c7131211163cae5debfe0d86df549a0eb41e070fab2d4b9efce22368c5c4474d42fbe9405a199fc456b25fcfa144f41eed120d296b3c6994faf337bd12f9a72ae7a3e32665853e9445f7462d4301796f8cfd6febd29ba61e438708a2a67761000a164f99aa0511fd4a0052ac8264c22c1bb8e4e89d60a4e460b10d5157df6ca8cefc630e53f97ef779aea3c8a09c79a2bbd8602811ccf0fdb268ebc089e3fa98bb9b27577920e43fa7142563df4c196417fbd1f6cf3a91adaf2c1940a0fcea09e5f45ce930e26354681d7972b08fefd28d058",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "S >= L"
+      ],
+      "spec_refs": [
+        "s5.1"
+      ],
+      "signature_valid": false
+    },
+    {
+      "id": "kt-env-inner-ctx-other",
+      "description": "inner context org.arqs.e2ee.other",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059012d75d23d4ebf14c892bf7fcc0e935beb70e8ac025a3a1abf051959cbda9614c53e276044a71b98a7aa0f5e354490f54927ade6c139b0779207354821478a83a2d39dc2bb43b5720edd4500773b92d14bcd7d263ffb46cf8bb7eb16c01c4cc4b3eb40b6682053fa6c9813646c218723b26b1cd7a1e1f07e53a6b4246412c3db16e6554402ba6bd7e5eac2a88906382b47cbb52560a01aff78fc96dedf3f1e9e3810000f5d6d64491de5e64324113b4bb50459e6352803479ff18f83717e172fec1701cf8c8cd7877fb8b5c04ac9067b43b75aa806e6c302313dce7c86e0d52b98a0a5c9b7abfac24445ab792be6ece767718f595a1cb86f89187f70c013c9bda1571ae9fa4134d5a077372abcab32eda8eb1d1de7633938e8cd67a12b69cb212c3b5254539fb751f6268e325f0c94",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "CONTEXT_MISMATCH"
+        ],
+        "stage": "inner"
+      },
+      "defects": [
+        "context"
+      ],
+      "spec_refs": [
+        "s8.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-inner-recipient-A",
+      "description": "inner recipient = A",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901358cfb10a6dbe1d7a558cf78e6b8fe9acd46d9b43ca5feba9cfeeb4fb2ba7a2d656f247080ebc7d39ae6a8c2f44743111ef6d39bca1b6cf9967e6f0337312a093ef0464f8802484c4478b3e51b51a5ffd4e288640c1e696481080030c31f268f062c202ff5883ea662a4a904b34ee210f7722056b3b407ff69ee02315f59d632abe0d6fcb156d05b468bf5880bec220184a449887ca5155e2f180fdacf54c7289ff37604b1ac302f322658bf55c12acd8c1d9fcfd741b7016d302061954426c6a4ab4502c56afbb2b636980a353c7ee3855db683af74dbed205138a95c2e94eae3e3fdabbca2a8a41157ecd471864371dd6d4320a8f6f60efb01fa274b685e0c0d470e977e9bfdadd15d4c651dcd5ccf3d892ca40619138483c18db908c63f96e75e5eca2aa8a7009b296f591aa85e093ffcf7fac451",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "WRONG_RECIPIENT"
+        ],
+        "stage": "inner"
+      },
+      "defects": [
+        "recipient"
+      ],
+      "spec_refs": [
+        "s8.1"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-unknown-rel-no-pending",
+      "description": "unknown relationship, signer M, no pending invitation",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "B-fresh",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590135a692b18f691c0e156775594e915ae6490dbdad770421a5671a7044786bd1fb382624306024cf0dffc6589e2a355dc8abf7e70142f1f525d17266161db4093d747d044b598496013f4ff802c49f7a67fa2f2dc32b2e865962e69f2678d018b80a8018ce248dcd91bdb1ef4b0b994fdc9cc30af41ee2ec81067ccb21767c3cccc5488e8147486c557e72d59c0dac5bf8320313408b60b1732fec81212aac6ddb2ce72401593908a66a802b9951dece2e3ca3d03a1fd27c7216796c25bfcf9b069df101e5bcd756d1f81b56e68733885956d93832cb33e8820a311a1c1a6a0bc7f3711cce1645714c3b51c21d4c8d58eb7f54625f50277bc94d5ba6b6d96858f1c72f64cc7f491d9987d35573e6a1467c8c41d4f16af2f0f05f66d8c1635783fd83904ae1e724c5f2501b4d3fbb44135b748e91a6524f",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "UNKNOWN_PEER"
+        ],
+        "stage": "trust"
+      },
+      "defects": [
+        "unknown relationship"
+      ],
+      "spec_refs": [
+        "s8.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-unknown-rel-pending",
+      "description": "unknown relationship, signer M, B has a pending invitation",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "B-unpaired-pending",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013585daa769f6042c8ec49afd24c42c72512f7dd122c1e1f268324b214b8d354470f807c605efe56e3efa6cc18d7d63cfc24f56e9d4b4257563dc4560a43b31d59d22bcc46b96670d678a4c1767b984fee90fbc9bf771876f12652dbda476eeb7bef9b3a58f6827e1545efc9806296225d261acb26bc51bffaaa7f688083d69fd4133776e99f047600e0d0ed0f10db4e508fb94a128535f88c1330909ef8dd2c1074acec5d772073530b0b79424c511280b558dce5da88df833e9f69f22811da428e15eaa58afe7067831b6ced47623aca45afa995d9b9451359f6a5419cf44b0f23a5cd31cb681110dcc6ffa1d7dc9e00c4faaded818035df95ae46b1a832c0ff0433fadc6d1e0cb26e71a74efdab01885bc99d97179c4c14d4f19d482e6280e3d093fb0b8a967c2c8ca621997fa596b6679e5cecf87",
+      "expected": {
+        "outcome": "PAIRING_DEFERRED",
+        "category_hint": [],
+        "stage": "trust"
+      },
+      "defects": [],
+      "spec_refs": [
+        "s8.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-unknown-rel-pending-S-plus-L",
+      "description": "unknown relationship + pending invitation, but signature S + L",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "B-unpaired-pending",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590135b58b68b21380391a46cbac245b8eb04d969a72aaa3ff5fd26f894171c66f9566f240d708139adecee6a663c0cdbc1e2ef34981e0f3aca4a8fcaa80a9d41881c8acf93821066fe1a2f1b4a7867465c313212386ce54f854f5639f0e180cbca5d8985ad197f22ad47cc91ac5a7b23f1ff153299723629bae48d9aebee8aacd6c5ef576465d58eba7e28bb328059f93e521a188571eb1f312d759e13d3d51e9c5307783c61f152aeab4faf5194965786f8c9142cac1b76254337eab152cde007aca040d3862da99cd61cb9492973766f9461c8aa3456236ef75ddffe50579532c28f10ddd8c0074d232c52ff149df6315fd51aa7bc45673f6ac08236df4686d4776d164d0d31e7de9048c79c72f1a9c7eb991e6ffef15cae9da6b81dd5cefd0886747f6195eb8247cdfb26a3a59096f792a327c090dfe",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "S >= L"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.2"
+      ],
+      "signature_valid": false,
+      "notes": "Rev 3 pre-deferral rule: key-independent signature encoding checks precede PAIRING_DEFERRED"
+    },
+    {
+      "id": "kt-env-unknown-rel-pending-small-order-R",
+      "description": "unknown relationship + pending invitation, R = identity point",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "B-unpaired-pending",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590135b7833d8e092224f6752d52634a723b54d4719a9891a5f373fcfaa73fdbf69f496dc35f9820c5d911e369ecfdb46becaa023cd87d8643c320bfaad6eb85815a2192edd2af0f55e0652f7dc99e70a297aefb5c2d1ae243c35e8f8977e7a9b82d2ebfe9bd5f5a83f2ef6660581e1299658682bf4dab0e76c960837c8dff75927fe1c162c8e84508944244fb9b28a4d9e8b44bace5939110e857a94ec288ea31e8bcf35b9b04483be7388037c91712f1e810beedf88459fb2c5ce53997db09811fdbae3b090e7ae11826588d1bf4583a829fa841e9a014369372e03dc3ac367d5564b482ecb4b3d4377ce761a713db0066a1c110101820b6b99a87fe9ddbf307bf5e43d06ec7b14f81b774bc5887e8e560be1fc8de7f88e137ff2862db398dda4dbffce5de3b8100648ffa148286607a3c691c9a9c2fad",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "small-order R"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.2"
+      ],
+      "signature_valid": false,
+      "notes": "Rev 3 pre-deferral rule: key-independent signature encoding checks precede PAIRING_DEFERRED"
+    },
+    {
+      "id": "kt-env-unknown-rel-pending-noncanonical-R",
+      "description": "unknown relationship + pending invitation, R with y = p + 1",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "B-unpaired-pending",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590135fe42c21e6be27c73bbc0c092c499c81cee75f05cd3c010a4c25a34b13ce3ba7ff34acec90cf10bc55f724d69e65d9acad64bf021006ee580613e46d77bb5bb3f94fd1f4949ca83b37c24e394dcb3ae8bddd1cfa6992509d8c550bc35ed464be73406a878a8bd6d06a525c96a384222e9c7a40c60976678c4ed6f6f15f62a7f7f98a5e147f397d857671ca1e31587aa96308389b24467b2a07d5990fbf179921bdc11fe4744383e399d142f36457019943993c2e4a8b15df45a5cb2358a6d870caf01be91ed8532f7697ef243a71b1209e338fd72680b4fc0fae8a4e03364f590c22c114c4e6edb6682ca0262ce38786003d76483899e5931dff0c344dff72f410f8e4d7524c3ccbef5128e9fa312853800e3c1c4dc8b18a80e87834fe2070372428e92fa32c4f7b943ed1579a942b96423b487bdef",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "INVALID_SIGNATURE"
+        ],
+        "stage": "signature"
+      },
+      "defects": [
+        "non-canonical R"
+      ],
+      "spec_refs": [
+        "s5.1",
+        "s8.2"
+      ],
+      "signature_valid": false,
+      "notes": "Rev 3 pre-deferral rule: key-independent signature encoding checks precede PAIRING_DEFERRED"
+    },
+    {
+      "id": "kt-env-revoked-tombstone-plus-pending",
+      "description": "relationship revoked at B (tombstone matches inner relationship ID) while B has a pending invitation",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired-revoked-plus-pending",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059015ef4ea1ee1c451d2db1993c668e3897e3af8ce85b5a148fda34142d67d2d4f5a0c7c3f47831d5ada63740469aebca1498d78d0d8131eaea8c0b427a63fbb9e0fb89a7ebc2a3e243534ef17e3aef25602d6a7be43e5a4f94badada16711126e4ff653a0fcf1287e7a6616fb345ea8805fe11855fe21a89b8d1505bdcbc7af672735f40b2e7f03fef2f5bdaecaa30b7e1ca8f6ed4636072dd0001caa73ccc8aad333dfeb6876241366f27d5705fbcf49b5c5598cc73788fd6f2ebd75e532e8f03011d87564fb22d188a0b59ad32632da1949eec5c8e9ea99390150c1085a3794ea62ae69f85c28164a9e4a7e49bef648c091f9c435f216de9764ab7973ae4a1c2d8c5c3ad59f0891e198d00150b6b6b440e670bafa79f09e28b77be46eefc625d1d3add95d70c20c6dd0b2c75aa6af62e07819f9afd458bb59effc729a52021b19dd99a9d4c4537b2738a3daf01c5b29de8f497933ce6e3d1f37ba93e5687430",
+      "expected": {
+        "outcome": "PERMANENT_REJECT",
+        "category_hint": [
+          "PEER_REVOKED"
+        ],
+        "stage": "trust"
+      },
+      "defects": [
+        "revoked"
+      ],
+      "spec_refs": [
+        "s8.2"
+      ],
+      "signature_valid": true
+    },
+    {
+      "id": "kt-env-revoked-sender-new-relationship-pending",
+      "description": "sender A whose relationship B revoked, new unknown relationship ID, B pending: deferral (sender ID is not a reject key)",
+      "operation": "open-envelope",
+      "receiver": "B",
+      "state": "paired-revoked-plus-pending",
+      "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901356a5f8b603b1eb94bd99eab2607e9715f89cd4491c9770ad5b2474ea9e7e4c1644f49d7491ae8892fdc88e28625383cc61e0ba405126810bc93e097d726cc2940dcb904f36172674e4fad0d287d8d8af29836b540f94ffd2b9325aafe6f3b9955e65f61936e976043eb97727533c8178aa58c930c8e7ed8b95ef333eabbea80cbd39d1a2590909ae303bf3c60bbeccc2c6d88132d92aa7157d3e39dd735e5f2c6c33aa1fb359885ca4dc2ef94d98e758db261c727bd122f59227c90cccd1f3799a8ecebb257b3c0f25b0494ffab7888db8cef2c185846bbd7a4961249a817e7d8ce0ef2c4194b11f243d84c6dccf7efb9fd39724c4e85f840327641afabf908f6b8cfbcd23ab189214cadd314631a07a1ef372592438843b0d4f8283c329f148bca7076648d4035a997f86553e44999556ef51bd2a4",
+      "expected": {
+        "outcome": "PAIRING_DEFERRED",
+        "category_hint": [],
+        "stage": "trust"
+      },
+      "defects": [],
+      "spec_refs": [
+        "s8.2"
+      ],
+      "signature_valid": true,
+      "notes": "Rev 3: only a tombstone whose ID equals the inner relationship_id rejects; a revoked peer may re-pair"
+    }
+  ]
+}

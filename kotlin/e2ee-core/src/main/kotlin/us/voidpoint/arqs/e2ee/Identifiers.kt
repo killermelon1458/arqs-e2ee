@@ -19,6 +19,8 @@ public abstract class BinaryId internal constructor(bytes: ByteArray, expectedLe
     public fun toByteArray(): ByteArray = value.copyOf()
     public fun toHex(): String = Hex.encode(value)
     public fun size(): Int = value.size
+    /** Backing array, no copy: Kotlin-internal only. @JvmSynthetic hides it from Java (KR-R6). */
+    @JvmSynthetic
     internal fun raw(): ByteArray = value
 
     override fun equals(other: Any?): Boolean =

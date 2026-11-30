@@ -1,0 +1,136 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2 (+ approved Rev 3 pre-deferral rule for pd-* envelope cases)",
+ "generator": {
+  "command": ".venv/bin/python -I tools/gen_fixtures.py  (cwd python/)",
+  "implementation": "python (arqs_e2ee)",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "PyNaCl": "1.6.2",
+   "pyhpke": "0.6.5"
+  }
+ },
+ "base_artifact": {
+  "artifact": "invitation",
+  "text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIBpv06nLVY3D0M4a3Vqn74bY1rCdYklrUg78dw565IckeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCDj0378z1x8urS0BfdDrqp2BY6v6gioD-hyxc1xcG-QYVggYmQdBoCU0vxpNmbwVG_DbtWctqP4gCfaRUzhBe3r_JeBb2hwa2UtZWQyNTUxOS52MVhAV_0vS4hLiWU9_3UKPOUSu0VfBoyOrJrKvZegmbUx5aLHYI_vbMTeFcBDVn5HC7MxGmefbArxgZqH2Woze2mmCg"
+ },
+ "cases": [
+  {
+   "id": "py-text-padded",
+   "description": "standard padding appended",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIBpv06nLVY3D0M4a3Vqn74bY1rCdYklrUg78dw565IckeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCDj0378z1x8urS0BfdDrqp2BY6v6gioD-hyxc1xcG-QYVggYmQdBoCU0vxpNmbwVG_DbtWctqP4gCfaRUzhBe3r_JeBb2hwa2UtZWQyNTUxOS52MVhAV_0vS4hLiWU9_3UKPOUSu0VfBoyOrJrKvZegmbUx5aLHYI_vbMTeFcBDVn5HC7MxGmefbArxgZqH2Woze2mmCg==",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "text"
+   },
+   "defects": [
+    "padding"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "py-text-uppercase-prefix",
+   "description": "E2EE1: prefix",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "E2EE1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIBpv06nLVY3D0M4a3Vqn74bY1rCdYklrUg78dw565IckeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCDj0378z1x8urS0BfdDrqp2BY6v6gioD-hyxc1xcG-QYVggYmQdBoCU0vxpNmbwVG_DbtWctqP4gCfaRUzhBe3r_JeBb2hwa2UtZWQyNTUxOS52MVhAV_0vS4hLiWU9_3UKPOUSu0VfBoyOrJrKvZegmbUx5aLHYI_vbMTeFcBDVn5HC7MxGmefbArxgZqH2Woze2mmCg",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "text"
+   },
+   "defects": [
+    "prefix"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "py-text-internal-space",
+   "description": "space inside the Base64URL body",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aX RhdGlvbgFYIBpv06nLVY3D0M4a3Vqn74bY1rCdYklrUg78dw565IckeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCDj0378z1x8urS0BfdDrqp2BY6v6gioD-hyxc1xcG-QYVggYmQdBoCU0vxpNmbwVG_DbtWctqP4gCfaRUzhBe3r_JeBb2hwa2UtZWQyNTUxOS52MVhAV_0vS4hLiWU9_3UKPOUSu0VfBoyOrJrKvZegmbUx5aLHYI_vbMTeFcBDVn5HC7MxGmefbArxgZqH2Woze2mmCg",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "text"
+   },
+   "defects": [
+    "whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "py-text-standard-alphabet",
+   "description": "standard Base64 alphabet",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIBpv06nLVY3D0M4a3Vqn74bY1rCdYklrUg78dw565IckeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCDj0378z1x8urS0BfdDrqp2BY6v6gioD+hyxc1xcG+QYVggYmQdBoCU0vxpNmbwVG/DbtWctqP4gCfaRUzhBe3r/JeBb2hwa2UtZWQyNTUxOS52MVhAV/0vS4hLiWU9/3UKPOUSu0VfBoyOrJrKvZegmbUx5aLHYI/vbMTeFcBDVn5HC7MxGmefbArxgZqH2Woze2mmCg",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "text"
+   },
+   "defects": [
+    "alphabet"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  },
+  {
+   "id": "py-text-exterior-whitespace",
+   "description": "leading/trailing ASCII whitespace",
+   "operation": "decode-artifact-text",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_text": "\n e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIBpv06nLVY3D0M4a3Vqn74bY1rCdYklrUg78dw565IckeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCDj0378z1x8urS0BfdDrqp2BY6v6gioD-hyxc1xcG-QYVggYmQdBoCU0vxpNmbwVG_DbtWctqP4gCfaRUzhBe3r_JeBb2hwa2UtZWQyNTUxOS52MVhAV_0vS4hLiWU9_3UKPOUSu0VfBoyOrJrKvZegmbUx5aLHYI_vbMTeFcBDVn5HC7MxGmefbArxgZqH2Woze2mmCg \r\n",
+   "expected": {
+    "result": "implementation-defined",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "text",
+    "allowed": [
+     "accept",
+     "reject"
+    ],
+    "if_accept_bytes_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae48724781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e7631584057fd2f4b884b89653dff750a3ce512bb455f068c8eac9acabd97a099b531e5a2c7608fef6cc4de15c043567e470bb3311a679f6c0af1819a87d96a337b69a60a"
+   },
+   "defects": [
+    "exterior whitespace"
+   ],
+   "spec_refs": [
+    "s4.3"
+   ],
+   "signature_valid": null
+  }
+ ]
+}

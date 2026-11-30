@@ -7,6 +7,7 @@ import us.voidpoint.arqs.e2ee.store.InvitationRecord
 import us.voidpoint.arqs.e2ee.store.RelationshipRecord
 import us.voidpoint.arqs.e2ee.store.ReplayConflictException
 import us.voidpoint.arqs.e2ee.store.ReplayRecord
+import us.voidpoint.arqs.e2ee.store.RelationshipState
 import us.voidpoint.arqs.e2ee.store.ResponderRecord
 import us.voidpoint.arqs.e2ee.store.StoreTransaction
 
@@ -25,17 +26,37 @@ public class StoreState {
     internal val deferrals = LinkedHashMap<String, DeferralRecord>()
     /** Application-owned rows (e.g. a test inbox) committed in the same transaction. */
     internal val app = LinkedHashMap<String, ByteArray>()
+    /** Conflict-point version rows ([StoreTransaction.bumpVersion]); not persisted by [StateCodec]. */
+    internal val versions = LinkedHashMap<String, Long>()
 
     internal fun copy(): StoreState = StoreState().also {
         it.identity = identity; it.clock = clock
         it.invitations.putAll(invitations); it.responders.putAll(responders)
         it.relationships.putAll(relationships); it.replays.putAll(replays); it.deferrals.putAll(deferrals)
-        it.app.putAll(app)
+        it.app.putAll(app); it.versions.putAll(versions)
     }
 
     internal fun clear() {
         identity = null; clock = null
         invitations.clear(); responders.clear(); relationships.clear(); replays.clear(); deferrals.clear()
+    }
+
+    /** Row keys of every security record (used to register the writes of clearAll). */
+    internal fun allRowKeys(): List<String> = listOf("identity", "clock") +
+        invitations.keys.map { "inv/$it" } + responders.keys.map { "resp/$it" } + relationships.keys.map { "rel/$it" } +
+        replays.keys.map { "replay/$it" } + deferrals.keys.map { "def/$it" }
+
+    /**
+     * Commit-time constraint (defence in depth, like a partial unique index): at most one ACTIVE
+     * relationship per peer identity ID.
+     */
+    internal fun checkConstraints() {
+        val seen = HashSet<String>()
+        for (r in relationships.values) {
+            if (r.state == RelationshipState.ACTIVE && !seen.add(hex(r.peerIdentityId))) {
+                throw IllegalStateException("constraint violated: two ACTIVE relationships with one peer")
+            }
+        }
     }
 
     public fun replayCount(): Int = replays.size
@@ -51,19 +72,21 @@ internal class LoggingTransaction(private val work: StoreState, private val faul
     StoreTransaction, AppDataTransaction {
     val log = ArrayList<(StoreState) -> Unit>()
     val insertedReplayKeys = ArrayList<String>()
+    /** Row keys written by this transaction (for first-committer-wins conflict detection). */
+    val writtenKeys = LinkedHashSet<String>()
 
     private fun op(name: String) { faults?.invoke(name) }
-    private fun write(f: (StoreState) -> Unit) { f(work); log += f }
+    private fun write(key: String, f: (StoreState) -> Unit) { f(work); log += f; writtenKeys += key }
 
     override fun readIdentity(): IdentityRecord? { op("readIdentity"); return work.identity }
-    override fun writeIdentity(record: IdentityRecord) { op("writeIdentity"); write { it.identity = record } }
+    override fun writeIdentity(record: IdentityRecord) { op("writeIdentity"); write("identity") { it.identity = record } }
     override fun readClock(): ClockRecord? { op("readClock"); return work.clock }
-    override fun writeClock(record: ClockRecord) { op("writeClock"); write { it.clock = record } }
+    override fun writeClock(record: ClockRecord) { op("writeClock"); write("clock") { it.clock = record } }
 
     override fun readInvitation(invitationId: ByteArray): InvitationRecord? { op("readInvitation"); return work.invitations[hex(invitationId)] }
     override fun listInvitations(): List<InvitationRecord> { op("listInvitations"); return work.invitations.values.toList() }
     override fun writeInvitation(record: InvitationRecord) {
-        op("writeInvitation"); val k = hex(record.invitationId); write { it.invitations[k] = record }
+        op("writeInvitation"); val k = hex(record.invitationId); write("inv/$k") { it.invitations[k] = record }
     }
 
     override fun readResponder(invitationHash: ByteArray): ResponderRecord? { op("readResponder"); return work.responders[hex(invitationHash)] }
@@ -80,13 +103,13 @@ internal class LoggingTransaction(private val work: StoreState, private val faul
         if (clash != null && !clash.invitationHash.contentEquals(record.invitationHash)) {
             throw IllegalStateException("collision index uniqueness violated")
         }
-        val k = hex(record.invitationHash); write { it.responders[k] = record }
+        val k = hex(record.invitationHash); write("resp/$k") { it.responders[k] = record }
     }
 
     override fun readRelationship(relationshipId: ByteArray): RelationshipRecord? { op("readRelationship"); return work.relationships[hex(relationshipId)] }
     override fun listRelationships(): List<RelationshipRecord> { op("listRelationships"); return work.relationships.values.toList() }
     override fun writeRelationship(record: RelationshipRecord) {
-        op("writeRelationship"); val k = hex(record.relationshipId); write { it.relationships[k] = record }
+        op("writeRelationship"); val k = hex(record.relationshipId); write("rel/$k") { it.relationships[k] = record }
     }
 
     override fun readReplay(relationshipId: ByteArray, senderIdentityId: ByteArray, messageId: ByteArray): ReplayRecord? {
@@ -97,17 +120,29 @@ internal class LoggingTransaction(private val work: StoreState, private val faul
         val k = replayKey(record.relationshipId, record.senderIdentityId, record.messageId)
         if (work.replays.containsKey(k)) throw ReplayConflictException()
         insertedReplayKeys += k
-        write { it.replays[k] = record }
+        write("replay/$k") { it.replays[k] = record }
     }
     override fun countReplays(): Long { op("countReplays"); return work.replays.size.toLong() }
 
     override fun listDeferrals(): List<DeferralRecord> { op("listDeferrals"); return work.deferrals.values.toList() }
-    override fun writeDeferral(record: DeferralRecord) { op("writeDeferral"); val k = hex(record.digest); write { it.deferrals[k] = record } }
-    override fun deleteDeferral(digest: ByteArray) { op("deleteDeferral"); val k = hex(digest); write { it.deferrals.remove(k) } }
+    override fun writeDeferral(record: DeferralRecord) { op("writeDeferral"); val k = hex(record.digest); write("def/$k") { it.deferrals[k] = record } }
+    override fun deleteDeferral(digest: ByteArray) { op("deleteDeferral"); val k = hex(digest); write("def/$k") { it.deferrals.remove(k) } }
 
-    override fun clearAll() { op("clearAll"); write { it.clear() } }
+    override fun clearAll() {
+        op("clearAll")
+        val keys = work.allRowKeys()
+        write("identity") { it.clear() }
+        writtenKeys += keys
+    }
 
-    override fun putAppData(key: String, value: ByteArray) { val v = value.copyOf(); write { it.app[key] = v } }
+    override fun bumpVersion(key: ByteArray) {
+        op("bumpVersion")
+        require(key.size in 1..64) { "version key length" }
+        val k = hex(key)
+        write("ver/$k") { it.versions[k] = (it.versions[k] ?: 0L) + 1 }
+    }
+
+    override fun putAppData(key: String, value: ByteArray) { val v = value.copyOf(); write("app/$key") { it.app[key] = v } }
     override fun getAppData(key: String): ByteArray? = work.app[key]?.copyOf()
 }
 

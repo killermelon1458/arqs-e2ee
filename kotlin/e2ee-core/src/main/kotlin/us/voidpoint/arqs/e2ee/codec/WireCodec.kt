@@ -44,8 +44,15 @@ public object WireCodec {
     /** §5.1 X25519 predicate (identity keys and HPKE `enc`). */
     @JvmStatic public fun isAcceptableX25519(u: ByteArray): Boolean = X25519Policy.isAcceptable(u)
 
-    /** §5.1 Ed25519 point-encoding predicate (canonical, not small-order). */
+    /**
+     * §5.1 Ed25519 point predicate for A (identity import) or R: canonical y < p, canonical sign
+     * bit, decodable (a valid x exists, decided by the provider's decoder), not small-order.
+     */
     @JvmStatic public fun isAcceptableEd25519Point(p: ByteArray): Boolean = Ed25519Policy.isAcceptablePoint(p)
+
+    /** Rev 3 §8.2.1 key-independent signature checks: 64 bytes, S < L, R canonical and not small-order (not R decodability, SPEC-18). */
+    @JvmStatic public fun isAcceptableEd25519SignatureEncoding(signature: ByteArray): Boolean =
+        Ed25519Policy.isAcceptableSignatureEncoding(signature)
 
     /** §5.1 strict Ed25519 verification (prechecks + provider cofactorless equation). */
     @JvmStatic public fun verifyEd25519(publicKey: ByteArray, message: ByteArray, signature: ByteArray): Boolean =

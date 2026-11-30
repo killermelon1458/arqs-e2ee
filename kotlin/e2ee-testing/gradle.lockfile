@@ -9,6 +9,7 @@ com.google.protobuf:protobuf-java:4.33.6=compileClasspath,implementationDependen
 io.github.java-diff-utils:java-diff-utils:4.12=kotlinInternalAbiValidation
 org.apiguardian:apiguardian-api:1.1.2=testCompileClasspath,testImplementationDependenciesMetadata
 org.bouncycastle:bcprov-jdk18on:1.87=compileClasspath,implementationDependenciesMetadata,runtimeClasspath,testCompileClasspath,testImplementationDependenciesMetadata,testRuntimeClasspath
+org.conscrypt:conscrypt-openjdk-uber:2.5.2=testCompileClasspath,testImplementationDependenciesMetadata,testRuntimeClasspath
 org.jetbrains.kotlin:abi-tools-api:2.2.10=kotlinInternalAbiValidation
 org.jetbrains.kotlin:abi-tools:2.2.10=kotlinInternalAbiValidation
 org.jetbrains.kotlin:kotlin-build-tools-api:2.2.10=kotlinBuildToolsApiClasspath

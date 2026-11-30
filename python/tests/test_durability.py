@@ -147,6 +147,7 @@ def test_initialize_refuses_existing_and_load_requires_existing(tmp_path, clock)
 def test_not_a_database_is_corrupt(tmp_path):
     p = tmp_path / "junk.db"
     p.write_bytes(b"not a database" * 100)
+    p.chmod(0o600)  # group/other-readable store files are refused before opening (PYR-F5)
     with pytest.raises(E2EEError) as ei:
         SqliteStore(str(p), key_protector=InsecurePlaintextKeys())
     assert ei.value.category == Category.STATE_CORRUPT
@@ -165,7 +166,8 @@ def test_key_protector_selection_and_aes_gcm(tmp_path, clock):
     assert ei.value.category == Category.STATE_CORRUPT
     with pytest.raises(E2EEError) as ei:
         E2EE.load(SqliteStore(p, key_protector=AesGcmKeyProtector(lambda: os.urandom(32))), clock=clock)
-    assert ei.value.category == Category.STATE_CORRUPT
+    # wrong wrapping key: detected by the key-check value, transient (PYR-F8)
+    assert ei.value.category == Category.KEY_UNAVAILABLE and ei.value.outcome is Outcome.TRANSIENT
 
     def unavailable():
         raise OSError("keyring locked")

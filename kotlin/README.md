@@ -64,22 +64,43 @@ functional interfaces (lambdas); no coroutines, value classes or default-argumen
 `E2ee` is safe for concurrent use. Every state transition is one `SecurityStore.inTransaction` call
 that re-reads the state it depends on (compare-and-set against what the user inspected/approved), so
 concurrent pairing, revocation and acceptance are correct if the store honours its isolation
-contract. All calls block on cryptography and storage I/O — never call them on a UI thread.
+contract (below). Clock readings for invitation gates are sampled inside the transaction that
+compares and persists the high-water mark; the receive/deferral paths compare but never advance it.
+All calls block on cryptography and storage I/O — never call them on a UI thread.
 
 ### Application obligations (the library cannot enforce these)
 
-* **Storage**: implement `SecurityStore` on a durable, transactional database (serializable for the
-  touched rows, or at least a unique replay key that aborts the whole transaction). Run the inbox /
-  business write in the same transaction via `AcceptanceHandler`. Never substitute an in-memory store
-  on failure. Exclude all security state from backups/device transfer.
+* **Storage**: implement `SecurityStore` on a durable, transactional database with EITHER
+  (a) serializable transactions / a single writer (simplest; e.g. SQLite `BEGIN IMMEDIATE`/`EXCLUSIVE`,
+  Room `runInTransaction`) — `StoreTransaction.bumpVersion` may then keep its no-op default — OR
+  (b) snapshot isolation with first-committer-wins on every written row, in which case
+  `bumpVersion(key)` MUST be a real row write and a lost conflict must roll back and throw
+  `TransactionConflictException` (the engine re-runs the operation with backoff). Read-committed or
+  "unique replay index only" isolation does not conform (review KR-R1/R2). The replay key must be
+  unique; a partial unique index "one ACTIVE relationship per peer" is recommended. Run the inbox /
+  business write in the same transaction via `AcceptanceHandler` and never touch security records
+  through the handler's transaction. Never substitute an in-memory store on failure. Exclude all
+  security state from backups/device transfer.
 * **Key protection**: supply a real `KeyProtector` (OS credential store, hardware/Keystore wrapping
   key, or `JcaAesGcmKeyProtector` with an independently protected key). The engine hands raw private
   key bytes only to `KeyProtector.wrap` at creation and receives them from `unwrap` at load.
 * **Untrusted input budget (§10)**: rate/concurrency/byte limits before calling `open`; recipient
   keys are public, so valid HPKE ciphertext can be produced by anyone.
-* **Deferral custody (§8.2)**: if you take custody of PAIRING_DEFERRED input, use
-  `deferredEnvelopes().offer()` before releasing the transport copy and call `reprocess()` after
-  `completePairing`. Emit no receipts for deferred input.
+* **Deferral custody (§8.2, §8.2.1)**: `open` reports PAIRING_DEFERRED only after every
+  key-independent check of draft Rev 3 §8.2.1 passed (bounds, canonical envelope, header and
+  recipient, strict `enc` + HPKE, canonical COSE_Sign1 and inner message, context/recipient/profile,
+  ID lengths and payload limit, signature encoding: 64 bytes, S < L, R canonical and not small-order;
+  no REVOKED relationship with the inner relationship ID — the unauthenticated sender ID is never a
+  reject key; an eligible PENDING unexpired invitation; deferral capacity, i.e. `offer` would admit
+  it). Any failure is PERMANENT_REJECT. Deferred input is still unauthenticated. If you take custody,
+  use `deferredEnvelopes().offer(envelope, result)` with the exact result `open` returned for those
+  bytes (anything else is NOT_DEFERRABLE) before releasing the transport copy and call `reprocess()` after
+  `completePairing`; reprocessing runs the complete `open` + `acceptVerified` sequence again (nothing
+  from the earlier checks is reused). Entries whose reprocess outcome is TRANSIENT or still deferred
+  stay in custody until a later `reprocess()` reaches a terminal outcome or their deadline passes.
+  Emit no receipts for deferred input.
+* **Clock acknowledgment (§6.1)**: after a detected rollback, invitation operations fail with
+  CLOCK_UNRELIABLE until `acknowledgeClockCorrection()` (returns the number of invitations it retired).
 * **Outbox / receipts / freshness / idempotency**: sender outbox, authenticated application receipts,
   operation IDs and staleness rules belong in the application payload.
 * **Reset**: `E2ee.reset` revokes and removes all old state atomically and returns the relationships
@@ -98,4 +119,7 @@ data), `SecurityStore` (Room transaction running the `TransactionBody`), `E2eeCl
   state, a swapped identity record and key loss are detected and never cause key regeneration.
 * Private keys are in process memory while loaded (Tink primitives); `toString()` of all types is
   redacted and exceptions carry fixed messages only.
-* Android behaviour (Conscrypt HPKE path, minSdk 26) is not yet executed.
+* Android behaviour is not executed here. `ConscryptProviderPathTest` (e2ee-testing, test-only
+  `conscrypt-openjdk-uber` 2.5.2 installed as the top JCA provider) runs the whole corpus with
+  Conscrypt present, but Conscrypt for OpenJDK has no XDH, so Tink falls back to pure-Java X25519 on
+  the JVM; the Conscrypt X25519 path must be checked on-device (findings K-04, K-16).

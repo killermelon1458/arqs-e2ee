@@ -31,7 +31,7 @@ def crash_inside_transaction(path, now, envelope):
 
     def writer(conn, ver):
         inbox_writer(conn, ver)
-        os._exit(17)  # process dies after inbox write + before replay insert/commit
+        os._exit(17)  # process dies after replay insert + inbox write, before commit
 
     eng.accept_verified(v, writer)
     os._exit(0)

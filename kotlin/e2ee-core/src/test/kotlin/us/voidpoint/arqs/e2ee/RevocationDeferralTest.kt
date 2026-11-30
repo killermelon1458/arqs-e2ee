@@ -133,19 +133,30 @@ class RevocationDeferralTest {
         val cfg = E2eeConfig.builder().maxDeferredEntries(2).maxDeferralMillis(1000).build()
         val x = early(clock, cfg)
         val d = x.a.e.deferredEnvelopes()
-        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(x.env, x.a.e.open(x.env)))
+        val r1 = x.a.e.open(x.env)
+        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(x.env, r1))
         val e2 = x.b.e.seal(x.acc.relationshipId, "two".toByteArray()).envelopeBytes()
         val e3 = x.b.e.seal(x.acc.relationshipId, "three".toByteArray()).envelopeBytes()
+        val r3early = x.a.e.open(e3) // genuine PAIRING_DEFERRED for e3 while capacity remains
+        assertEquals(OpenResult.Status.PAIRING_DEFERRED, r3early.status)
         assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(e2, x.a.e.open(e2)))
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, x.a.e.open(e3)))
+        // Rev 3: bounded capacity is part of the pre-deferral check, so open() itself rejects ...
+        val full = x.a.e.open(e3)
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, full.status)
+        assertEquals(ErrorCategory.LIMIT_EXCEEDED, full.category)
+        // ... and offer() re-checks the quota (open/offer race) without evicting anything
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, r3early))
         // retry does not reset the deadline: after the residence time both become terminal markers
         clock.advance(500)
         assertEquals(DeferredEnvelopes.Decision.ALREADY_STORED, d.offer(x.env, x.a.e.open(x.env)))
         clock.advance(600)
         assertEquals(0, d.entries().size)
         assertEquals(2, d.quotaUsage()) // markers retained while the invitation is pending, counted in quota
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_EXPIRED, d.offer(x.env, x.a.e.open(x.env)))
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, x.a.e.open(e3))) // markers not evicted
+        val marked = x.a.e.open(x.env) // terminal marker: not deferrable again
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, marked.status)
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_EXPIRED, d.offer(x.env, r1)) // stale genuine result
+        assertEquals(ErrorCategory.LIMIT_EXCEEDED, x.a.e.open(e3).category) // markers not evicted
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, r3early))
         // once the last associated invitation ends the markers go away
         x.a.e.cancelInvitation(x.inv.invitationId)
         assertEquals(OpenResult.Status.PERMANENT_REJECT, x.a.e.open(x.env).status)
@@ -164,7 +175,17 @@ class RevocationDeferralTest {
         val clock = TestClock()
         val x = early(clock, E2eeConfig.builder().maxDeferredBytes(100).build())
         val d = x.a.e.deferredEnvelopes()
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(x.env, x.a.e.open(x.env)))
+        val tooBig = x.a.e.open(x.env)
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, tooBig.status)
+        assertEquals(ErrorCategory.LIMIT_EXCEEDED, tooBig.category)
+        assertEquals(DeferredEnvelopes.Decision.NOT_DEFERRABLE, d.offer(x.env, tooBig))
+        // offer() re-checks the byte quota (open/offer race) using genuine deferred results
+        val z = early(TestClock(), E2eeConfig.builder().maxDeferredBytes((x.env.size * 3 / 2).toLong()).build())
+        val z2 = z.b.e.seal(z.acc.relationshipId, "late!".toByteArray()).envelopeBytes()
+        val rz1 = z.a.e.open(z.env); val rz2 = z.a.e.open(z2)
+        assertEquals(OpenResult.Status.PAIRING_DEFERRED, rz2.status)
+        assertEquals(DeferredEnvelopes.Decision.STORED, z.a.e.deferredEnvelopes().offer(z.env, rz1))
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, z.a.e.deferredEnvelopes().offer(z2, rz2))
         val y = early(clock)
         val dy = y.a.e.deferredEnvelopes()
         assertEquals(DeferredEnvelopes.Decision.STORED, dy.offer(y.env, y.a.e.open(y.env)))

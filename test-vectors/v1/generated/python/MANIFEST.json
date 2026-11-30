@@ -1,0 +1,19 @@
+{
+ "generator": {
+  "command": ".venv/bin/python -I tools/gen_fixtures.py  (cwd python/)",
+  "implementation": "python (arqs_e2ee)",
+  "versions": {
+   "PyNaCl": "1.6.2",
+   "cryptography": "50.0.2",
+   "pyhpke": "0.6.5",
+   "python": "3.12.3"
+  }
+ },
+ "sha256": {
+  "negative-artifacts.json": "ba4aba456e0158ff19493175e92d2d70226b68cdbcf4e956b1444e6cf2282290",
+  "negative-envelopes.json": "e5661d549ed51f98e7f2bcecc56b28ad36f51311a36e6bdc46c3f92f7ad55333",
+  "negative-text.json": "6aefa6b0cb6d27b4c6ec5d6be4689bcf7f1b592f2db1fbf627ce3e895b17cfac",
+  "sequences.json": "e5db1c0e64d91de85c9a28cfab77be9791a09104f119da524d0977eb514a23c0",
+  "valid.json": "9fa763cc4e771fb46b81d65544cccd96ce91cdab75094b2f11ac0437db5bb2ae"
+ }
+}

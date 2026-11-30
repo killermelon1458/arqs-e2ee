@@ -49,17 +49,54 @@ internal object Ed25519Policy {
     private val L: ByteArray = Hex.decode("edd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010")
 
     /**
-     * Point-encoding checks for a 32-byte Edwards point encoding (A or R): y < p, sign bit not set
-     * when x = 0 (x = 0 exactly when y = 1 or y = p - 1), and not small-order. Existence of x is
-     * checked by the provider (decoding of A; R is compared against a canonical encoding).
+     * RFC 8032 §5.1.3 decoding checks plus the §5.1 small-order exclusion for a 32-byte Edwards point
+     * encoding (A or R): y < p, sign bit not set when x = 0 (x = 0 exactly when y = 1 or y = p - 1),
+     * a valid x exists (decided by the provider, see [decodesByProvider]), and not small-order.
      */
     fun isAcceptablePoint(e: ByteArray?): Boolean {
         if (e == null || e.size != 32) return false
+        if (!isCanonicalEncoding(e)) return false
+        if (SMALL_ORDER.any { it.contentEquals(e) }) return false
+        return decodesByProvider(e)
+    }
+
+    /** y < p and the x = 0 sign-bit rule (pure byte comparisons). */
+    private fun isCanonicalEncoding(e: ByteArray): Boolean {
         val y = e.copyOf(); y[31] = (y[31].toInt() and 0x7f).toByte()
         if (!Field.isCanonical255(y)) return false
         val signSet = (e[31].toInt() and 0x80) != 0
-        if (signSet && (isOne(y) || isPMinusOne(y))) return false
-        return SMALL_ORDER.none { it.contentEquals(e) }
+        return !(signSet && (isOne(y) || isPMinusOne(y)))
+    }
+
+    private val PROBE_SIGNATURE = ByteArray(64) // R = 0-bytes, S = 0 (< L): passes Tink's length/S checks
+    private val PROBE_MESSAGE = ByteArray(0)
+
+    /**
+     * Whether the maintained provider (Tink's pure-Java RFC 8032 decoder, the same code that decodes
+     * A in every verification) can decode [e] to a curve point, i.e. whether a valid x exists.
+     * `internal.Ed25519.verify` checks the signature length and S < L, then decodes its public-key
+     * argument and throws GeneralSecurityException iff no valid x exists; its boolean result is
+     * irrelevant here. No curve arithmetic is implemented in this library (§3).
+     */
+    fun decodesByProvider(e: ByteArray): Boolean = try {
+        com.google.crypto.tink.internal.Ed25519.verify(PROBE_MESSAGE, PROBE_SIGNATURE, e)
+        true
+    } catch (x: java.security.GeneralSecurityException) {
+        false
+    }
+
+    /**
+     * Key-independent signature checks of PROTOCOL_V1 Rev 3 §8.2.1 (usable before the signer's key
+     * is known, i.e. before PAIRING_DEFERRED): exactly 64 bytes, S < L, R canonically encoded
+     * (y < p, x = 0 sign-bit rule) and R not one of the small-order encodings. Deliberately NOT
+     * whether R decodes to a curve point (SPEC-18): that is decided by the full verification
+     * after pairing ([precheck] + provider equation), which rejects such signatures.
+     */
+    fun isAcceptableSignatureEncoding(signature: ByteArray?): Boolean {
+        if (signature == null || signature.size != 64) return false
+        if (!isCanonicalScalar(signature, 32)) return false
+        val r = signature.copyOfRange(0, 32)
+        return isCanonicalEncoding(r) && SMALL_ORDER.none { it.contentEquals(r) }
     }
 
     /** 0 <= S < L, S little-endian unsigned. */
@@ -78,8 +115,8 @@ internal object Ed25519Policy {
         if (publicKey == null || signature == null) return false
         if (publicKey.size != 32 || signature.size != 64) return false
         if (!isAcceptablePoint(publicKey)) return false
-        if (!isAcceptablePoint(signature.copyOfRange(0, 32))) return false
-        return isCanonicalScalar(signature, 32)
+        if (!isAcceptableSignatureEncoding(signature)) return false
+        return decodesByProvider(signature.copyOfRange(0, 32))
     }
 
     private fun isOne(y: ByteArray) = y[0].toInt() == 1 && (1 until 32).all { y[it].toInt() == 0 }
