@@ -563,16 +563,16 @@ def response_negatives():
 
     BIND = ["PAIRING_CONFLICT", "INVALID_ARTIFACT"]
     rv("resp-wrong-invitation-hash", "invitation_hash of an unrelated value", resp_items(inv_hash=seed("unrelated hash")),
-       rej("pairing", BIND), ["transcript"], ["s6.2"], True)
+       rej("pairing", BIND, rejected_by=["complete-pairing"]), ["transcript"], ["s6.2"], True)
     rv("resp-wrong-invitation-id", "invitation_id of no pending invitation", resp_items(inv_id=seed("unrelated id")),
-       rej("pairing", BIND + ["UNKNOWN_PEER"]), ["transcript"], ["s6.2"], True)
+       rej("pairing", BIND + ["UNKNOWN_PEER"], rejected_by=["complete-pairing"]), ["transcript"], ["s6.2"], True)
     text_hash = H(P.artifact_text(INV["bytes"]).encode())
     rv("resp-hash-of-text", "invitation_hash = H(artifact text) instead of H(signed bytes)", resp_items(inv_hash=text_hash),
-       rej("pairing", BIND), ["transcript", "hash input"], ["s6.2", "AppB"], True)
+       rej("pairing", BIND, rejected_by=["complete-pairing"]), ["transcript", "hash input"], ["s6.2", "AppB"], True)
     rv("resp-hash-of-payload", "invitation_hash = H(embedded payload) instead of H(full tagged COSE_Sign1)",
-       resp_items(inv_hash=H(INV["payload"])), rej("pairing", BIND), ["transcript", "hash input"], ["AppB"], True)
+       resp_items(inv_hash=H(INV["payload"])), rej("pairing", BIND, rejected_by=["complete-pairing"]), ["transcript", "hash input"], ["AppB"], True)
     rv("resp-hash-of-untagged", "invitation_hash = H(COSE_Sign1 without the d2 tag byte)", resp_items(inv_hash=H(INV["bytes"][1:])),
-       rej("pairing", BIND), ["transcript", "hash input"], ["AppB"], True)
+       rej("pairing", BIND, rejected_by=["complete-pairing"]), ["transcript", "hash input"], ["AppB"], True)
     rv("resp-profile-unknown", "selected_profile 'hpke-ed25519.v2'", resp_items(profile="hpke-ed25519.v2"),
        rej("structure", ["UNSUPPORTED_PROFILE"]), ["profile"], ["s6.2"], False)
     rv("resp-profile-array", "selected_profile as one-element array", resp_items(profile=enc([P.PROFILE])),
@@ -589,9 +589,9 @@ def response_negatives():
     rv("resp-array-head-noncanonical", "response array head 98 07", resp_items(), rej("structure", ["INVALID_ARTIFACT"]),
        ["noncanonical length"], ["s4.1"], True, head=b"\x98\x07")
     rv("resp-self-pairing", "response carrying A's own identity, signed by A, correctly bound", resp_items(ident=A.identity),
-       rej("pairing", ["PAIRING_CONFLICT"]), ["self-pairing"], ["s6.2", "s6.4"], True, signer=A)
+       rej("pairing", ["PAIRING_CONFLICT"], rejected_by=["complete-pairing"]), ["self-pairing"], ["s6.2", "s6.4"], True, signer=A)
     rv("resp-reuses-initiator-x25519", "responder identity [1, A.x25519, B.ed25519] (signed by B)", resp_items(ident=[1, A.x_pub, B.ed_pub]),
-       rej("pairing", ["PAIRING_CONFLICT"]), ["local key reuse"], ["s6.1", "s6.4"], True)
+       rej("pairing", ["PAIRING_CONFLICT"], rejected_by=["complete-pairing"]), ["local key reuse"], ["s6.1", "s6.4"], True)
     rv("resp-x25519-low-order", "responder X25519 key u=0", resp_items(ident=[1, b"\x00" * 32, B.ed_pub]),
        rej("identity", ["INVALID_ARTIFACT", "INVALID_KEY"]), ["low-order X25519"], ["s5.1"], True)
     add("resp-wrong-signer", "responder identity B, signed by M", signed_variant(M, RESP["payload"]),

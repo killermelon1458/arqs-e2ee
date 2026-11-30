@@ -2958,6 +2958,9 @@
     "category_hint": [
      "PAIRING_CONFLICT",
      "INVALID_ARTIFACT"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
@@ -2988,6 +2991,9 @@
      "PAIRING_CONFLICT",
      "INVALID_ARTIFACT",
      "UNKNOWN_PEER"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
@@ -3017,6 +3023,9 @@
     "category_hint": [
      "PAIRING_CONFLICT",
      "INVALID_ARTIFACT"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
@@ -3048,6 +3057,9 @@
     "category_hint": [
      "PAIRING_CONFLICT",
      "INVALID_ARTIFACT"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
@@ -3078,6 +3090,9 @@
     "category_hint": [
      "PAIRING_CONFLICT",
      "INVALID_ARTIFACT"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
@@ -3335,6 +3350,9 @@
     "stage": "pairing",
     "category_hint": [
      "PAIRING_CONFLICT"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
@@ -3364,6 +3382,9 @@
     "stage": "pairing",
     "category_hint": [
      "PAIRING_CONFLICT"
+    ],
+    "rejected_by": [
+     "complete-pairing"
     ]
    },
    "defects": [
