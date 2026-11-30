@@ -208,6 +208,9 @@ public class AndroidSqliteSecurityStore private constructor(
             "CREATE TABLE IF NOT EXISTS ${T}relationship (relationship_id BLOB PRIMARY KEY NOT NULL, peer_identity_id BLOB NOT NULL, " +
                 "peer_x25519 BLOB NOT NULL, peer_ed25519 BLOB NOT NULL, context TEXT NOT NULL, profile TEXT NOT NULL, role TEXT NOT NULL, " +
                 "state TEXT NOT NULL, created_ms INTEGER NOT NULL, revoked_ms INTEGER NOT NULL)",
+            // Defence in depth (SecurityStore contract): at most one ACTIVE relationship per peer.
+            // The engine revokes a replaced relationship before writing the new one.
+            "CREATE UNIQUE INDEX IF NOT EXISTS ${T}one_active_per_peer ON ${T}relationship (peer_identity_id) WHERE state = 'ACTIVE'",
             "CREATE TABLE IF NOT EXISTS ${T}replay (relationship_id BLOB NOT NULL, sender_identity_id BLOB NOT NULL, " +
                 "message_id BLOB NOT NULL, content_digest BLOB NOT NULL, PRIMARY KEY (relationship_id, sender_identity_id, message_id))",
             "CREATE TABLE IF NOT EXISTS ${T}deferral (digest BLOB PRIMARY KEY NOT NULL, ciphertext BLOB, size_bytes INTEGER NOT NULL, " +

@@ -226,6 +226,19 @@ public class AndroidKeystoreKeyProtector internal constructor(
         public fun create(namespace: String = DEFAULT_NAMESPACE, policy: KeystorePolicy = KeystorePolicy.defaults()): AndroidKeystoreKeyProtector =
             AndroidKeystoreKeyProtector(namespace, policy, AndroidKeystoreSource())
 
+        /**
+         * Same, with a [context] used to classify auth-bound key failures: if the optional
+         * user-authentication policy is used and the secure lock screen has been removed, failures
+         * are reported as KEY_INVALIDATED (permanent) instead of USER_AUTHENTICATION_REQUIRED.
+         * Recommended whenever [policy] requires user authentication.
+         */
+        @JvmStatic
+        @JvmOverloads
+        public fun create(context: android.content.Context, namespace: String = DEFAULT_NAMESPACE, policy: KeystorePolicy = KeystorePolicy.defaults()): AndroidKeystoreKeyProtector {
+            val km = context.applicationContext.getSystemService(android.content.Context.KEYGUARD_SERVICE) as android.app.KeyguardManager
+            return AndroidKeystoreKeyProtector(namespace, policy, AndroidKeystoreSource { km.isDeviceSecure })
+        }
+
         /** GCM AAD: length-prefixed, so alias/associated-data boundaries are unambiguous. */
         internal fun aad(alias: ByteArray, associatedData: ByteArray): ByteArray {
             val out = ByteArray(DOMAIN.size + 1 + 1 + 1 + alias.size + 4 + associatedData.size)

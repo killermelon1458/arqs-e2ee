@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!--
+      Pumping Tracker style: allowBackup=false AND explicit rules. allowBackup=false does not stop
+      Android 12+ device-to-device transfer, so data_extraction_rules.xml must exclude the security
+      state (here: everything, like Pumping Tracker). backup_rules.xml covers Android 11 and lower.
+    -->
+    <application
+        android:label="ARQS E2EE consumer"
+        android:allowBackup="false"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules" />
+</manifest>

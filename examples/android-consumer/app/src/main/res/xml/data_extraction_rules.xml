@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App rules = app's own policy merged with the adapter's exclusions
+     (arqs_e2ee_data_extraction_rules.xml: root no_backup/arqs-e2ee) plus the app database that holds
+     the arqs_e2ee_* tables in shared/Room mode. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="no_backup/arqs-e2ee" />
+        <exclude domain="database" path="consumer.db" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="no_backup/arqs-e2ee" />
+        <exclude domain="database" path="consumer.db" />
+    </device-transfer>
+</data-extraction-rules>

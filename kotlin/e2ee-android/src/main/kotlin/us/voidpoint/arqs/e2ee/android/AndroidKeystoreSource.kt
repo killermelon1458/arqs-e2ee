@@ -13,7 +13,10 @@ import javax.crypto.SecretKey
 import javax.crypto.SecretKeyFactory
 
 /** Android Keystore (`AndroidKeyStore` provider) implementation of [WrappingKeySource]. */
-internal class AndroidKeystoreSource : WrappingKeySource {
+internal class AndroidKeystoreSource(
+    /** Whether a secure lock screen exists (KeyguardManager.isDeviceSecure), or null if unknown. */
+    private val deviceSecure: (() -> Boolean)? = null,
+) : WrappingKeySource {
     private val lock = Any()
     @Volatile private var ks: KeyStore? = null
 
@@ -102,13 +105,26 @@ internal class AndroidKeystoreSource : WrappingKeySource {
 
     override fun classify(e: Throwable, phase: WrappingKeySource.Phase): KeystoreKeyException.Reason {
         var t: Throwable? = e
+        var authRequired = false
         while (t != null) {
             when (t) {
                 is KeyPermanentlyInvalidatedException -> return KeystoreKeyException.Reason.KEY_INVALIDATED
-                is UserNotAuthenticatedException -> return KeystoreKeyException.Reason.USER_AUTHENTICATION_REQUIRED
+                is UserNotAuthenticatedException -> authRequired = true
                 is javax.crypto.AEADBadTagException -> return KeystoreKeyException.Reason.TAMPERED
+                // API 26 (observed): getKey() of an auth-bound key fails with UnrecoverableKeyException
+                // caused by android.security.KeyStoreException "User authentication required".
+                is java.security.UnrecoverableKeyException ->
+                    if (t.cause?.message?.contains("authentication", ignoreCase = true) == true) authRequired = true
             }
             t = t.cause
+        }
+        if (authRequired) {
+            // An auth-bound key without a secure lock screen can never be used again: the platform
+            // invalidates such keys when the lock screen is removed (reported as "authentication
+            // required" on some releases instead of KeyPermanentlyInvalidatedException).
+            val secure = try { deviceSecure?.invoke() } catch (_: Exception) { null }
+            return if (secure == false) KeystoreKeyException.Reason.KEY_INVALIDATED
+            else KeystoreKeyException.Reason.USER_AUTHENTICATION_REQUIRED
         }
         // Anything else (including UnrecoverableKeyException / KeyStoreException without a definitive
         // cause, e.g. a locked or restarting keystore daemon) is treated as TRANSIENT: declaring the

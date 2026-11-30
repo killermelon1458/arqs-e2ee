@@ -227,6 +227,14 @@ class SqliteStoreJvmTest {
         helper.close()
     }
 
+    @Test fun oneActiveRelationshipPerPeerEnforcedByIndex() {
+        store.inTransaction { it.writeRelationship(rel(1)) }
+        val other = RelationshipRecord(b(32, 2), b(32, 101), b(32, 1), b(32, 2), "ctx", "hpke-ed25519.v1", Role.RESPONDER, RelationshipState.ACTIVE, 7, 0)
+        try { store.inTransaction { it.writeRelationship(other) }; fail() } catch (e: StoreException) { /* unique partial index */ }
+        store.inTransaction { t -> t.writeRelationship(rel(1).revoked(9)); t.writeRelationship(other) } // replacement order
+        store.inTransaction { t -> assertEquals(1, t.listRelationships().count { it.state == RelationshipState.ACTIVE }) }
+    }
+
     @Test fun idListPacking() {
         val ids = listOf(b(32, 1), ByteArray(0), b(3, 9))
         val back = AndroidSqliteSecurityStore.unpackIds(AndroidSqliteSecurityStore.packIds(ids))

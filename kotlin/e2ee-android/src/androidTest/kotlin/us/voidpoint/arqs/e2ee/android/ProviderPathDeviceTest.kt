@@ -41,8 +41,7 @@ class ProviderPathDeviceTest {
         val edImpl = runCatching {
             val pk = Ed25519PublicKey.create(Ed25519Parameters.Variant.NO_PREFIX, Bytes.copyFrom(ByteArray(32).also { it[0] = 9 }), null)
             val v = Ed25519Verify.create(pk)
-            val f = v.javaClass.getDeclaredField("impl").also { it.isAccessible = true }
-            v.javaClass.simpleName + "/" + (f.get(v)?.javaClass?.simpleName ?: "?")
+            v.javaClass.name
         }.getOrElse { "create failed: ${it.javaClass.simpleName}" }
         DeviceSupport.log("PROVIDERS|tink Ed25519Verify.create impl=$edImpl (library pins new Ed25519Verify(pk) = pure Java)")
     }
