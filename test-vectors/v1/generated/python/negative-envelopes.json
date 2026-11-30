@@ -1,0 +1,649 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2 (+ approved Rev 3 pre-deferral rule for pd-* envelope cases)",
+ "generator": {
+  "command": ".venv/bin/python -I tools/gen_fixtures.py  (cwd python/)",
+  "implementation": "python (arqs_e2ee)",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "PyNaCl": "1.6.2",
+   "pyhpke": "0.6.5"
+  }
+ },
+ "cases": [
+  {
+   "id": "py-env-valid-m1",
+   "description": "valid m1 A->B",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590170068d524241af95fce55e977b5a50df1a3e13b26cbf5de0abe449112ce6113b4cbcb3424ed933c7dfe177a7729b50c28a7ba362d658fead1c0ab7db48937985defc6baa008cf73dcd415d5451f58e5d50c6c29f6cfeab362c1ef7f903c7cb6acfe1e4646a3be7d53602245842908bf4379f27f5c157957998a2ad872246ec3d6eb32668a3014edd27f3a576a3d803dbd6ac9baf9acf7a31246e731fd88bf8283dde915a9e36452e19a64ce518c613dd95ff3ee0e3ce2b8477679943b86365787be11408f4e8988ad53ea9a1b57fae89aa50705cdd03d3376d1d84780301538ac68f92f575090a7bcdecd0ae5de1cc861d4a31b9afdcf275639f3ab3572d52be6fc0bc1265bdf89bec219970d13e889ccdb08f3b9d51188d420e39f0d5344a9e4cd7bced9c3c0c471edc21e23f80396117314a6fe4c73dbea2b14c2e610460de47c5844d6596f22d970ec5322b15bd0d350f0b1114f317a183d2ad5b94b200579d46db71f9cca518eb3758ff00059040f2",
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-env-valid-m2-to-A",
+   "description": "valid m2 B->A (bytes 00..ff)",
+   "operation": "open-envelope",
+   "receiver": "A",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820f677a0203449b77264b77503eb48d07eaf3b45b58fe3cff32c145e254b5875b859023694d783a440ea9fa36377c8a209be968b2e4dd7456f9854735d1d56c507345d41d993aa22228636bf0f490db441d4e34c7199b537c2362e0b1047bb2a33479199a9a3ffeb1ddb334d96d82871b03725a7c8a02e2154ee0190560f2e34c31b08037261b7d867b6f22a4b1f3636e7ea029fcaa68390e2695fdbdf4d84a6bc891f43abd49aa8da8b371f6122a59667f82e359b861c00aa0f71bb3b8145f31e8d15fd346fd606dbf9ed3b16a6c765fa7988d3b1c66aa690a41e4579931ce67dea1e908bb32cdc5ccb39d6b0215a84f720c3e16d97308d9c58fdce70d73c20bef19f9f0f037325a6d93edd67ebdb3f29875654d7530f4495546885f110e6d0830a02d9efe0c6ddf9b3fc4f9e558a249386785f83c4ed7a2757d4b2bc337fe5c88e8636e8445814742300283f4070b3c23d4e3ee96863c4b49091eeef5a4fa2c3f70ecbb790cb9b593ae359ccfdd173af42dd2d33e51a87662db558218ccc60bf18bc5decd90505d2c67c3cb97e908bfad94d1765a286cf448a30907217803b0450ce9734d16a22ac0eb48eee552c53a6447a459ee0cfb3ff546fc1066e65ea96ba9f71f06c49a89007be832645170bc9acf79e29d1bd81f07ecf8e095343df8413b7c1137acd91e790d34c70afc6b2f693e1f681bf677655fe54c317caf381ced819059c873a42fd801f499c1e8aa199eace9d275a5acbb887b3fbef0d51f59b097ff64a213610656dea0328a6584f71de6a7e552cca64a3d44681a6b4d9266c23b6308bd287e2dc038f4c7d5f6eff982befeb5787858ab195",
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-env-m1-revoked",
+   "description": "m1 after the receiver revoked the relationship",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590170068d524241af95fce55e977b5a50df1a3e13b26cbf5de0abe449112ce6113b4cbcb3424ed933c7dfe177a7729b50c28a7ba362d658fead1c0ab7db48937985defc6baa008cf73dcd415d5451f58e5d50c6c29f6cfeab362c1ef7f903c7cb6acfe1e4646a3be7d53602245842908bf4379f27f5c157957998a2ad872246ec3d6eb32668a3014edd27f3a576a3d803dbd6ac9baf9acf7a31246e731fd88bf8283dde915a9e36452e19a64ce518c613dd95ff3ee0e3ce2b8477679943b86365787be11408f4e8988ad53ea9a1b57fae89aa50705cdd03d3376d1d84780301538ac68f92f575090a7bcdecd0ae5de1cc861d4a31b9afdcf275639f3ab3572d52be6fc0bc1265bdf89bec219970d13e889ccdb08f3b9d51188d420e39f0d5344a9e4cd7bced9c3c0c471edc21e23f80396117314a6fe4c73dbea2b14c2e610460de47c5844d6596f22d970ec5322b15bd0d350f0b1114f317a183d2ad5b94b200579d46db71f9cca518eb3758ff00059040f2",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PEER_REVOKED"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "revoked"
+   ],
+   "spec_refs": [
+    "s6.4",
+    "s8.2"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-env-payload-at-limit",
+   "description": "64-byte payload with a 64-byte receiver limit",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901747f5d2e6d795ff21a5434bb4e08de50f21ce909c24cb59fb02a593ea41572a51b2b7b5b0dedf97f93cce885371ec64cf797728b7074ee573ab1eeed52ae566949df647c2b59f03bd1aca0337e8f80ed6f10f9fee334552a3c09729bc147e87c8c0494a5dde1632a355a0f461548cb701ba7720ee34e28da1964f9b921f978f365f85a2a2e761729a69504942c5887ab518b5c5768d4633a99b55b87efb138e5687da25034998b9a4e6b75c37ab8da7cbc1252048c2a52c6501979932dcf51a3c7f07e0b2a89e43021bca40c3ce3fb98d97965fd6dda9a02c4c303ee233e5095039de61666b0e2b59ce8c2dc637d9c90b12b78c71e2acfa5bcfa51b4c90263c423d760de70ea901e5e52b4e8d8d1fc047f7eca8ee7d8ea827f6f2a47429928f8da7d613f38435c8e10f7afa5f958ef2d38ab3e2c671b0e68941c9e93f3ae524e35633a809351d0ba52a44cbde8e22f8ffd90bc0264c6e5bd533dba7eb9bad0fa196bd0bdd3672e82652a707ac987baf2a58a88d65e",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "ACCEPTED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s10"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-env-payload-over-limit",
+   "description": "65-byte payload with a 64-byte receiver limit",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901752d71419ed28d585c1557061e406c8ff872fef2a32888912bfb331c863d3aab663a90d6388510cfc4c9f090171196bf4dced26ab38cfcb45a21a54ff02fb717d4c2345270ae7b6b8cb1ab84cae567e7201c19dbeeb734dc353a0bb603e90776249d026a75044bd431708e479b983eab6ccb400f89fd75b7c5804800dd3b3de027f5f2a4a76fe61f8a2a6314d7f87630825c2e45c2af34a17c71e73ae58a6c57be043ab050a0b371a4ad08694d0f91be01221643531dae68538e16f79674e05f5017358a531c3689ffbf174e5c229d1915b9a56d14786c0daaf8c829918cdfa406cd7dcc8483f4f3bae7a0fdbfb46154b60d578e39a2c5e5e9cca21c7832eb7cfc26e8318a33554ea04d9284718763bfecd2ac27a80a9a907cde5aa11c40a7112d6a5f141a695935f0291e900e85e98006680957183b1e7a9430fb9485ed22368a3739a094399f0f55ba43db9fd090fb014253020c0153ec777d6e7a2a9c9bc462f2ad528fb190dbec545c3bcb42d3d95f5e4b563e5a",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PAYLOAD_TOO_LARGE"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "payload>limit"
+   ],
+   "spec_refs": [
+    "s10"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "pd-unknown-signer-deferred",
+   "description": "unknown relationship, validly signed by unrelated M, B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145a6ff0aff2fef71225b0979bdb77b8182ab434d3a291a194e0edbea6155154943f862c6eead218123c4ec858e7df6f27e2e3995eb0f98d32326fa351885a8631573225afd282fc92c53fa40052d6f279a2c1a55a35f2a0ec3c5a1f15f82740aefa40be816c26f58ed571fc0d2b24b67e5502591d9b5cc6ad31da687803b3181bb4552b488b83987a1069fa760d5d6672ae5c4bb97dd8cbf96909281d8502c4aeded74b30b8813879777353e57e2a9a7b6cbc5d3803760fa83081420901d662303342e3e784e1ef861f04ecb36cf62c7e814e9c4e6177321287cc986aa3c291c9b6fbd32b8b772e04245275fff2b232f946e72b9ea5ca4f17ea35c90049b1deb9b71626af0f11f5ac71a7ce557eb49fe98af037b48fb450fd0bc86125137535a767518fab392284c806380a18bf0b7b2e44867898350181d8d7c4dcf48b35426775c2de52ce7",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840bdcbbf074f431498c0c97e9cd4ece9ccb596c704cd2c6af3cc085111a2c6c2ca648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-no-pending",
+   "description": "as pd-unknown-signer-deferred, but no pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145a6ff0aff2fef71225b0979bdb77b8182ab434d3a291a194e0edbea6155154943f862c6eead218123c4ec858e7df6f27e2e3995eb0f98d32326fa351885a8631573225afd282fc92c53fa40052d6f279a2c1a55a35f2a0ec3c5a1f15f82740aefa40be816c26f58ed571fc0d2b24b67e5502591d9b5cc6ad31da687803b3181bb4552b488b83987a1069fa760d5d6672ae5c4bb97dd8cbf96909281d8502c4aeded74b30b8813879777353e57e2a9a7b6cbc5d3803760fa83081420901d662303342e3e784e1ef861f04ecb36cf62c7e814e9c4e6177321287cc986aa3c291c9b6fbd32b8b772e04245275fff2b232f946e72b9ea5ca4f17ea35c90049b1deb9b71626af0f11f5ac71a7ce557eb49fe98af037b48fb450fd0bc86125137535a767518fab392284c806380a18bf0b7b2e44867898350181d8d7c4dcf48b35426775c2de52ce7",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840bdcbbf074f431498c0c97e9cd4ece9ccb596c704cd2c6af3cc085111a2c6c2ca648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "UNKNOWN_PEER"
+    ],
+    "stage": "pairing"
+   },
+   "defects": [
+    "no pending invitation"
+   ],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "pd-unknown-relationship-paired-plus-pending",
+   "description": "paired receiver with a pending invitation; unknown relationship from M",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145a6ff0aff2fef71225b0979bdb77b8182ab434d3a291a194e0edbea6155154943f862c6eead218123c4ec858e7df6f27e2e3995eb0f98d32326fa351885a8631573225afd282fc92c53fa40052d6f279a2c1a55a35f2a0ec3c5a1f15f82740aefa40be816c26f58ed571fc0d2b24b67e5502591d9b5cc6ad31da687803b3181bb4552b488b83987a1069fa760d5d6672ae5c4bb97dd8cbf96909281d8502c4aeded74b30b8813879777353e57e2a9a7b6cbc5d3803760fa83081420901d662303342e3e784e1ef861f04ecb36cf62c7e814e9c4e6177321287cc986aa3c291c9b6fbd32b8b772e04245275fff2b232f946e72b9ea5ca4f17ea35c90049b1deb9b71626af0f11f5ac71a7ce557eb49fe98af037b48fb450fd0bc86125137535a767518fab392284c806380a18bf0b7b2e44867898350181d8d7c4dcf48b35426775c2de52ce7",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840bdcbbf074f431498c0c97e9cd4ece9ccb596c704cd2c6af3cc085111a2c6c2ca648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-S-plus-L",
+   "description": "unknown relationship; S + L",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901457ada46a39d8ac6bfc1ecf00262f3ae6c33a0adbc22caf046f94b1dc509e08a40efa0d573d8eb79ed4234844d4831c2ca5e369c8b9f2fbdac347fb73ba85cbba1ff6af0ba4a159889481e66f73923047c980c3674b5a24aa87c8e0c3e0a6acfb66cc31fd4a35f125ef09975e33ffb6a44e9358f363fbafed2c87fcbd304736f01c7bb1313ffcc99baf65230295ad9d10f140da421b950f67fb5d26be0632e9a1d0d36b0bc578f305f4302d9f10e6ebd5c934bb147dd6c2e670fe85645cc61c2cea0ffc57238efa477e2f78a06992a9794be2d13052a87d88f003690ed544eafb36ace7351b6154b1b5550169528aa844a6c033f1920b3f4c0ab52853599ebce3da82f7a462baae74747566a8cb74578333b9286ab3f35fbfd6a84fe56a08ef02606bf2f4f91d91366a2f9cc9b19be5a10526b4be065f25959a522a3b0a1528b64ae92be1722",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840bdcbbf074f431498c0c97e9cd4ece9ccb596c704cd2c6af3cc085111a2c6c2ca5162cb7927457315688ca04bbb197c0fe08bdc22d310e6c985091312c0219211",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "S >= L"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-S-eq-L",
+   "description": "unknown relationship; S = L",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145eda82d9e0b4a5b16e290ba76cbd2d21919dc074d79d6e92d51b4a8ecf1a5060571983c431f1aa9f00f9a4bce8135005cdc5d3f1cfe28163b22389ec9e28a5e8236455b1abe12d8b1ab52eeb30f32d75a67c74e47f5a323a2ecfe4f7365563dd38ff84e588f260c88c64942ff66ef8b1c8594e0dfc75f45c845bbf451ccdfb601dbb9d5ac65cb16bcd250d387f910ae900a9c78c055608647a9ef9c7b7c33780c9362a6279a56da6eb3d038f8405b6e59f128db11180ab0d3573b95437d527bd8ceba1da28527f11b3d8dc8b440538888aa39d1e5a095ae0c1c8e8f08d0740c2ad62dd1f97dda2b79e27d2b107bb27f0b10e1be6951f9dc5879de9d02918354515316fefdaadd2a2f2bc76eed9b1f200a0715c63759a2fbfd7a8141a5b10b79dd42b01fd9666387cf403af152283d0e4e3e3d24d8b4fce2cbb68af4f208819398705433fab5",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840bdcbbf074f431498c0c97e9cd4ece9ccb596c704cd2c6af3cc085111a2c6c2caedd3f55c1a631258d69cf7a2def9de1400000000000000000000000000000010",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "S >= L"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-S-max",
+   "description": "unknown relationship; S = 2^256 - 1",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145fa6065f4a4a5301bfbfe3af5c4e40b3906d9df08da8f3adc76bfd21a13fda42ecb34f9db9a7be837eed0834b3aa7675164316c06cf22fd70e62c84de5ccbdc1fc2f57c0da51f7632ea3fe982c2a23a4f696f95d3042a09f72aae9d49e8b845ed8e6cda13d5345f486cec8ec41e4983998a6675a1863ed83f2ad2b411c6f850bd62afe0b99eee29e6eb0bef5965a0defea42b362192e1ce3601616a227ac967c3bddf2b1c1a3cf868a8a891780179c5fcdafb1dc823e06c7796bdae7374bc47895fa8db373382030faecd7057f09e660ea80e462d96dcf3a2f24952a1e9bfbadf35b8732815081b0c8c6970c95b89c6c2f4ad6093454bbbfef06183b19e4734d566f6f029d088c8b07d6313f0fbc3892bc135da7960bb6e7fc76fe3fbb2c9dd9df991a5e15580a9dca92bf0bbb45538443c657b9538b0a5c263b7eb89768e5183425559ee3c",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840bdcbbf074f431498c0c97e9cd4ece9ccb596c704cd2c6af3cc085111a2c6c2caffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "S >= L"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-0",
+   "description": "unknown relationship; R = small-order encoding 00000000..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145953e6d2ac8523baf34dc400531ef1afd06f4f06640c928b467fea3406e675d3ce09e2a88b3e0968b00882a7de980b6b1b15f9582490e272d823d94c90258484fd451dc344e2d13285b2dfb4e04107fc1e6a79171114b614e1a9cfa8600fda4eabd7ad4f5cd37cba5be6b671fe17feab0011ed059a936031786166914c46aa00612c2719554c0c981e978d1fc32d0ae656bdd519118f430cfbc61f8f4d23e5ddf3a89c529bed123b0c1403a9e78e6249fe413beec449fda9ff43f6a00fc44ba2db69d75c50e00d340579ab1feedb859b2267b13373ddfb6bd67a6cb6ec3e84da461f45df24b527fc1c0eef001e9aae40f59efe40bb1cf0151941644ffcf22348b5e320689c91c86efb2f998d8f9a3698944ebc28d1e5a81852020484501b007af925cd7b6ee8476408fd23f87a026c9c0c04eb122c4b87c8726d3c17d04bb4de72eee3f0697",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f626558400000000000000000000000000000000000000000000000000000000000000000648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-1",
+   "description": "unknown relationship; R = small-order encoding 00000000..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145202324e55029ab8ec53f23b1a76514dd35909bafa2d523e88c211e934c1baf4d9e96ab3c14c9dc2e257bfdc92e17adfc5db19b035852f7163a70ccd1a2cae9e5dedcc82346de8a1fd9a32cfde591e7880f90b1764b3b5ce49bce3a38a49c07acbe9c8b2dd5da007c8c576874454b766c5fe0e945e1a3d14d1f3cd9ab4deaff1670d92cebdb27e8132a2b1631db9e48230e82084835644bb3ca2d6f7188418177c74c3c00ec98fbb10e8f22d53a796aa36844bb98cc2fee79de5b5de05ba179cfb594cf6f12376a69792eb45e0464c540134fbd839d49ee70092099d75ca54e1d2e94b6ddb199293d9898ec3379832101cb26adcf1dc24fb11ab6378d03b642b9060dd00251d4400f6d9a3221b9fc5d68d989dc16063c2a6183bc82ab6012ebd95bc618ae8ddd1d84fa0a9d685bf7fbb2998c0fe9d1d88e050fea24aa5f7face6a1dbac7ca0",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f626558400000000000000000000000000000000000000000000000000000000000000080648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-2",
+   "description": "unknown relationship; R = small-order encoding 01000000..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145dd15a11cd734158d61500349ff71fb8f40bd0954ebc8de3a72c330666062611e0fcaadc3a24a64599d2c04e246383de41a17f9bd7a5287aab45bc8470994f1bebe3df1fc808b153a28fd574229ba276dac5081ed057a474b436f833f86ec5f9a633604a41aa1961684bdc84836f6866aea79561474dad0af29463adbc34f22458d01346f55af040e058a66e60cf968df753753bf5e4e8494c74c606400d3ed0e99b4b71c5ffd09818f6bb0de52e81b781f24188d44a5106dc2edc7076f47edb6d6aa3586769be59fc4fa9f1d69d790da02da288e21b89272bc55a90a53543e42cf850801fde30af3d47b0ac3d873dd10b65ecc4db39c98f39b8c52a967d0e6a3de52907613fb14f80497e07cb885d219a95e97a21bafe1ec7564d0ad98caafb9e529acc74a47560be7a9b124044aaaf807d5f3d9cd858ec4e2c152d74ead70557118eba557",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f626558400100000000000000000000000000000000000000000000000000000000000000648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-3",
+   "description": "unknown relationship; R = small-order encoding 26e8958f..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145b108655fa6632e70768dc8c9829f117fb1e1c97cfbc8ecc372c7ad231638b33c7a465ab8a5ea2da899046afa247568bc08190ce84f7eacc5d4fbd311a5cd4f2be6e1bb0d7ea329ee28908563580d95d1d3baf2e6561ca5fd14f3315179b4107dfe7b8d4e393107c9c822fa2dbe8a1469a8c945253185ce1ea69ef53ce617d586fbc184bc23ef57b456168635961c9b13e6a89c0c9d431b70323afb7a01b6fd3132110773282413d6306a8d9de4dcb65c4f3da5ed302b35c2980a0a97a20405548df2a7cced0a3fe29aa6ade3c7c24d08098cd553c1f3663c0021323ea5e80ef286bd3a3006f829b8a0e27c8e2505f3c453bd43d8e41d27867480e817dcbafd6bbb1dbfdaf3350b7884356e15fc4270e12b067a41226795b14a1aa22df7dc334f79252695100d8625f2a1623e09cbcdc062e233ca1fc7e37672c0f26ed524a22c8b58e7dd74",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f6265584026e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-4",
+   "description": "unknown relationship; R = small-order encoding 26e8958f..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145fce5a39c3e021db1c0db959e5f30d5e95046987164e45d96e1a3f5708c2e8249a451aef5f5253d1f948dc1cfb64c817711c685fa0190e12ca29559fa3bde48ee287b26aec6aa68bb9f6e69a0c70cb8a8a25793bc2cada29a8380f3d9ac9c821d17e919bd42c6e48be7692d485ddfe4d3dc9e83cdf77aad6f0327e23bb5fe78c92f8e835071fcdb02f83343453f275deee661b43c86cc562363b3b7be4ac275805c94fb8ab9953e80ded83ced9be94555ea3eb42441d2510645f4c1462079e302eb782c2922794c422dfddcf6ea50067980c673dada8fd53b99195b71e4943789a9350fd9b98200c0fb2f94f268adc4995efff06cc9fb332df2ade4a0609c401a471ea42fd8ae835542dd85ed378f69d8474c911485768ab6501558560bb080a39c8694ec528e14b681f84478a64311f1dd03fe66df90efea721a1e0cc799ebe40cdc85782b",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f6265584026e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-5",
+   "description": "unknown relationship; R = small-order encoding c7176a70..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901450907cc9ec24d8a242758d286a1f10690f897e27b19593fed5926c43b0c267a4e55aa7ba36a72cd861c388d6af99711343f9b5792d926dd3a9d8ab848718cc0de7b13ad3129e114f4c98805043f99c9ae874ef9c7f30303c56d59b48c50230972a094f34d5491f10f07ba62249d9ce74887f47404c94d75de9bce00624f9630f780d048bb75644fdfe6cda9a1ea83de4c81da7ff1c45e48fc22418e63761ebd70d42d8df4d615c7a85ce70b675e1c57ac350b55ec976b272bb588b671ef247a52cdb8e1b64481d7b8a722cf897fb1ad6587c4a6a96229901db1767b5b168a6ef777702131856c61072300e2e1c159db2e474f75c4c8943e1e18dd55413b9548b2bef54ce20a9ee07edb53b8ff14d3de11f0708dec13edf18f0b06b238fef02ec760ac3ef75e33ce84a5eae87ceec40ba1d77f845be312013807da8c1f1b5409a7d68795c521",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-6",
+   "description": "unknown relationship; R = small-order encoding c7176a70..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901452800bcc0a73031234678a45e0f6fae0e36c91892de3f04bfb5d097dff887245753e07b4413152e1f311666b40773cbab97ed0311fb7f3bd9e04e67c087624216b4fe3ad18ad6f703c1e57fc7fb8c5b412a65d7d22ee0791bf6206a1501841b6784b930a12df3e4b3ec2164eaa5086c49a030256527dc3d08dac19e5505137dc31a82905fe116d379c3cf4f010a4ed7a2d3f21c4077ef5a21957201dc0b3e161ee2d3912f4eb2e70f8b6a160d1f228b995074fbca51a1013fa5a020672305401d68324c6709568e0f398b231b78bd19b10a5c95e36084a765b0aa53e0a5e85d4f76c9a586dc59f451271587eecd8a55b67e7d8b805b3df40c4f35eae3fd62fcde579e12886b29e269d3a8ef2e368902db81ed02085f48d70f15e69b60ce43565e748f0150ae30ba60d5ec68c6d2ec51506d3602518b6119a607019138ebbf1ff9328b27fc35",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-small-order-7",
+   "description": "unknown relationship; R = small-order encoding ecffffff..",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145b23193a26bdee68980fb4dddbb568519696be9ca2849669a2428fa3a13a41e72bf309e45da7cfaa0639dfd6a2c44ea580304ea81b528a58c1bbcef7573017a9cab35038900065d6425cd8ba6c7fabae53e68dced0d980ae24ffc4ea6ed696c13badd18e10b4b66dfef03d2ae93173063e685365989397fb68136134c82beee3281db19a39dc2f322d4a262dc286635afd60b16e80b4294cb58c583c909964285f0968112aad9b0dbd313130df0887d35dfa6d129dc7a4ff94a330b65454be3b88e6f13d91923618053bc85403795ab1e3f4cc6b29541ba9e2fe0db11e0c8c268153272a61d27b40e0404f49ba38c7433dc992410933f113fc3546852e7fbfa11fb067a4ba85abcdcfc7e421657eb83a951442e84a45236ed2e08ee7feda1451e7d24e762f10ab60ccbc77001052ce402a7582f5a19fd8725aa8ba3946cd3c4941ce3d9e3ab",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-sign-bit-x0-0",
+   "description": "unknown relationship; R has the sign bit set with x = 0",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145a8386d8d3fde6fc3018673506324103925fa558b5606a6e5621285202276fe59f2a776370ae91235a4ee57ee595db0f6848af5c48fcb52d61e119164d0c4c1656bebbcb1c265ebc2666c0d2f0d525c06fcc367de1f1e2c145d316dfe4da540b6ac4e44bf81e14464c96c4fd1f8cbb5dc6ee616018d37d29ed2de2af620e67f7b9f2ae530674234dcf33bf7f3ff597f1e7266a7acb1e36ffbad8dec7385cf431c9fe695fb9319ce7c6bd63fab56b22b1084a2c6d1a56024d4a5a2dc2370b2451934496466a1e107026be6bc35de224c4b17ba90ccb5e31a90da755333416fb69595d35baf1374530c00f2df64730c309fb718edbde784927db757056ba0967c65a115fe03d754cb82fc7bf7023e9fdc3546bb0e7b543592978e9bf081622debca56b705d8e715e42bbb7aa6e46bd16c781944291491f9f9a1f2ef73a1720fc704294f7f33d4",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f626558400100000000000000000000000000000000000000000000000000000000000080648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R noncanonical sign"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-sign-bit-x0-1",
+   "description": "unknown relationship; R has the sign bit set with x = 0",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901454eada5757ce82b20c641f9b4932a6eca631cfee0e437ce1e9a97d091112efc3100f0f2d9885c023b6ea801e7c1a8c5d6d69cd756673d04544cfa5f4752c0ccb4f33a652a0fcfcd411afb16a4e8a214070b63dc1466d254d0a453c917d60ac0ea37c0b95b161eb1cd62489d6214977c8978ddfd2bbf580828584aaaca35912c6f58ddd35f0841ff6b56d5ebb75debae17d8888facb67f968e8de06cb198a638eafa0b9c7b5b090d718b3b95f396ec19a6d946b80a9e5f7df870dfd1ff4fae71ba2438e283371ddd5efae14c9235ce729882bae5968b6c817bbae32255cedac3a7cd67b21fea29f8f53007341e848c2110d7bf059cdc8dbdcd12480bdf5cbaccc40b03b74a88d6f72e27f40f2b428cf8de16758e7dbaa9ba64d378418b0f1ede233e7ad4afc91a04bb00ce1a6b9faafbb23b98c35472f8126f93475b1aedb6e2cbb4bfd4fe65",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R noncanonical sign"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-noncanonical-y",
+   "description": "unknown relationship; R encodes y = p + 3 (noncanonical; the reduced point has large order)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145da69acbf1c4f6a1d649875150d5b4b9a774961a4b50218bec1009796163f3724a0f8790ccfc7aaec871652b2f7bb9880d2c73956de32d500136e1c3da42f93b7b146dc794522af6f0aa90967ee0ec2fb712fdfbe4f2708ee707f1b47ca05ea7a4050431ce926f1a129eff9e14016d91b88c2fb03fc65b94b92b8cd7256ab2ecd6a5fc0da434d68ed6573695b45135fd7f7806175c0dab4ec51ff18708ca5a71f10fee55592597db132bd4e63f152f1ceec78db86357b4f40ca8a0f52910cb3de599f085a62fb4ae0a01350ec28116e477810a16279989c31d17c318b43f84bca7bf15b0c5ce19215ff871c4293b5f8cdf35be79ee76f7419cc106fbc36a7a60d2f53d81ef9eb986d0cc34322f52e20c33fb9d837a1f486ddf642c90a7d4b7488e922cf5dac4c564082dfd380782cb4f5d324e5522d3e0aa085cd58e3cbf9faf225751e5f02",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f62655840f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R y >= p"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-sig-R-not-on-curve",
+   "description": "unknown relationship; R encodes canonical y = 2 with no valid x",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145a0e3389f5dff0639d1438820feb90883b1e19264ee71ccb0b80cf48f18e2607cea86c0f4693dfbcf08e321c7d4742c4ca60486e6e768cdac9eb6f9c971b6bc75ce612bb03389619c71cfe7a4e9cb09f78544a8ac41e1a6c0a341bf8ce9737f15728340e0a68859d1dc8835102c6ccaeb8ec4cb4dc1e9d85694cc36a1ceedaf3661aea1157738965798f6dfdcd88d8013e10fcbebfbed9003728c84dd4877799dba04784dfb9718d149871164b099d14ac2e6a4e06a1b1d0e7597e4a3c73807e239c89311e1999de4d9b7c132b7e18ce8ee2c8b11ae29a65b47dda46a076592a7db535d3c9f25f9e3964b8c316c645943db2591f7938a1acb002eddc3410d8637aa514e92a681ac2c718151aefc831ea4592643caf3752909541014de69aa410e78bff3796e20a59905d964005f54179abcd7d6657de9b29896251606af5b6540548f65637b",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f626558400200000000000000000000000000000000000000000000000000000000000000648ed51c0de260bd91efa8a8dc1f9dfadf8bdc22d310e6c985091312c0219201",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": []
+   },
+   "defects": [
+    "R not decodable"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED. R decodability is not a pre-deferral check (s8.2.1, SPEC-18): deferred, rejected by the full rerun after pairing."
+  },
+  {
+   "id": "pd-sig-all-zero",
+   "description": "unknown relationship; all-zero signature (R = small-order y = 0)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901455bc29959f5b74d112e5cc83db0117f3f8d5a2fe6a8f87c3377a40eb76308c7405801ee640e0b18e38fd89fcfe6dc4b50d57abc6fcdb4e5abd1aea03295d70d547cf5cb9c0c608a440a3afdb5d854519ac9f5421b5efdc9bbd54a2b1c8bd01cb7f637e581877f12ce190f75fe1ef76c55ef83bdbc053a2b0f03ed00b9cceac56192d5b620e03b2121d210d0a75638897528e3bfc6eddd7842d057e2161e9094c91fa16fb77ed194020ae33149bde952e4f03cbf127a5685c72c57c31c5d99bc95e2f58755b2399b4b78607733101a48032667cdd7fee39c1e579df56f2451df5d6c9664e5e65a5a6211132239587219b1bf3cb5bacac2a7bc62d61708dba80f027da6eba9899e60427afe7e77c6671189dab55aac5b1ff9a782f2e226bde84d6e5a0f4e36e619e85906fc34fc9033146ee96892e7b47ee704a595e1f67245548cb54b51e945",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec50b3173c720e4e0fc3b8b9c32acbf5207a527072652d646566657272616c2070726f6265584000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "R small order"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-payload-over-limit",
+   "description": "unknown relationship; 65-byte payload with a 64-byte receiver limit",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590175f656ce1221832a8cec1eb3e1ed72efd14cb4ddc007fb0b4c374e5cc856d1313d9e1859077da69f4436162f3fe6ea49c12d47d08f1faa8d1d1ad94bf18355dca9a9f8b9cb501b3c360df533bc276bdd26594d70238a3eb9142f430e97d937f9c755ae555f23e206e5b37e325fd45e9d0439f463072cfe32fa5cbc195b11edec4f1263f4d38ac195163e7f766179c1d0183975d0ec1e03ef80d39448f3fef9943214a1c7b7850fd8aeef1519918eae0f28b09a8133b9e0b2aff07f648bd76e234ad3167206334e1e961c96afcb11099be9532792a5753d216087b43debcf824e72c0dfff9e05fd759a103869aad70bb938611a0e72149a494662b12dbef7895527ff7f799f93452bbebc8e987327e3b918d601c627346b7f59833562ebbc449bb67d9a518f1e0e88fca552e31ea54a21ca6192f2f3d2bd4e0dd1d03494114f685bfd7b14e5b5b27a762e52196cfd9b718d8090028bb2fdfad8dd8b6a60d1fce7888181f361917e0d1b0ae0042b819ed18cae40647f00",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "hpke_plaintext_hex": "d28443a10132a058fa8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820fe59e3950c00e3c9204ef42427b624653e317029fa3722f59a5fdea74cfabd515820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec507e1eabcf2947b212df61ec3e4935fffa584143434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343435840f710edd702cf6787875f670200a77898e9cec4ce8060e8963c59c60129757ec5a21eb519353de946d91341d4ea8f0352530870e7f8a9b0e7a114e46f3085ae0d",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PAYLOAD_TOO_LARGE"
+    ],
+    "stage": "inner"
+   },
+   "defects": [
+    "payload>limit"
+   ],
+   "spec_refs": [
+    "s8.2",
+    "s10"
+   ],
+   "signature_valid": true,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
+  },
+  {
+   "id": "pd-tombstone-relationship-id",
+   "description": "inner relationship_id = the revoked relationship, signed by unrelated M; B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5901459e77ee2e89401d599c63aa58396d22b2ccf58925fdce2b6edcbabe2d9fd5e9399008d3830b0ac6200bb49dc93984478755b06667ec1a3844f08395cbbf8a08b627d86237992cb8ba5aff452805e580eb9c7d57451729da43c52c0f1ec1454da3dfc9860e8f07411e6436838359cc8eefee3980412f6c851a31a16e8598ee5ca5dc025eb3f05ba7ffd35220c8c2b97e721e4ba72add21ad9b8c2280832e90d3468942063c9a31244d493c2a07b4ae2a0f87f5f0c87c65ae8bb107ebf8eb3a899863993f45e74ff75d1c4e3c7d1671e569ed04253c41001f476eb7ed257616593cf328b288edda7845257b5d42f3c3fac0aeda31ea3fd3caf4e26628e5dc1073b39768209b27946989e7e0e33e1694dd83a4067f010fe67e5367d54cce8bcf732d4956c4f11cebd3547c2c7dbffc8cb8f88c46a6690d82a7f4f471f62f131f27c0dc759a10e2",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582066bbf0535c83d647ab43583822b8e5110e3c01f12bcafe89425abca71cb1bd2d5820c7ad1c7addcf5a347ea2e315eaeacf5bd3513f01f60d3f4f80d81cccb312ba955820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec5036b40b34e2dd7656bf950a0d8f555e83527072652d646566657272616c2070726f62655840fbe234263cebf3e3e05b97873354f1a85e2455b4c6b9c9fecc79dd25241fc58460d56624ca4a19f7181cc5426cb7725158a0de3c1a1aa5afdbd69655113d5409",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PEER_REVOKED"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "tombstone"
+   ],
+   "spec_refs": [
+    "s6.4",
+    "s8.2"
+   ],
+   "signature_valid": false,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED. A tombstone matches on relationship ID, never on the claimed sender."
+  },
+  {
+   "id": "pd-revoked-peer-new-relationship",
+   "description": "revoked peer A with a new unknown relationship ID; B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec590145d65c31d8b52ca2c0a6b6b185ed9841a0ae822190164d63fa73c07b0b27a81e4a18ef567020059f3c13889418f1e4076d81d8d9d8dc36f0c987a40687f7cce00f7fa4ab4a85dc83bfa21f8a72b61e64abfbe0f62e47313161693c14ebac1e84888337a38c3bc53167812edf1b72c7d5649d65d2eae980cf971858b6c085fc5bbad2371fd087a3c07869030f801374781c5986d920809057e1035be3641f5f4cef2dd1df7de636c24c17c3ca61a480e41ba801aebc7f1f054ef31edf596d1b6f14eeb42f2fe53516b5cc474ea338d2b3e2c06f2773011e3473bd47a82059fa4bd60757ca6f920aa6ed17bb7ce1cc1f6f8c5df3194afbfd3510d00d9b373992cbeb6053aba3821cf45bb348308f4d4947fb1670ed269fabe04906fad7c8f57ea5536a77b62a82647804aa003a137b506bf718fed4adc78cfd78ae5885e76d4733886abbbd79b6",
+   "hpke_plaintext_hex": "d28443a10132a058ca8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f72735820dbdf02b91bb1a006f14ea5c6f60e66df9437f1e2d606f352073722600bf204a25820f677a0203449b77264b77503eb48d07eaf3b45b58fe3cff32c145e254b5875b85820411740c4552ccf42c224097f2d4ff2d775f0cde82f74964a04dbcc9ef361adec501dd23c9302f5b63a60b2ec0e75c5f37e527072652d646566657272616c2070726f6265584044b060f1bf1ef3fb44f8690e7d1ddadd05847746ec217d5fe373b97ea69a76c178e08ccef5aac96933eeeddca40375dee3593b58f8c70c972aa0b22cddeb3c04",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s8.2"
+   ],
+   "signature_valid": true,
+   "notes": "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED. The inner sender ID is not used to reject: a revoked peer may re-pair."
+  }
+ ]
+}

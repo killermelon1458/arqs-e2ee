@@ -376,17 +376,19 @@ class E2EE:
             t.x("UPDATE deferred SET terminal=1 WHERE lid=?", (self._lid,))
             t.x("UPDATE clock_state SET unreliable=1 WHERE lid=?", (self._lid,))
 
-    def acknowledge_clock_correction(self) -> None:
+    def acknowledge_clock_correction(self) -> int:
         """Explicit local acknowledgment of a corrected clock: start a new high-water epoch.
 
-        Any invitation still PENDING is retired first (CANCELLED/clock-epoch).
+        Any invitation still PENDING is retired first (CANCELLED/clock-epoch). Returns the
+        number of invitations retired by this call.
         """
         now = _now_checked(self._clock)
         with self._store.transaction() as t:
             self._require_current(t)
-            t.x("UPDATE invitation SET state='CANCELLED', reason='clock-epoch' WHERE lid=? AND state='PENDING'",
-                (self._lid,))
+            n = t.x("UPDATE invitation SET state='CANCELLED', reason='clock-epoch' WHERE lid=? AND state='PENDING'",
+                    (self._lid,))
             t.x("UPDATE clock_state SET high_water_ms=?, epoch=epoch+1, unreliable=0 WHERE lid=?", (now, self._lid))
+        return n
 
     # ---- pairing: initiator ------------------------------------------------------------
     def create_invitation(self, lifetime_ms: int | None = None) -> str:
@@ -435,7 +437,7 @@ class E2EE:
                     (self._lid, invitation_id))
                 return CANCELLED
             if st == CANCELLED:
-                return CANCELLED
+                raise _Deferred(E2EEError(Category.PAIRING_CANCELLED, "invitation already cancelled"))
             if st == EXPIRED:
                 raise _Deferred(E2EEError(Category.PAIRING_EXPIRED, "invitation expired"))
             raise _Deferred(E2EEError(Category.PAIRING_ALREADY_USED, "invitation already consumed"))
@@ -689,11 +691,15 @@ class E2EE:
 
     def _open(self, envelope: bytes) -> OpenResult:
         lim = self._limits
+        # (1) input size, exact canonical envelope, outer version/profile, local recipient
         env = wire.parse_envelope(envelope, max_envelope=lim.max_envelope)
         if env.recipient_identity_id != self._lid:
             raise E2EEError(Category.WRONG_RECIPIENT, "envelope not addressed to local identity")
+        # (2) strict enc validation + HPKE decryption
         signed = crypto.hpke_open(self._kem, wire.hpke_info(self._lid), env.enc_ct)
+        # (3) canonical COSE_Sign1 + typed inner message: version, profile, ID lengths, payload limit
         inner = wire.parse_signed_message(signed, max_payload=lim.max_payload, max_signed=lim.max_signed_message)
+        # (4) context and recipient equality with local configuration and outer header
         if inner.context != self._ctx:
             raise E2EEError(Category.CONTEXT_MISMATCH, "inner context mismatch")
         if inner.recipient_identity_id != self._lid or inner.recipient_identity_id != env.recipient_identity_id:
@@ -703,10 +709,8 @@ class E2EE:
             row = t.one("SELECT peer_identity_id,peer_ed25519,context,profile,state FROM relationship "
                         "WHERE lid=? AND relationship_id=?", (self._lid, inner.relationship_id))
         if row is None:
-            ids = self._eligible_pending()
-            if ids:
-                return OpenResult(None, Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, frozenset(ids))
-            raise E2EEError(Category.UNKNOWN_PEER, "unknown relationship")
+            # No relationship (ACTIVE or REVOKED tombstone) has this ID: Rev 3 pre-deferral rule.
+            return self._pre_deferral(envelope, inner)
         peer_id, peer_ed, rctx, rprof, st = row
         if st != ACTIVE:
             raise E2EEError(Category.PEER_REVOKED, "relationship revoked")
@@ -723,17 +727,53 @@ class E2EE:
         )
         return OpenResult(v, None, None)
 
-    def _eligible_pending(self) -> list[bytes]:
-        """Pending, unexpired invitations (persisting EXPIRED / rollback effects)."""
+    def _pre_deferral(self, envelope: bytes, inner: wire.InnerMessage) -> OpenResult:
+        """Checks that need no trusted sender key, run before PAIRING_DEFERRED (Rev 3 rule).
+
+        Already done by the caller: size/canonical envelope, version/profile/local recipient,
+        strict ``enc`` + HPKE, canonical COSE_Sign1/inner message, context/recipient/profile
+        equality, ID lengths and payload limit, and "no relationship (incl. tombstone) with
+        the inner relationship ID". The inner sender ID is deliberately not used to reject:
+        a revoked peer may re-pair. Any failure here is PERMANENT_REJECT.
+        """
+        if not crypto.ed25519_signature_encoding_ok(inner.signature):
+            raise E2EEError(Category.INVALID_SIGNATURE, "signature encoding invalid")
+        ids = self._deferral_admission(envelope)
+        return OpenResult(None, Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, frozenset(ids))
+
+    def _deferral_admission(self, envelope: bytes) -> list[bytes]:
+        """Eligible pending unexpired invitations and bounded deferral capacity.
+
+        Persists observed expiry / clock-rollback effects. Returns the PENDING invitation IDs
+        or raises (UNKNOWN_PEER: none eligible; LIMIT_EXCEEDED: capacity; PAIRING_EXPIRED:
+        terminal marker for this exact ciphertext). An envelope already in live custody is
+        admitted without consuming more capacity. ``defer`` rechecks all of this atomically.
+        """
+        lim = self._limits
+        digest = crypto.sha256(envelope)
         now = _now_checked(self._clock)
         mono = self._clock.monotonic()
-        with self._store.transaction() as t:
+        with self._tx_deferred_errors() as t:
             self._require_current(t)
             if self._clock_gate(t, now) is not None:
-                return []
+                raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship; clock unreliable"))
             self._sweep_expired(t, now, mono)
-            return [r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'",
-                                      (self._lid,))]
+            pending = [r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'",
+                                         (self._lid,))]
+            if not pending:
+                raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship"))
+            self._gc_deferred(t, now)
+            ex = t.one("SELECT ciphertext, terminal FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
+            if ex is not None:
+                if ex[0] != envelope:
+                    raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral digest collision"))
+                if ex[1]:
+                    raise _Deferred(E2EEError(Category.PAIRING_EXPIRED, "deferral expired"))
+                return pending
+            n, total = t.one("SELECT COUNT(*), COALESCE(SUM(size),0) FROM deferred WHERE lid=?", (self._lid,))
+            if n + 1 > lim.deferral_max_entries or total + len(envelope) > lim.deferral_max_bytes:
+                raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral capacity exhausted"))
+            return pending
 
     # ---- acceptance (section 9) ----------------------------------------------------------
     def _check_verified(self, v: VerifiedMessage) -> None:
@@ -860,9 +900,15 @@ class E2EE:
                 t.x("DELETE FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
 
     def defer(self, envelope: bytes, result: OpenResult) -> DeferralResult:
-        """Record custody of a PAIRING_DEFERRED envelope (bounded, persistent, deduplicated)."""
-        if result.outcome is not Outcome.PAIRING_DEFERRED:
+        """Record custody of a PAIRING_DEFERRED envelope (bounded, persistent, deduplicated).
+
+        An unverified non-deferred ``result`` (e.g. capacity already exhausted at ``open``) is
+        passed through unchanged as the outcome; a verified result is a caller error.
+        """
+        if result.verified is not None:
             raise E2EEError(Category.INVALID_ARGUMENT, "only PAIRING_DEFERRED results can be deferred")
+        if result.outcome is not Outcome.PAIRING_DEFERRED:
+            return DeferralResult(result.outcome, result.category)
         lim = self._limits
         digest = crypto.sha256(envelope)
         try:

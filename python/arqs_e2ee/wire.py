@@ -248,7 +248,7 @@ def parse_signed_message(signed: bytes, *, max_payload: int, max_signed: int) ->
         app = r.bstr(max_len=max_payload)
         r.done()
     except DecodeError as e:
-        raise _remap(e, Category.INVALID_ENCODING) from None
+        raise _remap(e, Category.INVALID_ARTIFACT) from None
     return InnerMessage(signed, payload, sig, ctx, rel, snd, rcp, mid, app)
 
 
@@ -288,5 +288,5 @@ def parse_envelope(wire: bytes, *, max_envelope: int) -> Envelope:
         enc_ct = r.bstr(min_len=MIN_ENC_CT, max_len=max_envelope)
         r.done()
     except DecodeError as e:
-        raise _remap(e, Category.INVALID_ENCODING) from None
+        raise _remap(e, Category.INVALID_ARTIFACT) from None
     return Envelope(rcp, enc_ct)

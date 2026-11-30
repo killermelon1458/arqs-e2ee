@@ -1,0 +1,260 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2 (+ approved Rev 3 pre-deferral rule for pd-* envelope cases)",
+ "generator": {
+  "command": ".venv/bin/python -I tools/gen_fixtures.py  (cwd python/)",
+  "implementation": "python (arqs_e2ee)",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "PyNaCl": "1.6.2",
+   "pyhpke": "0.6.5"
+  }
+ },
+ "cases": [
+  {
+   "id": "py-inv-valid",
+   "description": "valid invitation",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae48724781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e7631584057fd2f4b884b89653dff750a3ce512bb455f068c8eac9acabd97a099b531e5a2c7608fef6cc4de15c043567e470bb3311a679f6c0af1819a87d96a337b69a60a",
+   "expected": {
+    "result": "accept",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-inv-alg-minus8",
+   "description": "protected {1: -8}, validly signed over it",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10127a058ac8674617271732d653265652e696e7669746174696f6e0158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae48724781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e76315840643ce041c7a9fcaf26981cce429b742c95e433645c5b6f9f58d6fc6c7741aab9f125b41ee030e582ec1ea0d5c300db34c5794db6d53fab8adf2d79fcf652a00e",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "structure"
+   },
+   "defects": [
+    "alg -8"
+   ],
+   "spec_refs": [
+    "s4.2"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-inv-trailing-byte",
+   "description": "trailing 0x00 after the COSE object",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae48724781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e7631584057fd2f4b884b89653dff750a3ce512bb455f068c8eac9acabd97a099b531e5a2c7608fef6cc4de15c043567e470bb3311a679f6c0af1819a87d96a337b69a60a00",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "structure"
+   },
+   "defects": [
+    "trailing"
+   ],
+   "spec_refs": [
+    "s4.1"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-inv-S-plus-L",
+   "description": "signature S + L",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae48724781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e7631584057fd2f4b884b89653dff750a3ce512bb455f068c8eac9acabd97a099b531e5a2b434854c8727f16d96e04d21260592461a679f6c0af1819a87d96a337b69a61a",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "S >= L"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false
+  },
+  {
+   "id": "py-inv-x25519-zero",
+   "description": "identity x25519 = 0 (low order), validly signed by A",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e015820e800e2f58e2a87d3b7cc349c9a8ef9f026905a058365fe095457427d7814d7f1781a6f72672e617271732e653265652e746573742d766563746f7273830158200000000000000000000000000000000000000000000000000000000000000000582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e7631584015b9c1ef40d2d363bfd9cc42a3900c63a7df82f58687533abc2ac1d09ac4cd53ea2102a5e79569cb51f0d203e6af8c260daf55ef1e6283adaafab50b8b626d0c",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_KEY",
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "identity"
+   },
+   "defects": [
+    "low-order"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-inv-ed25519-not-on-curve",
+   "description": "identity ed25519 = canonical y 2 with no valid x (signed with A's real key)",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204b3af51aa7fae74b038222234d78ce67cfee55d43efdf39fff0347135ac3f3be781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f906158200200000000000000000000000000000000000000000000000000000000000000816f68706b652d656432353531392e763158400ef7bc2a244808ae09cdeb6396f83ce8805dd249b45e7466b0743cc17b6ed2862503678261bbe6c28bdeed43ed49ecbbc5e94dbb5be6ab1ee09809762ed2ec0a",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_KEY",
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "identity"
+   },
+   "defects": [
+    "A not decodable"
+   ],
+   "spec_refs": [
+    "s5.1"
+   ],
+   "signature_valid": false
+  },
+  {
+   "id": "py-inv-ctx-mismatch",
+   "description": "valid invitation for another context",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058a48674617271732d653265652e696e7669746174696f6e01582015451d070dfe28a4606731fc72341e8d34706690f06d1e27046db8080f0b9e0c736f72672e617271732e653265652e6f7468657283015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e76315840377b5964731fcf15f33acded0b8bae63627cb831649093bbc7bd9bb29185f5402ad7e4f3b7330efd436ad52dcffdef6e3444867279b1df8d691453a5764f650c",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "CONTEXT_MISMATCH"
+    ],
+    "stage": "context",
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "context"
+   ],
+   "spec_refs": [
+    "s6.1"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-inv-self-pairing",
+   "description": "invitation carrying the receiver's own identity",
+   "operation": "accept-invitation",
+   "receiver": "B",
+   "state": "B-fresh",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e015820cf78c5ff48ee0ef0129da6985e07f2f9ae379be6b2b97b9a5e8b6d3bb34d2f10781a6f72672e617271732e653265652e746573742d766563746f727383015820607ddcead6d77942aee39f5b5f71c4783a03d76a64114db64066c2ef68d5095e5820bf2e4a93eef92bd929615d9ee281d2201401170c945d3b1e25587cf9a36694ac816f68706b652d656432353531392e76315840f8dcb4f29e628d8717eb829ad4f3a1c3abc46c9ce2aaec75b42bf76371954ca9396a7476f5389ab16a51d61418983ec6e19235081f879359b4a26adb330be002",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ],
+    "stage": "pairing",
+    "rejected_by": [
+     "accept-invitation"
+    ]
+   },
+   "defects": [
+    "self"
+   ],
+   "spec_refs": [
+    "s6.4"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-resp-wrong-invitation-hash",
+   "description": "response binding a different invitation hash",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae4872458205e0b907d04a3724b1076244f73ef08f195a2f36bc984c9cbc1da6f957d5ede43781a6f72672e617271732e653265652e746573742d766563746f727383015820607ddcead6d77942aee39f5b5f71c4783a03d76a64114db64066c2ef68d5095e5820bf2e4a93eef92bd929615d9ee281d2201401170c945d3b1e25587cf9a36694ac6f68706b652d656432353531392e76315840272d5131259e04607f0a5c0f7a6bf1eb9d73d0af0f391a578275524ba2b0606494bd244fce1af9f2fd7bc54965705fd42ce5d5a56bc714977285dc635341eb09",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "PAIRING_CONFLICT"
+    ],
+    "stage": "pairing",
+    "rejected_by": [
+     "complete-pairing"
+    ]
+   },
+   "defects": [
+    "invitation_hash"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-resp-is-invitation",
+   "description": "the invitation itself given to completion",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae48724781a6f72672e617271732e653265652e746573742d766563746f727383015820e3d37efccf5c7cbab4b405f743aeaa76058eafea08a80fe872c5cd71706f9061582062641d068094d2fc693666f0546fc36ed59cb6a3f88027da454ce105edebfc97816f68706b652d656432353531392e7631584057fd2f4b884b89653dff750a3ce512bb455f068c8eac9acabd97a099b531e5a2c7608fef6cc4de15c043567e470bb3311a679f6c0af1819a87d96a337b69a60a",
+   "expected": {
+    "result": "reject",
+    "category_hint": [
+     "INVALID_ARTIFACT"
+    ],
+    "stage": "structure"
+   },
+   "defects": [
+    "wrong kind"
+   ],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true
+  },
+  {
+   "id": "py-resp-valid",
+   "description": "valid response",
+   "operation": "complete-pairing",
+   "receiver": "A",
+   "state": "A-pending",
+   "input_hex": "d28443a10132a058cb8772617271732d653265652e726573706f6e73650158201a6fd3a9cb558dc3d0ce1add5aa7ef86d8d6b09d62496b520efc770e7ae487245820c04e0a24c70da2889caf5979231113aff8e2e108571dde4b89d873786460fb70781a6f72672e617271732e653265652e746573742d766563746f727383015820607ddcead6d77942aee39f5b5f71c4783a03d76a64114db64066c2ef68d5095e5820bf2e4a93eef92bd929615d9ee281d2201401170c945d3b1e25587cf9a36694ac6f68706b652d656432353531392e763158407936cb3ec8e0f5a3d53ca79aff9f592c7f85f994769aca48eeb3a02ccfc74b27c0f1f22a34ee98cc323f54b39a3c91c399fcca274ace22828b716667aa9f9506",
+   "expected": {
+    "result": "accept",
+    "category_hint": []
+   },
+   "defects": [],
+   "spec_refs": [
+    "s6.2"
+   ],
+   "signature_valid": true
+  }
+ ]
+}

@@ -2,7 +2,9 @@
 
 Providers (see docs/feasibility/python.md):
 * HPKE Base DHKEM(X25519,HKDF-SHA256)/HKDF-SHA256/AES-256-GCM, X25519 keys: pyca/cryptography.
-* Ed25519 (pure, RFC 8032): PyNaCl / libsodium.
+* Ed25519 (pure, RFC 8032): PyNaCl / libsodium (verification; point decoding for
+  identity import via ``crypto_core_ed25519_add``, which decodes and checks curve
+  membership without a prime-order-subgroup restriction).
 * SHA-256: hashlib.  CSPRNG: os.urandom.
 
 This module performs no curve arithmetic. It adds the exact byte/integer predicates of
@@ -96,13 +98,52 @@ def ed25519_point_ok(b: bytes) -> bool:
     return b not in ED25519_SMALL_ORDER
 
 
+if not nacl.bindings.has_crypto_core_ed25519:  # minimal libsodium builds lack point decoding
+    raise ImportError("libsodium build without crypto_core_ed25519 cannot enforce section 5.1")
+
+_ED25519_BASE = bytes.fromhex("5866666666666666666666666666666666666666666666666666666666666666")
+
+
+def ed25519_decodes(b: bytes) -> bool:
+    """Provider check that ``b`` decodes to a point on the curve (an x exists, section 5.1).
+
+    libsodium's ``crypto_core_ed25519_add`` decodes both operands with ``ge25519_frombytes``
+    and rejects points not on the curve; unlike ``crypto_core_ed25519_is_valid_point`` and
+    ``crypto_sign_ed25519_pk_to_curve25519`` it does not reject mixed-order points
+    (PY-F04), so it matches the section 5.1 predicate when combined with the byte checks.
+    """
+    try:
+        nacl.bindings.crypto_core_ed25519_add(b, _ED25519_BASE)
+    except (nacl.exceptions.RuntimeError, nacl.exceptions.ValueError, nacl.exceptions.TypeError, ValueError,
+            TypeError):
+        return False
+    return True
+
+
+def ed25519_public_ok(a: bytes) -> bool:
+    """Complete section 5.1 predicate for an Ed25519 public key A (identity import)."""
+    return ed25519_point_ok(a) and ed25519_decodes(a)
+
+
+def ed25519_signature_encoding_ok(signature: bytes) -> bool:
+    """Key-independent signature checks (Rev 3 pre-deferral rule): 64 bytes, S < L,
+    R canonical (y < p, no sign bit with x = 0) and R not one of the small-order encodings.
+    Whether R decodes to a curve point is deliberately NOT checked here (Rev 3 draft
+    section 8.2.1 / SPEC-18): such input is deferred and rejected by the full rerun."""
+    if not isinstance(signature, bytes) or len(signature) != 64:
+        return False
+    if int.from_bytes(signature[32:], "little") >= L:
+        return False
+    return ed25519_point_ok(signature[:32])
+
+
 def check_x25519_public(u: bytes) -> None:
     if not x25519_public_ok(u):
         raise E2EEError(Category.INVALID_KEY, "X25519 public key rejected")
 
 
 def check_ed25519_public(a: bytes) -> None:
-    if not ed25519_point_ok(a):
+    if not ed25519_public_ok(a):
         raise E2EEError(Category.INVALID_KEY, "Ed25519 public key rejected")
 
 

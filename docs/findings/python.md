@@ -1,7 +1,9 @@
 # Findings — independent Python workstream (`ws/python`)
 
-Clean-room implementation from PROTOCOL_V1.md / IMPLEMENTATION_PLAN.md / ARQS_INTEGRATION.md /
-INTEROP_CLI.md (V1 Revision 2) only. No Kotlin code, `spec/` worktree or other branch was read.
+Phase 1 (PY-F01..F22): clean-room implementation from PROTOCOL_V1.md / IMPLEMENTATION_PLAN.md /
+ARQS_INTEGRATION.md / INTEROP_CLI.md (V1 Revision 2) only; no Kotlin code, `spec/` worktree or other
+branch was read. Phase 2 (PY-F23+, after merge into main): the shared corpus `test-vectors/v1`,
+INTEROP_CLI revision 2 and the Rev 3 draft §8.2.1 were consumed; kotlin/ was read but not ported.
 Severity: critical / high / medium / low / info. Class: **spec** = normative-spec ambiguity or
 defect; **impl** = implementation/provider matter; **tool** = tooling. Status: open (needs lead /
 spec review), decided (routine non-normative decision taken and documented), resolved.
@@ -14,7 +16,7 @@ No critical or high finding. No wire-format deviation was introduced.
 | PY-F02 | medium | impl | pyca X25519 import silently masks bit 255 (and would reduce u ≥ p) | resolved (pre-checks) |
 | PY-F03 | medium | impl | pyca/OpenSSL Ed25519 verify does not meet §5.1 (accepts small-order A/R, noncanonical A) | resolved (libsodium + supplementary checks) |
 | PY-F04 | medium | impl | libsodium `crypto_sign_ed25519_pk_to_curve25519` rejects mixed-order keys — unusable as a §5.1 validity check | resolved (not used) |
-| PY-F05 | low | spec | §5.1 "x must exist" for a pairing identity's A cannot be checked without a provider decode | decided |
+| PY-F05 | low | spec | §5.1 "x must exist" for a pairing identity's A cannot be checked without a provider decode | superseded by PY-F24 |
 | PY-F06 | medium | spec | Clock-rollback recovery semantics underspecified | decided, review requested |
 | PY-F07 | low | spec | Categories for self-pairing, approval mismatch, clock failure etc. not in the suggested list | decided |
 | PY-F08 | medium | spec | Deferral GC vs CONSUMED invitations; deadline vs invitation expiry | decided, review requested |
@@ -26,12 +28,20 @@ No critical or high finding. No wire-format deviation was introduced.
 | PY-F14 | info | spec | "Locally detected" message-ID collision on send is undetectable without a sent-ID ledger | decided |
 | PY-F15 | low | spec | MESSAGE_ID_CONFLICT "record diagnostic" | decided |
 | PY-F16 | low | spec | Does `inspect` enforce context equality / self-pairing? | decided |
-| PY-F17 | info | tool | INTEROP_CLI details left open (error JSON, deferral custody in `open`, `--store` position, empty dir) | open (lead reconcile) |
+| PY-F17 | info | tool | INTEROP_CLI details left open (error JSON, deferral custody in `open`, `--store` position, empty dir) | resolved (INTEROP_CLI rev 2, see PY-F27) |
 | PY-F18 | low | impl | Private-key memory cannot be zeroized in CPython; SQLite keys unprotected without a protector | accepted limitation |
 | PY-F19 | low | spec | Key-reuse check scope ("distinct known peer identities") | decided |
 | PY-F20 | info | impl | Responder collision index cannot be exercised with real artifacts using deterministic signers | accepted (test models it) |
 | PY-F21 | info | impl | Python 3.10/3.11/3.13 untested; hypothesis 6.170.15 needs ≥ 3.11 | open |
 | PY-F22 | low | spec | Monotonic evidence and test clock | decided |
+| PY-F23 | low | corpus | 7 `complete-pairing` cases with `stage: pairing` lack `rejected_by`, although strict inspection cannot detect them | open (corpus fix proposed) |
+| PY-F24 | medium | impl | Identity import did not check Ed25519 A decodability on its own (relied on self-signature); corpus entry `ed25519-pk-not-on-curve` exposed it | resolved |
+| PY-F25 | low | spec | Pre-deferral: canonical R that does not decode (SPEC-18) | decided (follow draft: not checked; deferred, rejected on rerun) |
+| PY-F26 | info | tool | verify-vectors' strict-inspection check must be operation-aware (artifact kind) | resolved |
+| PY-F27 | info | impl | INTEROP_CLI rev 2 conformance changes (cancel non-idempotent, no custody in `open`, exit codes, relocatable stores) | resolved |
+| PY-F28 | low | impl | Rev 3 §8.2.1 pre-deferral implementation; `open` checks capacity, `defer` passes rejections through | resolved |
+| PY-F29 | low | spec | K-07: replacement may name an ACTIVE relationship with a different peer identity | decided (same as Kotlin) |
+| PY-F30 | info | tool | Cross-tool checks of `generated/python`; harness name collision; Kotlin verify-vectors not yet SCHEMA-based | info |
 
 ## Entries
 
@@ -197,3 +207,98 @@ untested on 3.10/3.11/3.13; hypothesis 6.170.15 requires ≥ 3.11 (test-only).
 Monotonic domain = Linux `boot_id`; values compared only within the same domain; elapsed ≥
 lifetime is sufficient for expiry. `CLOCK_MONOTONIC` excludes suspend time, so it can only make
 expiry later than wall time, never earlier (wall time still governs).
+
+### PY-F23 — corpus: missing `rejected_by` on local-state completion cases (low, corpus, open)
+SCHEMA.md: without `expected.rejected_by` "the input must also fail strict inspection". Seven
+`negative-artifacts.json` `complete-pairing` cases with `stage: "pairing"` have no `rejected_by`:
+`resp-wrong-invitation-hash`, `resp-wrong-invitation-id`, `resp-hash-of-text`, `resp-hash-of-payload`,
+`resp-hash-of-untagged`, `resp-self-pairing`, `resp-reuses-initiator-x25519`. Each is a well-formed,
+validly self-signed response in the right context; only the initiator's local state (pending
+invitation hash, own keys) reveals the defect, and INTEROP_CLI rev 2 says `inspect` MAY (not must)
+report self-pairing/key reuse. The analogous `accept-invitation` cases (`inv-self-pairing`,
+`inv-id-*-equals-receiver`) do carry `rejected_by: ["accept-invitation"]`. Python's `complete`
+rejects all seven (normative `result` matches). Verifier handling: for `stage: pairing` cases without
+`rejected_by`, an accepting strict inspection is reported in `notes`, not as a failure (the normative
+`result` is still enforced; the inspection requirement stays enforced for every other stage).
+Proposed fix: add `"rejected_by": ["complete-pairing"]` to those seven cases.
+
+### PY-F24 — Ed25519 A decodability at identity import (medium, impl, resolved)
+Evidence: running `test-vectors/v1/key-validation.json` through the identity-import path
+(`wire.Identity.validate`) failed exactly one entry, `ed25519-pk-not-on-curve` (canonical y, not small
+order, no x): the phase-1 predicate was byte-only (PY-F05) and relied on the mandatory self-signature
+verification (libsodium decodes A) to reject such keys. Artifacts were therefore never accepted with
+such a key (every artifact corpus case passed before the fix), but the import predicate itself was
+weaker than §5.1. Fix: `crypto.ed25519_decodes` uses libsodium `crypto_core_ed25519_add(A, B)`, which
+decodes with `ge25519_frombytes` + on-curve check and — unlike `crypto_core_ed25519_is_valid_point`
+and `crypto_sign_ed25519_pk_to_curve25519` (PY-F04) — imposes no prime-order-subgroup restriction, so
+mixed-order keys stay accepted. `check_ed25519_public` = byte checks AND decoding. Import fails if
+the libsodium build lacks `crypto_core_ed25519`. Verified: all 51 ed25519_public, 44 signature,
+518 Wycheproof x25519, 210 Wycheproof ed25519 and 12 speccheck entries (`tests/test_key_validation.py`).
+
+### PY-F25 — canonical but undecodable R before deferral (low, spec, decided)
+§8.2.1 item 7 lists byte/integer checks for R (y < p, sign bit with x = 0, small order). Whether a
+canonical R with no valid x must also be rejected before deferral is SPEC-18 (awaiting approval).
+Python briefly rejected it (decoding needs no sender key), then followed the lead's instruction and
+the draft: `crypto.ed25519_signature_encoding_ok` checks length, S < L, canonical y, x=0 sign bit and
+the small-order encodings only; such input is PAIRING_DEFERRED and rejected (INVALID_SIGNATURE) by
+the full §8.1 rerun after pairing (`tests/test_predeferral.py::test_canonical_R_not_on_curve_is_deferred_then_rejected`,
+generated case `pd-sig-R-not-on-curve`). Changing this later is a one-line switch to
+`ed25519_public_ok(R)`.
+
+### PY-F26 — operation-aware strict inspection in verify-vectors (info, tool, resolved)
+First run of the new verifier against the spec corpus: 1 failure, `resp-is-the-invitation:inspect-rejects`
+(the valid invitation offered to `complete-pairing`). `E2EE.inspect_artifact` is kind-agnostic (the
+CLI `inspect` reports `kind`), so the verifier now treats a wrong artifact kind for the operation as a
+failed strict inspection. Verifier bug, not an engine or corpus defect (`complete` always rejected it).
+
+### PY-F27 — INTEROP_CLI revision 2 conformance (info, impl, resolved)
+`--store` before (or after) the subcommand; `verify-vectors` needs no store and emits
+`{"passed","failed","files","skipped","failures"}` (+ informative `category_hint_mismatches`, `notes`),
+exit 0 iff failed = 0 and ≥ 1 recognised file, else 2 (1 for a non-directory). `open`: no custody
+(the CLI no longer calls `defer`/`release_deferred`), exit 0/2/1 per outcome table, `category` null for
+ACCEPTED/DUPLICATE, IDs iff verified under the pinned key. `cancel-invitation` of a non-PENDING
+invitation now fails (exit 2, `PAIRING_CANCELLED` / `PAIRING_EXPIRED` / `PAIRING_ALREADY_USED`); this
+changed the library too (`E2EE.cancel_invitation` was idempotent for CANCELLED). New
+`acknowledge-clock` → `{"ok":true,"retired_invitations":N}` (`acknowledge_clock_correction()` now returns
+N). Non-`open` TRANSIENT failures exit 1. Stores: every opened `SqliteStore` is closed before exit, so
+SQLite checkpoints and removes `-wal`/`-shm`; the directory holds only `TEST-ONLY-INSECURE` and
+`state.sqlite3`, contains no absolute paths, and a copy is an independent equivalent store (tested).
+Categories: structural envelope/inner-message failures are now `INVALID_ARTIFACT` (suggested name)
+instead of the local `INVALID_ENCODING` (remaining category-hint differences in the corpus run: 5,
+all multiply-invalid or local names, e.g. SENDER_MISMATCH, UNKNOWN_INVITATION).
+
+### PY-F28 — Rev 3 pre-deferral rule (low, impl, resolved)
+`E2EE.open` now runs, for an inner relationship ID with no relationship record (ACTIVE or tombstone):
+key-independent signature checks (64 bytes, S < L, R canonical, R not small order) and then, in one
+store transaction, the eligible-invitation evaluation (clock gate, expiry sweep) and deferral
+capacity (count/bytes including markers, or this exact ciphertext already in live custody; a terminal
+marker for it → PAIRING_EXPIRED). Earlier steps already covered size/canonical envelope, version/
+profile/recipient, strict `enc` + HPKE, canonical COSE/inner message, context/recipient/profile,
+ID lengths and payload limit. A relationship-ID match with a REVOKED record is PEER_REVOKED; the inner
+sender ID is never used to reject. Phase-1 gaps closed: S/R checks were only done at verification
+(i.e. never for unknown relationships) and capacity only in `defer`. `defer()` re-checks atomically
+and now returns an unverified non-deferred `OpenResult` unchanged instead of raising. `open` may
+garbage-collect expired deferral entries (a security-state mutation alongside the §6.1 expiry
+persistence already noted in K-08). `reprocess_deferred()` reruns full `open`. Tests:
+`tests/test_predeferral.py` (25), spec corpus `env-predefer-*` (10) and generated `pd-*` cases.
+
+### PY-F29 — K-07 replacement target (low, spec, decided)
+Python's `_resolve_replacement` (unchanged since phase 1) has the same semantics as Kotlin: the
+`replace` argument may name any ACTIVE relationship of the local identity, including one with a
+different peer identity (identity replacement after a peer reinstall changes the identity ID). If an
+ACTIVE relationship with the same peer identity exists it must be exactly the one named; otherwise
+APPROVAL_MISMATCH (Kotlin: STATE_CHANGED). With no `replace` and an ACTIVE same-peer relationship →
+PAIRING_CONFLICT. Naming a REVOKED/unknown relationship → APPROVAL_MISMATCH. The named relationship is
+revoked atomically with the new one's creation. Proposed: confirm in §6.4.
+
+### PY-F30 — cross-tool observations (info, tool)
+(1) `test-vectors/generator/verify_fixtures.py` (spec's independent cbor2/OpenSSL re-derivation and JSON
+Schema validation), run via import with `V1` pointed at a copy of `generated/python` plus
+`fixtures.schema.json`: all 178 schema/re-derivation checks pass; its final assertion
+(`env-enc-high-bit` hazard reproduced) is specific to the spec corpus and not applicable.
+(2) `interop/harness.py` with identical `--a-name`/`--b-name` aborts (`FileExistsError`, per-direction
+work dirs collide); use distinct names. (3) Kotlin CLI (`installDist --offline`, 2026-11-30): the
+Kotlin↔Python harness passes 39/40; the one failure is Kotlin's own `verify-vectors`, which still reads
+its provisional `arqs-e2ee-fixtures/kotlin-1` format (K-11). (4) A same-length `sed -i` edit within
+the same second left a stale `__pycache__` .pyc (CPython mtime+size validation) during development;
+re-runs were done after clearing caches.
