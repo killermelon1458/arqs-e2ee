@@ -171,3 +171,84 @@ def test_cddl_degraded_validation():
     p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "cddl_check.py"), doc, FIX],
                        capture_output=True, text=True)
     assert p.returncode == 0, p.stdout
+
+
+def _pair_cli(tmp_path, env=None):
+    A, B = str(tmp_path / "a"), str(tmp_path / "b")
+    ia = j(cli("--store", A, "init", "--context", "c1", env=env, check=0))
+    ib = j(cli("--store", B, "init", "--context", "c1", env=env, check=0))
+    inv = cli("--store", A, "invite", env=env, check=0).stdout.strip()
+    resp = cli("--store", B, "accept", inv, "--approve", ia["identity_id"], env=env, check=0).stdout.strip()
+    rid = j(cli("--store", A, "complete", resp, "--approve", ib["identity_id"], env=env, check=0))["relationship_id"]
+    return A, B, ia, ib, rid
+
+
+def test_cli_rev2_cancel_revoke_seal_exit_codes(tmp_path):
+    A, B, ia, ib, rid = _pair_cli(tmp_path)
+    inv = cli("--store", A, "invite", check=0).stdout.strip()
+    iid = j(cli("--store", B, "inspect", inv, check=0))["invitation_id"]
+    assert j(cli("--store", A, "cancel-invitation", iid, check=0)) == {"invitation_id": iid, "state": "CANCELLED"}
+    r = j(cli("--store", A, "cancel-invitation", iid, check=2))  # non-PENDING -> exit 2
+    assert r["outcome"] == "PERMANENT_REJECT"
+    j(cli("--store", A, "cancel-invitation", "ab" * 32, check=2))  # unknown
+    assert j(cli("--store", B, "revoke", rid, check=0)) == {"relationship_id": rid, "state": "REVOKED"}
+    assert j(cli("--store", B, "revoke", rid, check=0)) == {"relationship_id": rid, "state": "REVOKED"}
+    assert j(cli("--store", B, "revoke", "cd" * 32, check=2))["outcome"] == "PERMANENT_REJECT"
+    (tmp_path / "p").write_bytes(b"x")
+    assert j(cli("--store", B, "seal", rid, str(tmp_path / "p"), str(tmp_path / "e"), check=2))["category"] == \
+        "PEER_REVOKED"
+    assert j(cli("--store", B, "seal", "ef" * 32, str(tmp_path / "p"), str(tmp_path / "e"), check=2))[
+        "outcome"] == "PERMANENT_REJECT"
+    (tmp_path / "big").write_bytes(b"\x00" * (1_048_576 + 1))
+    assert j(cli("--store", A, "seal", rid, str(tmp_path / "big"), str(tmp_path / "e"), check=2))["category"] == \
+        "PAYLOAD_TOO_LARGE"
+    peers = j(cli("--store", A, "peers", check=0))["relationships"]
+    assert peers == [{"relationship_id": rid, "peer_identity_id": ib["identity_id"], "state": "ACTIVE",
+                      "role": "initiator"}]
+
+
+def test_cli_acknowledge_clock(tmp_path):
+    A = str(tmp_path / "a")
+    t = {"ARQS_E2EE_TEST_NOW_EPOCH_MS": "1800000000000"}
+    j(cli("--store", A, "init", "--context", "c1", env=t, check=0))
+    cli("--store", A, "invite", env=t, check=0)
+    cli("--store", A, "invite", env=t, check=0)
+    back = {"ARQS_E2EE_TEST_NOW_EPOCH_MS": "1799999990000"}
+    assert j(cli("--store", A, "invite", env=back, check=2)) == {"outcome": "PERMANENT_REJECT",
+                                                                 "category": "CLOCK_UNRELIABLE"}
+    later = {"ARQS_E2EE_TEST_NOW_EPOCH_MS": "1800000100000"}
+    assert j(cli("--store", A, "invite", env=later, check=2))["category"] == "CLOCK_UNRELIABLE"  # until ack
+    assert j(cli("--store", A, "acknowledge-clock", env=back, check=0)) == {"ok": True, "retired_invitations": 0}
+    assert cli("--store", A, "invite", env=back, check=0).stdout.startswith("e2ee1:")
+    assert j(cli("--store", A, "acknowledge-clock", env=back, check=0)) == {"ok": True, "retired_invitations": 1}
+
+
+def test_cli_store_relocatable_and_open_no_custody(tmp_path):
+    import shutil
+    A, B, ia, ib, rid = _pair_cli(tmp_path)
+    snap = str(tmp_path / "b-copy")
+    shutil.copytree(B, snap)
+    assert j(cli("--store", snap, "identity", check=0)) == j(cli("--store", B, "identity", check=0))
+    (tmp_path / "p").write_bytes(b"payload")
+    cli("--store", A, "seal", rid, str(tmp_path / "p"), str(tmp_path / "e"), check=0)
+    assert j(cli("--store", B, "open", str(tmp_path / "e"), str(tmp_path / "o1"), check=0))["outcome"] == "ACCEPTED"
+    # the copy is independent: its replay ledger has not seen the message
+    assert j(cli("--store", snap, "open", str(tmp_path / "e"), str(tmp_path / "o2"), check=0))["outcome"] == \
+        "ACCEPTED"
+    assert (tmp_path / "o2").read_bytes() == b"payload"
+    # no WAL/journal left behind after a command (complete self-contained directory)
+    assert sorted(os.listdir(B)) == ["TEST-ONLY-INSECURE", "state.sqlite3"]
+    # unknown relationship + pending invitation: PAIRING_DEFERRED, exit 2, no custody recorded
+    C = str(tmp_path / "c")
+    j(cli("--store", C, "init", "--context", "c1", check=0))
+    inv_c = cli("--store", C, "invite", check=0).stdout.strip()
+    ic = j(cli("--store", C, "identity", check=0))
+    resp = cli("--store", A, "accept", inv_c, "--approve", ic["identity_id"], check=0).stdout.strip()
+    rid_ac = [p for p in j(cli("--store", A, "peers", check=0))["relationships"] if p["role"] == "responder"][0]
+    cli("--store", A, "seal", rid_ac["relationship_id"], str(tmp_path / "p"), str(tmp_path / "e2"), check=0)
+    r = j(cli("--store", C, "open", str(tmp_path / "e2"), str(tmp_path / "o3"), check=2))
+    assert r == {"outcome": "PAIRING_DEFERRED", "category": "UNKNOWN_PEER"}
+    assert sqlite3.connect(os.path.join(C, "state.sqlite3")).execute("SELECT COUNT(*) FROM deferred").fetchone() == (0,)
+    assert not (tmp_path / "o3").exists()
+    cli("--store", C, "complete", resp, "--approve", ia["identity_id"], check=0)
+    assert j(cli("--store", C, "open", str(tmp_path / "e2"), str(tmp_path / "o3"), check=0))["outcome"] == "ACCEPTED"

@@ -1,6 +1,6 @@
 """Validate Appendix A CDDL (docs/PROTOCOL_V1.md) and generated fixtures with pycddl (cddl-rs).
 
-    python -I tools/cddl_check.py ../docs/PROTOCOL_V1.md fixtures-out/v1
+    python -I tools/cddl_check.py ../docs/PROTOCOL_V1.md ../test-vectors/v1/generated/python
 TEST TOOLING ONLY (pycddl is not a library dependency).
 """
 import json
