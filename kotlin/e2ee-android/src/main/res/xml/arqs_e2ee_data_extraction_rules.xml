@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ARQS E2EE security state exclusion for Android 12+ (targetSdk >= 31): android:dataExtractionRules.
+  Excludes the standalone security store (keyset blob, trust, pairing, replay, deferral and clock
+  state) from cloud backup AND device-to-device transfer. Note: on Android 12+ android:allowBackup="false"
+  does NOT disable device-to-device transfer, so the <device-transfer> rule is required.
+
+  Use as-is only if the app has no rules of its own:
+      <application android:dataExtractionRules="@xml/arqs_e2ee_data_extraction_rules" ...>
+  Otherwise COPY both <exclude> lines into the app's own rules file (rules files cannot include
+  each other, and a library must not set application attributes). If the security tables live in
+  the app's own database (shared/Room mode), exclude that database too, e.g.
+      <exclude domain="database" path="app.db"/>
+  in BOTH sections. Verify at runtime with BackupExclusion.check(...).
+  Android Keystore keys are never backed up; a restored blob without its key fails as KEY_MISSING.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="no_backup/arqs-e2ee" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="no_backup/arqs-e2ee" />
+    </device-transfer>
+</data-extraction-rules>

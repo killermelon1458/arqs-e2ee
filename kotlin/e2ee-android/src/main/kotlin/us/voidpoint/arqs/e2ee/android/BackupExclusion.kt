@@ -1,0 +1,193 @@
+package us.voidpoint.arqs.e2ee.android
+
+import android.content.Context
+import android.content.pm.ApplicationInfo
+import android.os.Build
+import org.xmlpull.v1.XmlPullParser
+import java.io.File
+
+/**
+ * Runtime verification that ARQS E2EE security state is excluded from Android backup/restore and
+ * device-to-device transfer (PROTOCOL_V1.md §11.2, IMPLEMENTATION_PLAN.md "Android adapter").
+ *
+ * The library cannot read the app's manifest backup attributes portably, so the application passes
+ * the resource IDs it declared (`android:dataExtractionRules`, `android:fullBackupContent`; 0 if
+ * none). The check is static and conservative: it reports an issue unless every relevant
+ * configuration provably excludes every security-state file:
+ *  - Android 12+ / targetSdk >= 31 cloud backup: `allowBackup=false`, the platform `no_backup/`
+ *    exclusion, or a `<cloud-backup>` rule.
+ *  - Android 12+ / targetSdk >= 31 device-to-device transfer: a `<device-transfer>` rule is REQUIRED
+ *    (`allowBackup=false` does not disable it, and the check does not rely on `no_backup/` for it).
+ *  - Android 11 and lower (or targetSdk < 31), cloud and D2D: `allowBackup=false`, `no_backup/`,
+ *    or a `full-backup-content` rule.
+ * All configurations are checked regardless of the current device so that a passing result holds on
+ * every supported release (minSdk 26).
+ */
+public object BackupExclusion {
+
+    /** A file as backup rules address it: domain (`root`, `file`, `database`, `sharedpref`, ...) and relative path. */
+    public class RulePath(public val domain: String, public val path: String) {
+        override fun toString(): String = "$domain:$path"
+        override fun equals(other: Any?): Boolean = other is RulePath && other.domain == domain && other.path == path
+        override fun hashCode(): Int = domain.hashCode() * 31 + path.hashCode()
+    }
+
+    public enum class Section { CLOUD_BACKUP, DEVICE_TRANSFER, LEGACY_FULL_BACKUP }
+
+    /** Parsed include/exclude rules of one section. */
+    public class SectionRules(public val includes: List<RulePath>, public val excludes: List<RulePath>) {
+        /** True if [p] is NOT backed up/transferred under these rules alone. */
+        public fun excludes(p: RulePath): Boolean =
+            excludes.any { covers(it, p) } || (includes.isNotEmpty() && includes.none { covers(it, p) })
+    }
+
+    public class Report internal constructor(
+        public val allowBackup: Boolean,
+        public val targetSdk: Int,
+        public val deviceSdk: Int,
+        public val protectedPaths: List<RulePath>,
+        public val issues: List<String>,
+    ) {
+        /** True if no configuration can back up or transfer security state. */
+        public val isExcluded: Boolean get() = issues.isEmpty()
+        override fun toString(): String = "BackupExclusion.Report(excluded=$isExcluded, issues=$issues)"
+    }
+
+    /** Files that make up a store's state (database plus journal/WAL siblings) as rule paths. */
+    @JvmStatic
+    public fun protectedPaths(context: Context, store: AndroidSqliteSecurityStore): List<RulePath> {
+        val f = store.databaseFile ?: throw IllegalArgumentException("store has no database file")
+        return listOf("", "-journal", "-wal", "-shm").map { toRulePath(context, File(f.path + it)) }
+    }
+
+    /**
+     * Checks that [store]'s files are excluded. [dataExtractionRulesRes] / [fullBackupContentRes]
+     * are the XML resources the app's manifest references (0 = attribute absent).
+     */
+    @JvmStatic
+    public fun check(context: Context, store: AndroidSqliteSecurityStore, dataExtractionRulesRes: Int, fullBackupContentRes: Int): Report =
+        check(context, protectedPaths(context, store), dataExtractionRulesRes, fullBackupContentRes)
+
+    @JvmStatic
+    public fun check(context: Context, paths: List<RulePath>, dataExtractionRulesRes: Int, fullBackupContentRes: Int): Report {
+        val ai = context.applicationInfo
+        val allowBackup = (ai.flags and ApplicationInfo.FLAG_ALLOW_BACKUP) != 0
+        val res = context.resources
+        val modern = if (dataExtractionRulesRes == 0) null else res.getXml(dataExtractionRulesRes).let { x ->
+            try { parseDataExtractionRules(x) } finally { x.close() }
+        }
+        val legacy = if (fullBackupContentRes == 0) null else res.getXml(fullBackupContentRes).let { x ->
+            try { parseFullBackupContent(x) } finally { x.close() }
+        }
+        return evaluate(allowBackup, ai.targetSdkVersion, Build.VERSION.SDK_INT, paths, modern, legacy)
+    }
+
+    internal fun evaluate(
+        allowBackup: Boolean, targetSdk: Int, deviceSdk: Int, paths: List<RulePath>,
+        modern: Map<Section, SectionRules>?, legacy: SectionRules?,
+    ): Report {
+        val issues = ArrayList<String>()
+        for (p in paths) {
+            val noBackupDir = p.domain == "root" && (p.path == "no_backup" || p.path.startsWith("no_backup/"))
+            // Android 12+ with targetSdk >= 31: dataExtractionRules govern.
+            if (targetSdk >= 31) {
+                val cloud = modern?.get(Section.CLOUD_BACKUP)
+                if (allowBackup && !noBackupDir && (cloud == null || !cloud.excludes(p))) {
+                    issues += "cloud backup (Android 12+) may include $p"
+                }
+                val d2d = modern?.get(Section.DEVICE_TRANSFER)
+                if (d2d == null || !d2d.excludes(p)) {
+                    issues += "device-to-device transfer (Android 12+) may include $p; add a <device-transfer> exclude"
+                }
+            }
+            // Android 11 and lower, or targetSdk < 31 on any release: fullBackupContent governs both.
+            if (allowBackup && !noBackupDir && (legacy == null || !legacy.excludes(p))) {
+                issues += "backup/transfer on Android 11 and lower (or targetSdk < 31) may include $p"
+            }
+        }
+        return Report(allowBackup, targetSdk, deviceSdk, paths, issues.distinct())
+    }
+
+    // ---------------------------------------------------------------- parsing (XmlPullParser)
+
+    @JvmStatic
+    public fun parseDataExtractionRules(p: XmlPullParser): Map<Section, SectionRules> {
+        val out = HashMap<Section, SectionRules>()
+        var section: Section? = null
+        var inc = ArrayList<RulePath>(); var exc = ArrayList<RulePath>()
+        while (true) {
+            when (p.next()) {
+                XmlPullParser.END_DOCUMENT -> return out
+                XmlPullParser.START_TAG -> when (p.name) {
+                    "cloud-backup" -> { section = Section.CLOUD_BACKUP; inc = ArrayList(); exc = ArrayList() }
+                    "device-transfer" -> { section = Section.DEVICE_TRANSFER; inc = ArrayList(); exc = ArrayList() }
+                    "include" -> if (section != null) inc += rule(p)
+                    "exclude" -> if (section != null) exc += rule(p)
+                }
+                XmlPullParser.END_TAG -> if ((p.name == "cloud-backup" || p.name == "device-transfer") && section != null) {
+                    out[section] = SectionRules(inc, exc); section = null
+                }
+            }
+        }
+    }
+
+    @JvmStatic
+    public fun parseFullBackupContent(p: XmlPullParser): SectionRules {
+        val inc = ArrayList<RulePath>(); val exc = ArrayList<RulePath>()
+        while (true) {
+            when (p.next()) {
+                XmlPullParser.END_DOCUMENT -> return SectionRules(inc, exc)
+                XmlPullParser.START_TAG -> when (p.name) {
+                    "include" -> inc += rule(p)
+                    "exclude" -> exc += rule(p)
+                }
+            }
+        }
+    }
+
+    private fun rule(p: XmlPullParser): RulePath {
+        var domain = ""; var path = ""
+        for (i in 0 until p.attributeCount) {
+            when (p.getAttributeName(i)) {
+                "domain" -> domain = p.getAttributeValue(i)
+                "path" -> path = p.getAttributeValue(i)
+            }
+        }
+        return RulePath(domain, path)
+    }
+
+    /** Whether [rule] covers [p]; a database rule also covers its -journal/-wal/-shm siblings. */
+    internal fun covers(rule: RulePath, p: RulePath): Boolean {
+        if (rule.domain != p.domain) return false
+        val r = rule.path.trim().trimEnd('/')
+        if (r.isEmpty() || r == ".") return true
+        if (p.path == r || p.path.startsWith("$r/")) return true
+        if (p.domain == "database") return listOf("-journal", "-wal", "-shm").any { p.path == r + it }
+        return false
+    }
+
+    /** Maps an absolute app-private file to its backup-rule domain and relative path. */
+    @JvmStatic
+    public fun toRulePath(context: Context, file: File): RulePath {
+        val c = context.applicationContext
+        val f = file.canonicalFile
+        val dataDir = File(c.applicationInfo.dataDir).canonicalFile
+        val dbDir = c.getDatabasePath("x").parentFile!!.canonicalFile
+        val candidates = listOf(
+            "database" to dbDir,
+            "file" to c.filesDir.canonicalFile,
+            "sharedpref" to File(dataDir, "shared_prefs").canonicalFile,
+            "root" to dataDir,
+        )
+        for ((domain, dir) in candidates) {
+            val rel = relative(dir, f) ?: continue
+            return RulePath(domain, rel)
+        }
+        return RulePath("external-or-unknown", f.path)
+    }
+
+    private fun relative(dir: File, f: File): String? {
+        val d = dir.path.trimEnd('/') + "/"
+        return if (f.path.startsWith(d)) f.path.substring(d.length) else null
+    }
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  ARQS E2EE security state exclusion for Android 11 and lower (and targetSdk < 31 apps):
+  android:fullBackupContent. These rules apply to both cloud backup and device-to-device transfer
+  on those releases. Reference it, or copy the <exclude> into the app's own file:
+      <application android:fullBackupContent="@xml/arqs_e2ee_full_backup_content" ...>
+  Shared/Room mode: also <exclude domain="database" path="app.db"/>.
+-->
+<full-backup-content>
+    <exclude domain="root" path="no_backup/arqs-e2ee" />
+</full-backup-content>

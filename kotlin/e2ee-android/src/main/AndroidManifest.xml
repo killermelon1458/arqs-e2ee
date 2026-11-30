@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The adapter deliberately sets NO <application> attributes (backup rules cannot be merged from a
+  library without overriding the app). The app references or merges the shipped rules:
+  res/xml/arqs_e2ee_data_extraction_rules.xml and res/xml/arqs_e2ee_full_backup_content.xml.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" />
