@@ -15,7 +15,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-test = ["pytest==9.2.0", "hypothesis==6.170.15", "pyhpke==0.6.5"]
+test = ["pytest==9.2.0", "hypothesis==6.170.15", "pyhpke==0.6.5", "pycddl==0.6.4"]
 
 [project.scripts]
 arqs-e2ee-test-cli = "arqs_e2ee.cli:main"

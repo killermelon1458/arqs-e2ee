@@ -151,6 +151,12 @@ def test_cose_variants_rejected(paired):
         "sig-63": encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, inner, sig[:63]])),
         "detached": b"\xd2\x84" + encode(wire.PROTECTED) + b"\xa0\xf6" + encode(sig),
         "trailing": encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, inner, sig])) + b"\x00",
+        "protected-duplicate-key": encode(Tag(18, [bytes.fromhex("a201320132"), EMPTY_MAP, inner,
+                                                   a._sig.sign(encode(["Signature1", bytes.fromhex("a201320132"), b"",
+                                                                       inner]))])),
+        "protected-noncanonical-int": encode(Tag(18, [bytes.fromhex("a1013812"), EMPTY_MAP, inner, sig])),
+        "unprotected-duplicate-keys": b"\xd2\x84" + encode(wire.PROTECTED) + bytes.fromhex("a201010101")
+        + encode(inner) + encode(sig),
     }
     for name, signed in variants.items():
         env = wire.encode_envelope(b.identity_id, crypto.hpke_seal(b._ident.x25519_public, wire.hpke_info(b.identity_id),

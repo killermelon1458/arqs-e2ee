@@ -221,3 +221,13 @@ def test_context_validation():
     for bad in ["", "A" * 129, "-a", ".a", "a b", "a\n", "é", "a/b", "a\x00"]:
         with pytest.raises(E2EEError):
             wire.validate_context(bad)
+
+
+@settings(max_examples=2000, deadline=None)
+@given(st.text(max_size=300) | st.binary(max_size=300).map(lambda b: "e2ee1:" + base64.urlsafe_b64encode(b).decode()))
+def test_fuzz_artifact_text(text):
+    try:
+        out = decode_artifact(text)
+        assert encode_artifact(out) == text.strip(" \t\r\n")
+    except E2EEError:
+        pass

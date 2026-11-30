@@ -139,3 +139,11 @@ def test_verify_detects_corrupted_fixture(tmp_path):
     t["relationship_id"] = "00" * 32
     (d / "transcript.json").write_text(json.dumps(t))
     assert verify_directory(str(d))["failed"] > 0
+
+
+def test_cddl_degraded_validation():
+    pytest.importorskip("pycddl")
+    doc = os.path.join(ROOT, "..", "docs", "PROTOCOL_V1.md")
+    p = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "cddl_check.py"), doc, FIX],
+                       capture_output=True, text=True)
+    assert p.returncode == 0, p.stdout

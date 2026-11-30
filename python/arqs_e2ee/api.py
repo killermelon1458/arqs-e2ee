@@ -819,6 +819,11 @@ class E2EE:
                 return AcceptResult(Outcome.DUPLICATE)
             t.x("INSERT INTO replay VALUES (?,?,?,?,?)", verified.replay_key + (verified.content_digest,))
             return AcceptResult(Outcome.ACCEPTED)
+        except E2EEError as e:
+            return AcceptResult(e.outcome, e.category)
+        except sqlite3.IntegrityError:
+            # lost a concurrent unique insertion: the application must roll back and retry
+            return AcceptResult(Outcome.TRANSIENT, Category.STORAGE_FAILURE)
         except sqlite3.Error:
             return AcceptResult(Outcome.TRANSIENT, Category.STORAGE_FAILURE)
 

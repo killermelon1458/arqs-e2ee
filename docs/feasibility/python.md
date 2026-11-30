@@ -9,7 +9,7 @@ Reproduce:
 
 ```sh
 cd python
-python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.lock   # exact pins below
+python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.lock   # exact pins (see table)
 .venv/bin/python -I tools/feasibility.py tests/vectors/external
 ```
 
@@ -24,6 +24,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.lock   # exac
 | CSPRNG | `os.urandom` / `secrets.token_bytes` (getrandom(2)) | stdlib | PSF | — | — |
 | Test-only deterministic HPKE (fixtures) | pyhpke (pure-Python HPKE key schedule over pyca/cryptography primitives) | 0.6.5 (2026-07-16) | MIT | >=3.10,<4 | none |
 | Tests | pytest 9.2.0 (MIT), hypothesis 6.170.15 (MPL-2.0, requires >=3.11) | | | | none |
+| CDDL tooling | pycddl 0.6.4 (cddl-rs 0.9.5; MIT; 2025-06-11) — defects, degraded mode only (findings PY-F10) | | | | none |
 
 Library minimum: Python 3.10 (pyhpke and pytest floor; cryptography supports it). Only CPython
 3.12.3 was available and executed here; 3.10/3.11/3.13 are untested.
