@@ -17,12 +17,25 @@ records this choice and refuses to reopen with a different protector). Productio
 deployments must supply a protector backed by OS credential storage, e.g.
 ``AesGcmKeyProtector`` with a wrapping key obtained from a keyring/HSM. The protector
 binds each wrapped key to its storage record via a label used as AEAD associated data.
+A wrapped key-check constant (``meta`` row ``key_check``) lets a wrong wrapping key be
+reported as KEY_UNAVAILABLE (transient) rather than STATE_CORRUPT (see ``E2EE.load``).
+
+Files and deleted key material
+------------------------------
+``SqliteStore`` creates the database file with mode 0600 (SQLite gives ``-wal``/``-shm`` the
+same mode) and, on POSIX, refuses to open a store whose database, ``-wal`` or ``-shm`` file is
+accessible to group or others (INVALID_ARGUMENT; fix with ``chmod 600``). Every connection
+sets ``PRAGMA secure_delete=ON`` so deleted rows (e.g. retired private keys) are zeroed in
+database pages, and ``scrub_after_key_deletion`` truncates the WAL after an identity reset
+(best effort: a concurrent reader can delay truncation until a later checkpoint). Copies in
+filesystem free blocks, backups or snapshots are outside the library's control.
 """
 from __future__ import annotations
 
 import contextlib
 import os
 import sqlite3
+import stat
 import threading
 from typing import Callable, Iterator, Protocol
 
@@ -209,6 +222,9 @@ class _SqlStoreBase:
             conn.execute("ROLLBACK")
             raise
 
+    def scrub_after_key_deletion(self) -> None:
+        """Remove older page images of deleted key material from journal files (best effort)."""
+
     def fault(self, point: str) -> None:
         if self.fault_hook is not None:
             self.fault_hook(point)
@@ -248,24 +264,54 @@ class SqliteStore(_SqlStoreBase):
             raise E2EEError(Category.INVALID_ARGUMENT, "a KeyProtector must be selected explicitly")
         self.path = os.fspath(path)
         self.key_protector = key_protector
-        if not create and not os.path.exists(self.path):
-            raise E2EEError(Category.NOT_INITIALIZED, "store does not exist")
+        if not os.path.exists(self.path):
+            if not create:
+                raise E2EEError(Category.NOT_INITIALIZED, "store does not exist")
+            try:
+                fd = os.open(self.path, os.O_RDWR | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), 0o600)
+                os.close(fd)
+            except FileExistsError:
+                pass
+            except OSError:
+                raise StorageError("cannot create store file") from None
+        self._check_permissions()
         self._local = threading.local()
         try:
             self._init_schema(self._connection())
         except sqlite3.Error as e:
             raise _translate(e) from None
 
+    def _check_permissions(self) -> None:
+        if os.name != "posix":
+            return
+        for f in (self.path, self.path + "-wal", self.path + "-shm"):
+            try:
+                st = os.stat(f)
+            except FileNotFoundError:
+                continue
+            except OSError:
+                raise StorageError("cannot stat store file") from None
+            if stat.S_IMODE(st.st_mode) & 0o077:
+                raise E2EEError(Category.INVALID_ARGUMENT,
+                                "store file is accessible to group/others; restrict it to mode 0600")
+
     def _connection(self) -> sqlite3.Connection:
         c = getattr(self._local, "conn", None)
         if c is None or getattr(self._local, "pid", None) != os.getpid():
             c = sqlite3.connect(self.path, isolation_level=None, timeout=_BUSY_TIMEOUT_MS / 1000)
             c.execute(f"PRAGMA busy_timeout={_BUSY_TIMEOUT_MS}")
+            c.execute("PRAGMA secure_delete=ON")
             c.execute("PRAGMA journal_mode=WAL")
             c.execute("PRAGMA synchronous=FULL")
             self._local.conn = c
             self._local.pid = os.getpid()
         return c
+
+    def scrub_after_key_deletion(self) -> None:
+        try:
+            self._connection().execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
+        except sqlite3.Error:
+            pass  # best effort; a later checkpoint overwrites the frames
 
     def close(self) -> None:
         """Close this thread's connection (other threads' connections close on GC)."""
@@ -278,6 +324,7 @@ class SqliteStore(_SqlStoreBase):
         """A new connection to the same database for application tables (autocommit mode)."""
         c = sqlite3.connect(self.path, isolation_level=None, timeout=_BUSY_TIMEOUT_MS / 1000)
         c.execute(f"PRAGMA busy_timeout={_BUSY_TIMEOUT_MS}")
+        c.execute("PRAGMA secure_delete=ON")
         c.execute("PRAGMA synchronous=FULL")
         return c
 
@@ -291,6 +338,7 @@ class InMemoryTestStore(_SqlStoreBase):
     def __init__(self, *, key_protector: KeyProtector | None = None) -> None:
         self.key_protector = key_protector or InsecurePlaintextKeys()
         self._conn = sqlite3.connect(":memory:", isolation_level=None, check_same_thread=False)
+        self._conn.execute("PRAGMA secure_delete=ON")
         self._rlock = threading.RLock()
         self._init_schema(self._conn)
 

@@ -210,15 +210,18 @@ def relationship_id(invitation_signed: bytes, response_signed: bytes) -> bytes:
 
 @dataclasses.dataclass(frozen=True)
 class InnerMessage:
-    signed_bytes: bytes
-    payload_bytes: bytes  # canonical_inner_message_bytes
-    signature: bytes
+    """Parsed but UNVERIFIED inner message. Byte fields carrying (unverified) plaintext are
+    excluded from ``repr`` so logging the object cannot leak it (PYR-F7)."""
+
+    signed_bytes: bytes = dataclasses.field(repr=False)
+    payload_bytes: bytes = dataclasses.field(repr=False)  # canonical_inner_message_bytes
+    signature: bytes = dataclasses.field(repr=False)
     context: str
     relationship_id: bytes
     sender_identity_id: bytes
     recipient_identity_id: bytes
     message_id: bytes
-    application_payload: bytes
+    application_payload: bytes = dataclasses.field(repr=False)
 
 
 def message_payload(context: str, rel: bytes, sender: bytes, recipient: bytes, mid: bytes, app_payload: bytes) -> bytes:
