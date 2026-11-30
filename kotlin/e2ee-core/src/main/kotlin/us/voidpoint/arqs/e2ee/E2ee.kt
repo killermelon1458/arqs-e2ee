@@ -623,7 +623,7 @@ public class E2ee private constructor(
             else -> E2eeException(ErrorCategory.STORAGE_FAILURE, "storage unavailable", e)
         }
 
-        private fun keyAad(ctx: String, x: ByteArray, ed: ByteArray): ByteArray {
+        internal fun keyAad(ctx: String, x: ByteArray, ed: ByteArray): ByteArray {
             val w = CborWriter().array(4).text("arqs-e2ee.local-keys").uint(1).text(ctx)
             return Wire.writeIdentity(w, x, ed).toByteArray()
         }

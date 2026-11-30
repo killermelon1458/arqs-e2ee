@@ -31,4 +31,11 @@ tasks.named<JavaCompile>("compileTestJava") { options.release.set(17) }
 
 dependencies {
     api(project(":e2ee-core"))
+    // Test-only tooling: raw-key fixture generation/verification and deterministic HPKE (BC).
+    implementation(libs.tink)
+    implementation(libs.bcprov)
+    implementation(libs.gson)
+    testImplementation(platform(libs.junit.bom))
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.launcher)
 }

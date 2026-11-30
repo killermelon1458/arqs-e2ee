@@ -1,12 +1,13 @@
 # This is a Gradle generated file for dependency locking.
 # Manual edits can break the build and are not advised.
 # This file is expected to be part of source control.
-com.google.code.findbugs:jsr305:3.0.2=runtimeClasspath,testRuntimeClasspath
-com.google.code.gson:gson:2.13.2=runtimeClasspath,testRuntimeClasspath
-com.google.crypto.tink:tink:1.24.0=runtimeClasspath,testRuntimeClasspath
-com.google.errorprone:error_prone_annotations:2.41.0=runtimeClasspath,testRuntimeClasspath
-com.google.protobuf:protobuf-java:4.33.6=runtimeClasspath,testRuntimeClasspath
+com.google.code.findbugs:jsr305:3.0.2=compileClasspath,runtimeClasspath,testRuntimeClasspath
+com.google.code.gson:gson:2.13.2=compileClasspath,runtimeClasspath,testRuntimeClasspath
+com.google.crypto.tink:tink:1.24.0=compileClasspath,runtimeClasspath,testRuntimeClasspath
+com.google.errorprone:error_prone_annotations:2.41.0=compileClasspath,runtimeClasspath,testRuntimeClasspath
+com.google.protobuf:protobuf-java:4.33.6=compileClasspath,runtimeClasspath,testRuntimeClasspath
 io.github.java-diff-utils:java-diff-utils:4.12=kotlinInternalAbiValidation
+org.bouncycastle:bcprov-jdk18on:1.87=compileClasspath
 org.jetbrains.kotlin:abi-tools-api:2.2.10=kotlinInternalAbiValidation
 org.jetbrains.kotlin:abi-tools:2.2.10=kotlinInternalAbiValidation
 org.jetbrains.kotlin:kotlin-build-tools-api:2.2.10=kotlinBuildToolsApiClasspath
