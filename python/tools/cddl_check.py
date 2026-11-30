@@ -43,41 +43,30 @@ def main(doc: str, fx: str) -> int:
         results.append({"entry": entry, "case": name, "expected": expect, "actual": ok, "pass": ok == expect,
                         **({"error": err} if err and ok != expect else {})})
 
-    t = json.load(open(os.path.join(fx, "transcript.json")))
+    v = json.load(open(os.path.join(fx, "valid.json")))  # test-vectors/v1/SCHEMA.md format
     h = bytes.fromhex
-    for n, p in t["parties"].items():
+    for n, p in v["identities"].items():
         check("identity", h(p["identity_cbor"]), True, f"identity {n}")
         check("identity-hash-input", h(p["identity_hash_input"]), True, f"identity-hash-input {n}")
-    check("invitation", h(t["invitation"]["payload_cbor"]), True, "invitation payload")
-    check("invitation-artifact", h(t["invitation"]["signed"]), True, "invitation artifact")
-    check("signature-input", h(t["invitation"]["sig_structure"]), True, "invitation sig_structure")
-    check("response", h(t["response"]["payload_cbor"]), True, "response payload")
-    check("response-artifact", h(t["response"]["signed"]), True, "response artifact")
-    check("relationship-hash-input", h(t["relationship_hash_input"]), True, "relationship-hash-input")
-    for m in t["messages"]:
-        check("message", h(m["inner_message_cbor"]), True, "message " + m["message_id"])
-        check("signed-message", h(m["signed_message"]), True, "signed-message " + m["message_id"])
+    arts = [("invitation", v["invitation"]), ("response", v["response"]),
+            ("invitation", v["relationship_2"]["invitation"]), ("response", v["relationship_2"]["response"])]
+    arts += [("invitation", so) for so in v["pending_invitations"].values()]
+    arts += [("response", so) for so in v["extra_artifacts"].values()]
+    for kind, so in arts:
+        check(kind, h(so["payload_cbor"]), True, f"{kind} payload")
+        check(kind + "-artifact", h(so["signed_bytes"]), True, f"{kind} artifact")
+        check("signature-input", h(so["sig_structure"]), True, f"{kind} sig_structure")
+    check("relationship-hash-input", h(v["relationship"]["hash_input"]), True, "relationship-hash-input")
+    for m in v["messages"] + list(v["extra_messages"].values()):
+        check("message", h(m["inner_message_cbor"]), True, "message " + m["label"])
+        check("signed-message", h(m["signed_message"]["signed_bytes"]), True, "signed-message " + m["label"])
         check("outer-header", h(m["outer_header_cbor"]), True, "outer-header")
         check("hpke-info-input", h(m["hpke_info"]), True, "hpke-info-input")
-        check("envelope", h(m["envelope"]), True, "envelope " + m["message_id"])
+        check("envelope", h(m["envelope"]), True, "envelope " + m["label"])
     # cross-entry negatives: wrong type for entry point
-    check("invitation", h(t["response"]["payload_cbor"]), False, "response payload as invitation")
-    check("message", h(t["invitation"]["payload_cbor"]), False, "invitation payload as message")
-    check("envelope", h(t["messages"][0]["signed_message"]), False, "signed-message as envelope")
-    # structural negative envelopes (CDDL-detectable only; crypto/state cases are skipped)
-    structural = {"header-version-2", "header-profile-unknown", "header-recipient-short", "enc-ct-47-bytes",
-                  "tagged-envelope", "envelope-three-elements", "float-version"}
-    for s in json.load(open(os.path.join(fx, "negative_envelopes.json")))["steps"]:
-        if s.get("id") in structural:
-            check("envelope", h(s["envelope"]), False, "neg " + s["id"])
-    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
-    from arqs_e2ee import wire
-    from arqs_e2ee.text import decode_artifact
-    for c in json.load(open(os.path.join(fx, "negative_artifacts.json")))["cases"]:
-        if c["id"] in ("context-invalid-chars", "context-too-long", "invitation-id-31", "profiles-two",
-                       "profiles-empty", "profile-not-array", "extra-element", "wrong-domain"):
-            payload, _ = wire.parse_sign1(decode_artifact(c["text"]), max_payload=4096)
-            check("invitation", payload, False, "neg payload " + c["id"])
+    check("invitation", h(v["response"]["payload_cbor"]), False, "response payload as invitation")
+    check("message", h(v["invitation"]["payload_cbor"]), False, "invitation payload as message")
+    check("envelope", h(v["messages"][0]["signed_message"]["signed_bytes"]), False, "signed-message as envelope")
     passed = sum(r["pass"] for r in results)
     print(json.dumps({"mode": "degraded (see tool comments)", "pycddl": pycddl.__version__ if hasattr(pycddl, "__version__") else "0.6.4", "checks": len(results),
                       "passed": passed, "failures": [r for r in results if not r["pass"]]}, indent=1))

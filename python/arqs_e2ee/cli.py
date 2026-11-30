@@ -32,6 +32,9 @@ class UsageError(Exception):
     pass
 
 
+_OPEN_STORES: list[SqliteStore] = []
+
+
 def _clock():
     v = os.environ.get("ARQS_E2EE_TEST_NOW_EPOCH_MS")
     if v is None:
@@ -56,7 +59,20 @@ def _open_store(d: str) -> SqliteStore:
         raise UsageError("--store is required")
     if not os.path.isfile(os.path.join(d, MARKER)) or not os.path.isfile(os.path.join(d, DB_NAME)):
         raise UsageError("store does not exist (run init)")
-    return SqliteStore(os.path.join(d, DB_NAME), key_protector=InsecurePlaintextKeys())
+    st = SqliteStore(os.path.join(d, DB_NAME), key_protector=InsecurePlaintextKeys())
+    _OPEN_STORES.append(st)
+    return st
+
+
+def _close_stores() -> None:
+    """Close (and so checkpoint) every store before exit: the directory is then a complete,
+    self-contained, relocatable copy (INTEROP_CLI rev 2). Paths are never stored inside."""
+    while _OPEN_STORES:
+        st = _OPEN_STORES.pop()
+        try:
+            st.close()
+        except Exception:  # noqa: BLE001 - best effort; the data is already committed
+            pass
 
 
 def _engine(d: str) -> E2EE:
@@ -109,6 +125,12 @@ def cmd_cancel(a) -> int:  # noqa: ANN001
     inv = _hex32(a.invitation_id, "INVITATION_ID_HEX")
     st = _engine(a.store).cancel_invitation(inv)
     _out({"invitation_id": inv.hex(), "state": st})
+    return 0
+
+
+def cmd_ack_clock(a) -> int:  # noqa: ANN001
+    n = _engine(a.store).acknowledge_clock_correction()
+    _out({"ok": True, "retired_invitations": n})
     return 0
 
 
@@ -179,20 +201,23 @@ def _write_atomic(path: str, data: bytes) -> None:
         raise
 
 
+def _exit_for(outcome: Outcome) -> int:
+    if outcome in (Outcome.ACCEPTED, Outcome.DUPLICATE):
+        return 0
+    if outcome is Outcome.TRANSIENT:
+        return 1
+    return 2  # PERMANENT_REJECT, PAIRING_DEFERRED, IDENTITY_UNAVAILABLE
+
+
 def cmd_open(a) -> int:  # noqa: ANN001
+    """open + transactional acceptance. The CLI takes no custody of deferred envelopes."""
     eng = _engine(a.store)
     with open(a.in_file, "rb") as f:
-        data = f.read(eng.limits.max_envelope + 1)
+        data = f.read(eng.limits.max_envelope + 1)  # bounded read; oversize is rejected by open
     r = eng.open(data)
-    out: dict = {}
     if r.verified is None:
-        outcome, category = r.outcome, r.category
-        if outcome is Outcome.PAIRING_DEFERRED:
-            d = eng.defer(data, r)
-            outcome, category = d.outcome, d.category
-        out = {"outcome": outcome.value, "category": category.value if category else None}
-        _out(out)
-        return 2
+        _out({"outcome": r.outcome.value, "category": r.category.value if r.category else None})
+        return _exit_for(r.outcome)
     v = r.verified
     store = eng._store  # noqa: SLF001 - CLI owns its store
     conn = store._connection()  # noqa: SLF001
@@ -203,26 +228,28 @@ def cmd_open(a) -> int:  # noqa: ANN001
         c.execute("INSERT INTO cli_inbox VALUES (?,?)", (key, ver.payload))
 
     res = eng.accept_verified(v, write_inbox)
-    out = {"outcome": res.outcome.value, "category": res.category.value if res.category else None,
+    # IDs are printed because the signature verified under the pinned key (any outcome).
+    out = {"outcome": res.outcome.value,
+           "category": None if res.outcome in (Outcome.ACCEPTED, Outcome.DUPLICATE) or res.category is None
+           else res.category.value,
            "relationship_id": v.relationship_id.hex(), "sender_identity_id": v.sender_identity_id.hex(),
            "message_id": v.message_id.hex()}
     if res.outcome is Outcome.ACCEPTED:
         row = conn.execute("SELECT payload FROM cli_inbox WHERE message_key=?", (key,)).fetchone()
         _write_atomic(a.out_file, row[0])
-    if res.outcome in (Outcome.ACCEPTED, Outcome.DUPLICATE):
-        eng.release_deferred(data)
-        _out(out)
-        return 0
     _out(out)
-    return 2
+    return _exit_for(res.outcome)
 
 
 def cmd_verify_vectors(a) -> int:  # noqa: ANN001
+    """Needs no store (any --store given is ignored)."""
     from .vectors import verify_directory
 
+    if not os.path.isdir(a.dir):
+        raise UsageError("DIR is not a directory")
     summary = verify_directory(a.dir)
     _out(summary)
-    return 0 if summary.get("failed", 1) == 0 and summary.get("passed", 0) > 0 else 2
+    return 0 if summary["failed"] == 0 and summary["files"] else 2
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -241,6 +268,7 @@ def build_parser() -> argparse.ArgumentParser:
     add("identity", cmd_identity)
     add("invite", cmd_invite).add_argument("--lifetime-seconds", type=int)
     add("cancel-invitation", cmd_cancel).add_argument("invitation_id")
+    add("acknowledge-clock", cmd_ack_clock)
     add("inspect", cmd_inspect).add_argument("text")
     for name, fn in (("accept", cmd_accept), ("complete", cmd_complete)):
         sp = add(name, fn)
@@ -269,7 +297,10 @@ def main(argv: list[str] | None = None) -> int:
     if not hasattr(a, "store"):
         a.store = None
     try:
-        return a.fn(a)
+        try:
+            return a.fn(a)
+        finally:
+            _close_stores()
     except UsageError as e:
         sys.stderr.write(f"usage error: {e}\n")
         return 1
@@ -278,6 +309,9 @@ def main(argv: list[str] | None = None) -> int:
             sys.stderr.write(f"usage error: {e.category.value}\n")
             return 1
         if e.category in (Category.STORAGE_FAILURE, Category.STATE_CORRUPT, Category.NOT_INITIALIZED):
+            sys.stderr.write(f"failure: {e.category.value}\n")
+            return 1
+        if e.outcome is Outcome.TRANSIENT:
             sys.stderr.write(f"failure: {e.category.value}\n")
             return 1
         _out({"outcome": e.outcome.value, "category": e.category.value})

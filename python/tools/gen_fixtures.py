@@ -1,11 +1,16 @@
-"""Reproducible fixture generator (TEST/FIXTURE TOOLING ONLY).
+"""Reproducible SCHEMA-conformant fixture generator (TEST/FIXTURE TOOLING ONLY).
 
-    python -I tools/gen_fixtures.py fixtures-out/v1
+    python -I tools/gen_fixtures.py [OUTDIR]     # default: ../test-vectors/v1/generated/python
 
-All private keys and HPKE ephemeral keys are derived from public labels and are
-PUBLIC TEST-ONLY values. Deterministic HPKE encryption uses pyhpke's
-DeriveKeyPair(ikmE) as the ephemeral key; the production library never accepts a
-caller-supplied ephemeral key. Output is byte-identical across runs.
+Writes files conforming to test-vectors/v1/SCHEMA.md: valid.json, negative-envelopes.json,
+negative-artifacts.json, negative-text.json, sequences.json, plus MANIFEST.json (SHA-256 of
+each file). Output is byte-identical across runs with the pinned dependencies.
+
+ALL PRIVATE KEYS, SEEDS AND HPKE EPHEMERAL SECRETS ARE PUBLIC TEST-ONLY VALUES derived from
+fixed labels: SHA-256("arqs-e2ee-v1 PUBLIC TEST-ONLY fixture seed:" || "python/" || label).
+Deterministic HPKE sealing uses pyhpke with DeriveKeyPair(ikmE) as the ephemeral key; the
+production library never accepts a caller-supplied ephemeral key. Encoding uses the Python
+implementation's deterministic encoder (wire/cbor); malformed objects are crafted here.
 """
 from __future__ import annotations
 
@@ -15,27 +20,53 @@ import json
 import os
 import sys
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
 
+import cryptography  # noqa: E402
+import nacl  # noqa: E402
 import pyhpke  # noqa: E402
 
 from arqs_e2ee import cbor, crypto, wire  # noqa: E402
 from arqs_e2ee.cbor import EMPTY_MAP, Tag  # noqa: E402
 from arqs_e2ee.text import encode_artifact  # noqa: E402
 
-FORMAT = "arqs-e2ee-python-fixtures/1"
-CONTEXT = "org.arqs.e2ee.fixture"
-OTHER_CONTEXT = "org.arqs.e2ee.other"
-CREATED_MS = 1_800_000_000_000
-LIFETIME_MS = 86_400_000
-P = crypto.P
-L = crypto.L
+SCHEMA = "arqs-e2ee-v1/fixtures/1"
+NOTICE = ("ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM "
+          "FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.")
+SPEC = "PROTOCOL_V1.md Revision 2 (+ approved Rev 3 pre-deferral rule for pd-* envelope cases)"
+CONTEXT = "org.arqs.e2ee.test-vectors"
+P, L = crypto.P, crypto.L
 SUITE = pyhpke.CipherSuite.new(pyhpke.KEMId.DHKEM_X25519_HKDF_SHA256, pyhpke.KDFId.HKDF_SHA256,
                                pyhpke.AEADId.AES256_GCM)
+DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "..", "..", "test-vectors", "v1", "generated", "python"))
+GENERATOR = {
+    "command": ".venv/bin/python -I tools/gen_fixtures.py  (cwd python/)",
+    "implementation": "python (arqs_e2ee)",
+    "versions": {"python": "%d.%d.%d" % sys.version_info[:3], "cryptography": cryptography.__version__,
+                 "PyNaCl": nacl.__version__, "pyhpke": "0.6.5"},
+}
+STATES = {
+    "B-fresh": "Receiver B: identity B only; no relationships, no invitations, empty replay ledger.",
+    "A-pending": "Receiver A: identity A with invitation `valid.invitation` PENDING (unexpired, reliable clock); "
+                 "no relationships.",
+    "paired": "Both A and B hold relationship `valid.relationship.relationship_id` ACTIVE (A initiator, B responder) "
+              "with the pinned peer keys from the valid set; empty replay ledgers; no pending invitations.",
+    "paired-plus-pending": "As `paired`, and receiver B additionally has `valid.pending_invitations.B` PENDING.",
+    "paired-revoked": "As `paired`, but the receiver has REVOKED the relationship (tombstone retained); no pending "
+                      "invitations.",
+    "paired-revoked-plus-pending": "As `paired-revoked`, and receiver B has `valid.pending_invitations.B` PENDING.",
+    "B-unpaired-pending": "Receiver B: no relationships; B's own invitation `valid.pending_invitations.B` PENDING.",
+    "C-fresh": "Receiver C: identity C only; no relationships or invitations.",
+    "C-unpaired-pending": "Receiver C: no relationships; C's own invitation `valid.pending_invitations.C` PENDING.",
+    "B-two-relationships": "Receiver B holds both `valid.relationship` (with A) and `valid.relationship_2` "
+                           "(with C) ACTIVE.",
+}
+PD_NOTE = "Rev 3 pre-deferral rule: every check not needing the trusted sender key passes before PAIRING_DEFERRED."
 
 
 def H(label: str) -> bytes:
-    return hashlib.sha256(("arqs-e2ee python fixture v1: " + label).encode()).digest()
+    return hashlib.sha256(b"arqs-e2ee-v1 PUBLIC TEST-ONLY fixture seed:" + ("python/" + label).encode()).digest()
 
 
 def hx(b: bytes) -> str:
@@ -45,385 +76,396 @@ def hx(b: bytes) -> str:
 class Party:
     def __init__(self, name: str) -> None:
         self.name = name
-        self.x_priv = H(name + " x25519 private")
-        self.ed_seed = H(name + " ed25519 seed")
+        self.x_priv = H(name + "/x25519")
+        self.seed = H(name + "/ed25519")
         self.kem = crypto.KemPrivateKey(self.x_priv)
-        self.sig = crypto.SigningKey(self.ed_seed)
+        self.sig = crypto.SigningKey(self.seed)
         self.ident = wire.Identity(self.kem.public, self.sig.public)
         self.ident.validate()
         self.id = self.ident.identity_id
 
     def json(self) -> dict:
+        v = self.ident.value()
+        return {"context": CONTEXT, "x25519_private": hx(self.x_priv), "ed25519_private_seed": hx(self.seed),
+                "x25519_public": hx(self.kem.public), "ed25519_public": hx(self.sig.public),
+                "identity_cbor": hx(cbor.encode(v)), "identity_hash_input": hx(cbor.encode([wire.D_IDENTITY, 1, v])),
+                "identity_id": hx(self.id)}
+
+
+def raw_sign1(payload: bytes, key: crypto.SigningKey, protected: bytes = wire.PROTECTED) -> tuple[bytes, bytes]:
+    sig = key.sign(cbor.encode([wire.D_SIGNATURE1, protected, b"", payload]))
+    return cbor.encode(Tag(18, [protected, EMPTY_MAP, payload, sig])), sig
+
+
+def with_sig(payload: bytes, sig: bytes) -> bytes:
+    return cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, payload, sig]))
+
+
+def signed_obj(payload: bytes, key: crypto.SigningKey) -> dict:
+    signed, sig = raw_sign1(payload, key)
+    return {"payload_cbor": hx(payload), "protected": hx(wire.PROTECTED), "unprotected": hx(cbor.encode(EMPTY_MAP)),
+            "external_aad": "", "sig_structure": hx(wire.sig_structure(payload)), "signature": hx(sig),
+            "signed_bytes": hx(signed), "sha256": hx(crypto.sha256(signed))}
+
+
+def det_seal(recipient_x: bytes, info: bytes, pt: bytes, ikm: bytes) -> tuple[bytes, bytes, bytes]:
+    eks = SUITE.kem.derive_key_pair(ikm)
+    enc, ctx = SUITE.create_sender_context(SUITE.kem.deserialize_public_key(recipient_x), info=info, eks=eks)
+    return enc, ctx.seal(pt, aad=b""), eks.private_key.to_private_bytes()
+
+
+def envelope_to(rcp: Party, signed: bytes, label: str) -> bytes:
+    enc, ct, _ = det_seal(rcp.kem.public, wire.hpke_info(rcp.id), signed, H("ikm/" + label))
+    return wire.encode_envelope(rcp.id, enc + ct)
+
+
+def first_k(pred) -> int:  # noqa: ANN001
+    return next(k for k in range(2, 10_000) if pred(k.to_bytes(32, "little")))
+
+
+class Gen:
+    def __init__(self) -> None:
+        self.A, self.B, self.C, self.M = Party("A"), Party("B"), Party("C"), Party("M")
+        self.env_cases: list[dict] = []
+        self.art_cases: list[dict] = []
+        self.text_cases: list[dict] = []
+
+    # --- valid set ---------------------------------------------------------------------
+    def invitation(self, owner: Party, label: str) -> dict:
+        inv_id = H("invitation-id/" + label)
+        so = signed_obj(wire.invitation_payload(inv_id, CONTEXT, owner.ident), owner.sig)
+        so.update({"initiator": owner.name, "invitation_id": hx(inv_id),
+                   "text": encode_artifact(bytes.fromhex(so["signed_bytes"])), "invitation_hash": so["sha256"]})
+        return so
+
+    def response(self, responder: Party, inv: dict) -> dict:
+        so = signed_obj(wire.response_payload(bytes.fromhex(inv["invitation_id"]), bytes.fromhex(inv["sha256"]),
+                                              CONTEXT, responder.ident), responder.sig)
+        so.update({"responder": responder.name, "invitation_id": inv["invitation_id"],
+                   "invitation_hash": inv["sha256"], "text": encode_artifact(bytes.fromhex(so["signed_bytes"])),
+                   "response_hash": so["sha256"]})
+        return so
+
+    def message(self, label: str, snd: Party, rcp: Party, relid: bytes, mid: bytes, payload: bytes,
+                ikm_label: str | None = None) -> dict:
+        inner = wire.message_payload(CONTEXT, relid, snd.id, rcp.id, mid, payload)
+        so = signed_obj(inner, snd.sig)
+        info = wire.hpke_info(rcp.id)
+        ikm = H("ikm/" + (ikm_label or label))
+        enc, ct, ske = det_seal(rcp.kem.public, info, bytes.fromhex(so["signed_bytes"]), ikm)
+        env = wire.encode_envelope(rcp.id, enc + ct)
+        return {"label": label, "sender": snd.name, "recipient": rcp.name, "relationship_id": hx(relid),
+                "message_id": hx(mid), "application_payload": hx(payload), "inner_message_cbor": hx(inner),
+                "signed_message": so, "outer_header_cbor": hx(cbor.encode(wire.outer_header(rcp.id))),
+                "hpke_info": hx(info), "hpke_aad": "",
+                "hpke_suite": {"mode": 0, "kem_id": 32, "kdf_id": 1, "aead_id": 2},
+                "hpke_ikm_e": hx(ikm), "hpke_sk_e": hx(ske), "hpke_pk_e": hx(enc), "enc": hx(enc), "ct": hx(ct),
+                "enc_and_ct": hx(enc + ct), "envelope": hx(env), "envelope_sha256": hx(crypto.sha256(env)),
+                "replay_key": {"local_identity_id": hx(rcp.id), "relationship_id": hx(relid),
+                               "sender_identity_id": hx(snd.id), "message_id": hx(mid)},
+                "replay_digest": hx(crypto.sha256(inner))}
+
+    def valid(self) -> dict:
+        A, B, C, M = self.A, self.B, self.C, self.M
+        inv = self.invitation(A, "A-main")
+        resp = self.response(B, inv)
+        rel_input = cbor.encode([wire.D_RELATIONSHIP, 1, bytes.fromhex(inv["sha256"]), bytes.fromhex(resp["sha256"])])
+        rel = crypto.sha256(rel_input)
+        inv2 = self.invitation(C, "C-to-B")
+        resp2 = self.response(B, inv2)
+        rel2 = wire.relationship_id(bytes.fromhex(inv2["signed_bytes"]), bytes.fromhex(resp2["signed_bytes"]))
+        mid1 = H("mid/m1")[:16]
+        p1 = b"hello B, from A (python generator, public test-only payload)"
+        m1 = self.message("m1 A->B", A, B, rel, mid1, p1)
+        extra = {
+            "m1_reencrypted": self.message("m1 A->B", A, B, rel, mid1, p1, ikm_label="m1 reencrypted"),
+            "m1_conflict": self.message("m1 conflict", A, B, rel, mid1, b"different content, same message id"),
+            "m4_c_to_b_same_id": self.message("m4 C->B same id as m1", C, B, rel2, mid1, p1),
+            "m5_64_bytes": self.message("m5 A->B 64 bytes", A, B, rel, H("mid/m5")[:16], b"A" * 64),
+            "m6_65_bytes": self.message("m6 A->B 65 bytes", A, B, rel, H("mid/m6")[:16], b"B" * 65),
+        }
+        assert extra["m1_reencrypted"]["signed_message"] == m1["signed_message"]
+        assert extra["m1_reencrypted"]["envelope"] != m1["envelope"]
+        self.rel = rel
         return {
-            "TEST_ONLY_x25519_private": hx(self.x_priv),
-            "TEST_ONLY_ed25519_seed": hx(self.ed_seed),
-            "x25519_public": hx(self.ident.x25519_public),
-            "ed25519_public": hx(self.ident.ed25519_public),
-            "identity_cbor": hx(cbor.encode(self.ident.value())),
-            "identity_hash_input": hx(cbor.encode([wire.D_IDENTITY, 1, self.ident.value()])),
-            "identity_id": hx(self.id),
+            "context": CONTEXT,
+            "identities": {p.name: p.json() for p in (A, B, C, M)},
+            "identity_roles": {"A": "initiator", "B": "responder/receiver", "C": "third party",
+                               "M": "unrelated signer (never trusted)"},
+            "invitation": inv, "response": resp,
+            "relationship": {"initiator": "A", "responder": "B", "hash_input": hx(rel_input),
+                             "relationship_id": hx(rel), "profile": wire.PROFILE},
+            "relationship_2": {"initiator": "C", "responder": "B", "invitation": inv2, "response": resp2,
+                               "relationship_id": hx(rel2)},
+            "pending_invitations": {"B": self.invitation(B, "B-pending"), "C": self.invitation(C, "C-pending")},
+            "extra_artifacts": {"response_from_C": self.response(C, inv)},
+            "messages": [m1, self.message("m2 B->A", B, A, rel, H("mid/m2")[:16], bytes(range(256))),
+                         self.message("m3 A->B empty", A, B, rel, H("mid/m3")[:16], b"")],
+            "extra_messages": extra,
+            "framing_checks": {"protected_header_cbor": hx(cbor.encode({1: -19})),
+                               "protected_as_bstr": hx(cbor.encode(wire.PROTECTED)),
+                               "empty_external_aad": hx(cbor.encode(b"")),
+                               "empty_unprotected_map": hx(cbor.encode(EMPTY_MAP)),
+                               "tag18_array4_prefix": "d284",
+                               "sig_structure_synthetic": hx(wire.sig_structure(b"\x00"))},
+            "states": STATES,
         }
 
+    # --- cases ---------------------------------------------------------------------------
+    def ecase(self, cid, desc, receiver, state, data, outcome, hints, stage, defects, refs, sig_valid, pt=None,
+              limits=None, notes=None):  # noqa: ANN001
+        c = {"id": cid, "description": desc, "operation": "open-envelope", "receiver": receiver, "state": state,
+             "input_hex": hx(data)}
+        if limits:
+            c["receiver_limits"] = limits
+        if pt is not None:
+            c["hpke_plaintext_hex"] = hx(pt)
+        c["expected"] = {"outcome": outcome, "category_hint": hints, **({"stage": stage} if stage else {})}
+        c.update({"defects": defects, "spec_refs": refs, "signature_valid": sig_valid})
+        if notes:
+            c["notes"] = notes
+        self.env_cases.append(c)
 
-def det_seal(recipient_x: bytes, info: bytes, pt: bytes, label: str, aad: bytes = b"") -> tuple[bytes, bytes, bytes]:
-    eks = SUITE.kem.derive_key_pair(H("ephemeral " + label))
-    pkr = SUITE.kem.deserialize_public_key(recipient_x)
-    enc, ctx = SUITE.create_sender_context(pkr, info=info, eks=eks)
-    ct = ctx.seal(pt, aad=aad)
-    return enc, ct, eks.private_key.to_private_bytes()
+    def envelopes(self, v: dict) -> None:
+        A, B, M = self.A, self.B, self.M
+        rel = self.rel
+        m1_env = bytes.fromhex(v["messages"][0]["envelope"])
+        self.ecase("py-env-valid-m1", "valid m1 A->B", "B", "paired", m1_env, "ACCEPTED", [], None, [], ["s8"], True)
+        self.ecase("py-env-valid-m2-to-A", "valid m2 B->A (bytes 00..ff)", "A", "paired",
+                   bytes.fromhex(v["messages"][1]["envelope"]), "ACCEPTED", [], None, [], ["s8"], True)
+        self.ecase("py-env-m1-revoked", "m1 after the receiver revoked the relationship", "B", "paired-revoked",
+                   m1_env, "PERMANENT_REJECT", ["PEER_REVOKED"], "trust", ["revoked"], ["s6.4", "s8.2"], True)
+        self.ecase("py-env-payload-at-limit", "64-byte payload with a 64-byte receiver limit", "B", "paired",
+                   bytes.fromhex(v["extra_messages"]["m5_64_bytes"]["envelope"]), "ACCEPTED", [], None, [], ["s10"],
+                   True, limits={"max_payload_bytes": 64})
+        self.ecase("py-env-payload-over-limit", "65-byte payload with a 64-byte receiver limit", "B", "paired",
+                   bytes.fromhex(v["extra_messages"]["m6_65_bytes"]["envelope"]), "PERMANENT_REJECT",
+                   ["PAYLOAD_TOO_LARGE"], "inner", ["payload>limit"], ["s10"], True, limits={"max_payload_bytes": 64})
+
+        # Rev 3 pre-deferral rule: unknown relationship while receiver B has a PENDING invitation
+        unknown_rel = H("unknown-relationship")
+
+        def inner(snd: Party, relid: bytes, label: str, payload: bytes = b"pre-deferral probe") -> bytes:
+            return wire.message_payload(CONTEXT, relid, snd.id, B.id, H("mid/" + label)[:16], payload)
+
+        def to_b(signed: bytes, label: str) -> bytes:
+            return envelope_to(B, signed, "pd/" + label)
+
+        inner_m = inner(M, unknown_rel, "pd-m")
+        good, gsig = raw_sign1(inner_m, M.sig)
+        R, S = gsig[:32], int.from_bytes(gsig[32:], "little")
+
+        def bad_sig(cid, desc, sig, defect, label, notes=PD_NOTE):  # noqa: ANN001
+            x = with_sig(inner_m, sig)
+            self.ecase(cid, desc, "B", "B-unpaired-pending", to_b(x, label), "PERMANENT_REJECT",
+                       ["INVALID_SIGNATURE"], "signature", [defect], ["s5.1", "s8.2"], False, pt=x, notes=notes)
+
+        self.ecase("pd-unknown-signer-deferred", "unknown relationship, validly signed by unrelated M, B has a "
+                   "pending invitation", "B", "B-unpaired-pending", to_b(good, "ok"), "PAIRING_DEFERRED", [], None,
+                   [], ["s8.2"], True, pt=good, notes=PD_NOTE)
+        self.ecase("pd-no-pending", "as pd-unknown-signer-deferred, but no pending invitation", "B", "B-fresh",
+                   to_b(good, "ok"), "PERMANENT_REJECT", ["UNKNOWN_PEER"], "pairing", ["no pending invitation"],
+                   ["s8.2"], True, pt=good)
+        self.ecase("pd-unknown-relationship-paired-plus-pending", "paired receiver with a pending invitation; "
+                   "unknown relationship from M", "B", "paired-plus-pending", to_b(good, "ok"), "PAIRING_DEFERRED",
+                   [], None, [], ["s8.2"], True, pt=good, notes=PD_NOTE)
+        bad_sig("pd-sig-S-plus-L", "unknown relationship; S + L", R + (S + L).to_bytes(32, "little"), "S >= L", "spl")
+        bad_sig("pd-sig-S-eq-L", "unknown relationship; S = L", R + L.to_bytes(32, "little"), "S >= L", "sel")
+        bad_sig("pd-sig-S-max", "unknown relationship; S = 2^256 - 1", R + b"\xff" * 32, "S >= L", "smax")
+        for i, so in enumerate(sorted(crypto.ED25519_SMALL_ORDER)):
+            bad_sig(f"pd-sig-R-small-order-{i}", f"unknown relationship; R = small-order encoding {so.hex()[:8]}..",
+                    so + gsig[32:], "R small order", f"rso{i}")
+        for i, so in enumerate(sorted(crypto.ED25519_X0_SIGN1)):
+            bad_sig(f"pd-sig-R-sign-bit-x0-{i}", "unknown relationship; R has the sign bit set with x = 0",
+                    so + gsig[32:], "R noncanonical sign", f"rx0{i}")
+        k = first_k(lambda e: crypto.ed25519_decodes(e) and e not in crypto.ED25519_SMALL_ORDER)
+        bad_sig("pd-sig-R-noncanonical-y", f"unknown relationship; R encodes y = p + {k} (noncanonical; the reduced "
+                "point has large order)", (P + k).to_bytes(32, "little") + gsig[32:], "R y >= p", "rnc")
+        k2 = first_k(lambda e: not crypto.ed25519_decodes(e))
+        x = with_sig(inner_m, k2.to_bytes(32, "little") + gsig[32:])
+        self.ecase("pd-sig-R-not-on-curve", f"unknown relationship; R encodes canonical y = {k2} with no valid x",
+                   "B", "B-unpaired-pending", to_b(x, "rnoc"), "PAIRING_DEFERRED", [], None, ["R not decodable"],
+                   ["s5.1", "s8.2.1"], False, pt=x,
+                   notes=PD_NOTE + " R decodability is not a pre-deferral check (s8.2.1, SPEC-18): deferred, "
+                                   "rejected by the full rerun after pairing.")
+        bad_sig("pd-sig-all-zero", "unknown relationship; all-zero signature (R = small-order y = 0)",
+                b"\x00" * 64, "R small order", "zero")
+        big, _ = raw_sign1(inner(M, unknown_rel, "pd-big", b"C" * 65), M.sig)
+        self.ecase("pd-payload-over-limit", "unknown relationship; 65-byte payload with a 64-byte receiver limit",
+                   "B", "B-unpaired-pending", to_b(big, "big"), "PERMANENT_REJECT", ["PAYLOAD_TOO_LARGE"], "inner",
+                   ["payload>limit"], ["s8.2", "s10"], True, pt=big, limits={"max_payload_bytes": 64}, notes=PD_NOTE)
+        tomb, _ = raw_sign1(inner(M, rel, "pd-tomb"), M.sig)
+        self.ecase("pd-tombstone-relationship-id", "inner relationship_id = the revoked relationship, signed by "
+                   "unrelated M; B has a pending invitation", "B", "paired-revoked-plus-pending", to_b(tomb, "tomb"),
+                   "PERMANENT_REJECT", ["PEER_REVOKED"], "trust", ["tombstone"], ["s6.4", "s8.2"], False, pt=tomb,
+                   notes=PD_NOTE + " A tombstone matches on relationship ID, never on the claimed sender.")
+        repair, _ = raw_sign1(inner(A, H("re-pairing relationship"), "pd-repair"), A.sig)
+        self.ecase("pd-revoked-peer-new-relationship", "revoked peer A with a new unknown relationship ID; B has a "
+                   "pending invitation", "B", "paired-revoked-plus-pending", to_b(repair, "repair"),
+                   "PAIRING_DEFERRED", [], None, [], ["s8.2"], True, pt=repair,
+                   notes=PD_NOTE + " The inner sender ID is not used to reject: a revoked peer may re-pair.")
+
+    def acase(self, cid, desc, op, data, result, hints, stage, defects, refs, sig_valid, rejected_by=None):  # noqa: ANN001
+        receiver, state = ("B", "B-fresh") if op == "accept-invitation" else ("A", "A-pending")
+        exp = {"result": result, "category_hint": hints, **({"stage": stage} if stage else {})}
+        if rejected_by:
+            exp["rejected_by"] = rejected_by
+        self.art_cases.append({"id": cid, "description": desc, "operation": op, "receiver": receiver,
+                               "state": state, "input_hex": hx(data), "expected": exp, "defects": defects,
+                               "spec_refs": refs, "signature_valid": sig_valid})
+
+    def artifacts(self, v: dict) -> None:
+        A, B = self.A, self.B
+        inv, resp = v["invitation"], v["response"]
+        payload = bytes.fromhex(inv["payload_cbor"])
+        signed = bytes.fromhex(inv["signed_bytes"])
+        sig = bytes.fromhex(inv["signature"])
+        self.acase("py-inv-valid", "valid invitation", "accept-invitation", signed, "accept", [], None, [],
+                   ["s6.1"], True)
+        self.acase("py-inv-alg-minus8", "protected {1: -8}, validly signed over it", "accept-invitation",
+                   raw_sign1(payload, A.sig, bytes.fromhex("a10127"))[0], "reject", ["INVALID_ARTIFACT"],
+                   "structure", ["alg -8"], ["s4.2"], True)
+        self.acase("py-inv-trailing-byte", "trailing 0x00 after the COSE object", "accept-invitation",
+                   signed + b"\x00", "reject", ["INVALID_ARTIFACT"], "structure", ["trailing"], ["s4.1"], True)
+        self.acase("py-inv-S-plus-L", "signature S + L", "accept-invitation",
+                   with_sig(payload, sig[:32] + (int.from_bytes(sig[32:], "little") + L).to_bytes(32, "little")),
+                   "reject", ["INVALID_SIGNATURE"], "signature", ["S >= L"], ["s5.1"], False)
+        lo = cbor.encode([wire.D_INVITATION, 1, H("invitation-id/lo"), CONTEXT, [1, b"\x00" * 32, A.sig.public],
+                          [wire.PROFILE]])
+        self.acase("py-inv-x25519-zero", "identity x25519 = 0 (low order), validly signed by A",
+                   "accept-invitation", raw_sign1(lo, A.sig)[0], "reject", ["INVALID_KEY", "INVALID_ARTIFACT"],
+                   "identity", ["low-order"], ["s5.1"], True)
+        noc = first_k(lambda e: not crypto.ed25519_decodes(e))
+        nc = cbor.encode([wire.D_INVITATION, 1, H("invitation-id/noc"), CONTEXT,
+                          [1, A.kem.public, noc.to_bytes(32, "little")], [wire.PROFILE]])
+        self.acase("py-inv-ed25519-not-on-curve", f"identity ed25519 = canonical y {noc} with no valid x (signed "
+                   "with A's real key)", "accept-invitation", raw_sign1(nc, A.sig)[0], "reject",
+                   ["INVALID_KEY", "INVALID_SIGNATURE"], "identity", ["A not decodable"], ["s5.1"], False)
+        other = cbor.encode([wire.D_INVITATION, 1, H("invitation-id/ctx"), "org.arqs.e2ee.other", A.ident.value(),
+                             [wire.PROFILE]])
+        self.acase("py-inv-ctx-mismatch", "valid invitation for another context", "accept-invitation",
+                   raw_sign1(other, A.sig)[0], "reject", ["CONTEXT_MISMATCH"], "context", ["context"], ["s6.1"],
+                   True, rejected_by=["accept-invitation"])
+        self_inv = cbor.encode([wire.D_INVITATION, 1, H("invitation-id/self"), CONTEXT, B.ident.value(),
+                                [wire.PROFILE]])
+        self.acase("py-inv-self-pairing", "invitation carrying the receiver's own identity", "accept-invitation",
+                   raw_sign1(self_inv, B.sig)[0], "reject", ["PAIRING_CONFLICT"], "pairing", ["self"], ["s6.4"],
+                   True, rejected_by=["accept-invitation"])
+        wrong = wire.response_payload(bytes.fromhex(inv["invitation_id"]), H("not the invitation hash"), CONTEXT,
+                                      B.ident)
+        self.acase("py-resp-wrong-invitation-hash", "response binding a different invitation hash",
+                   "complete-pairing", raw_sign1(wrong, B.sig)[0], "reject", ["PAIRING_CONFLICT"], "pairing",
+                   ["invitation_hash"], ["s6.2"], True, rejected_by=["complete-pairing"])
+        self.acase("py-resp-is-invitation", "the invitation itself given to completion", "complete-pairing", signed,
+                   "reject", ["INVALID_ARTIFACT"], "structure", ["wrong kind"], ["s6.2"], True)
+        self.acase("py-resp-valid", "valid response", "complete-pairing", bytes.fromhex(resp["signed_bytes"]),
+                   "accept", [], None, [], ["s6.2"], True)
+
+    def tcase(self, cid, desc, text, result, defects, **extra) -> None:  # noqa: ANN001
+        self.text_cases.append({"id": cid, "description": desc, "operation": "decode-artifact-text", "receiver": "B",
+                                "state": "B-fresh", "input_text": text,
+                                "expected": {"result": result, "category_hint": ["INVALID_ARTIFACT"],
+                                             "stage": "text", **extra},
+                                "defects": defects, "spec_refs": ["s4.3"], "signature_valid": None})
+
+    def texts(self, v: dict) -> None:
+        good = v["invitation"]["text"]
+        body = good[len("e2ee1:"):]
+        signed = bytes.fromhex(v["invitation"]["signed_bytes"])
+        self.tcase("py-text-padded", "standard padding appended", good + "=" * (-len(body) % 4 or 2), "reject",
+                   ["padding"])
+        self.tcase("py-text-uppercase-prefix", "E2EE1: prefix", "E2EE1:" + body, "reject", ["prefix"])
+        self.tcase("py-text-internal-space", "space inside the Base64URL body", good[:40] + " " + good[40:],
+                   "reject", ["whitespace"])
+        std = base64.b64encode(signed).rstrip(b"=").decode()
+        assert std != body, "fixture invitation must exercise the URL-safe alphabet"
+        self.tcase("py-text-standard-alphabet", "standard Base64 alphabet", "e2ee1:" + std, "reject", ["alphabet"])
+        self.tcase("py-text-exterior-whitespace", "leading/trailing ASCII whitespace", "\n " + good + " \r\n",
+                   "implementation-defined", ["exterior whitespace"], allowed=["accept", "reject"],
+                   if_accept_bytes_hex=hx(signed))
 
 
-def sign1_raw(payload: bytes, key: crypto.SigningKey, protected: bytes = wire.PROTECTED) -> bytes:
-    sig = key.sign(cbor.encode([wire.D_SIGNATURE1, protected, b"", payload]))
-    return cbor.encode(Tag(18, [protected, EMPTY_MAP, payload, sig]))
+def sequences() -> list[dict]:
+    def st(op, receiver, ref, expected, **kw):  # noqa: ANN001
+        return {"operation": op, "receiver": receiver, "input_ref": ref, **kw, "expected": expected}
 
-
-def envelope_for(rcp: Party, signed: bytes, label: str, header_rid: bytes | None = None) -> bytes:
-    rid = rcp.id if header_rid is None else header_rid
-    enc, ct, _ = det_seal(rcp.kem.public, wire.hpke_info(rid), signed, label)
-    return wire.encode_envelope(rid, enc + ct)
-
-
-def b64u(b: bytes) -> str:
-    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+    acc = {"outcome": "ACCEPTED", "category_hint": []}
+    dup = {"outcome": "DUPLICATE", "category_hint": []}
+    return [
+        {"id": "py-seq-duplicate-reencrypted-conflict", "state": "paired",
+         "description": "accept, replay, re-encryption of the same signed message, message-ID conflict",
+         "steps": [st("open-envelope", "B", "valid.messages[0].envelope", acc),
+                   st("open-envelope", "B", "valid.messages[0].envelope", dup),
+                   st("open-envelope", "B", "valid.extra_messages.m1_reencrypted.envelope", dup),
+                   st("open-envelope", "B", "valid.extra_messages.m1_conflict.envelope",
+                      {"outcome": "PERMANENT_REJECT", "category_hint": ["MESSAGE_ID_CONFLICT"]})],
+         "spec_refs": ["s9"]},
+        {"id": "py-seq-revoke", "state": "paired", "description": "accept, revoke (twice, idempotent), replay",
+         "steps": [st("open-envelope", "B", "valid.messages[2].envelope", acc),
+                   st("revoke", "B", "valid.relationship.relationship_id", {"result": "ok"}),
+                   st("revoke", "B", "valid.relationship.relationship_id", {"result": "ok"}),
+                   st("open-envelope", "B", "valid.messages[0].envelope",
+                      {"outcome": "PERMANENT_REJECT", "category_hint": ["PEER_REVOKED"]})],
+         "spec_refs": ["s6.4"]},
+        {"id": "py-seq-initiator-retries", "state": "A-pending",
+         "description": "initiator completes, exact retry is idempotent, competing response rejected, then receives",
+         "steps": [st("complete-pairing", "A", "valid.response.signed_bytes",
+                      {"result": "ok", "relationship_id_ref": "valid.relationship.relationship_id"},
+                      approve="valid.identities.B.identity_id"),
+                   st("complete-pairing", "A", "valid.response.signed_bytes",
+                      {"result": "ok", "relationship_id_ref": "valid.relationship.relationship_id"},
+                      approve="valid.identities.B.identity_id"),
+                   st("complete-pairing", "A", "valid.extra_artifacts.response_from_C.signed_bytes",
+                      {"result": "reject", "category_hint": ["PAIRING_ALREADY_USED"]},
+                      approve="valid.identities.C.identity_id"),
+                   st("open-envelope", "A", "valid.messages[1].envelope", acc)],
+         "spec_refs": ["s6.4"]},
+        {"id": "py-seq-responder-two-relationships", "state": "B-fresh",
+         "description": "B answers A and C (exact stored responses); the same message ID in both is independent",
+         "steps": [st("accept-invitation", "B", "valid.invitation.signed_bytes",
+                      {"result": "ok", "response_ref": "valid.response.signed_bytes"},
+                      approve="valid.identities.A.identity_id"),
+                   st("accept-invitation", "B", "valid.invitation.signed_bytes",
+                      {"result": "ok", "response_ref": "valid.response.signed_bytes"},
+                      approve="valid.identities.A.identity_id"),
+                   st("accept-invitation", "B", "valid.relationship_2.invitation.signed_bytes",
+                      {"result": "ok", "response_ref": "valid.relationship_2.response.signed_bytes"},
+                      approve="valid.identities.C.identity_id"),
+                   st("open-envelope", "B", "valid.messages[0].envelope", acc),
+                   st("open-envelope", "B", "valid.extra_messages.m4_c_to_b_same_id.envelope", acc)],
+         "spec_refs": ["s6.4", "s9"]},
+    ]
 
 
 def main(outdir: str) -> int:
     os.makedirs(outdir, exist_ok=True)
-    A, B, C = Party("A"), Party("B"), Party("C")
-
-    # ---- pairing transcript ----
-    inv_id = H("invitation id")
-    inv_payload = wire.invitation_payload(inv_id, CONTEXT, A.ident)
-    inv_sigs = wire.sig_structure(inv_payload)
-    inv_signed = wire.sign1(inv_payload, A.sig)
-    inv_hash = crypto.sha256(inv_signed)
-    resp_payload = wire.response_payload(inv_id, inv_hash, CONTEXT, B.ident)
-    resp_signed = wire.sign1(resp_payload, B.sig)
-    resp_hash = crypto.sha256(resp_signed)
-    rel_input = cbor.encode([wire.D_RELATIONSHIP, 1, inv_hash, resp_hash])
-    rel = wire.relationship_id(inv_signed, resp_signed)
-    assert crypto.sha256(rel_input) == rel
-
-    def message(snd: Party, rcp: Party, mid: bytes, payload: bytes, label: str, **over) -> dict:
-        inner = wire.message_payload(over.get("context", CONTEXT), over.get("rel", rel), snd.id, rcp.id, mid, payload)
-        signed = wire.sign1(inner, snd.sig)
-        info = wire.hpke_info(rcp.id)
-        enc, ct, ske = det_seal(rcp.kem.public, info, signed, label)
-        env = wire.encode_envelope(rcp.id, enc + ct)
-        return {
-            "sender": snd.name, "recipient": rcp.name,
-            "application_payload": hx(payload), "message_id": hx(mid),
-            "inner_message_cbor": hx(inner),
-            "sig_structure": hx(wire.sig_structure(inner)),
-            "signature": hx(signed[-64:]),
-            "signed_message": hx(signed),
-            "outer_header_cbor": hx(cbor.encode(wire.outer_header(rcp.id))),
-            "hpke_info": hx(info), "hpke_aad": "",
-            "TEST_ONLY_hpke_ikmE": hx(H("ephemeral " + label)),
-            "TEST_ONLY_hpke_skE": hx(ske),
-            "enc": hx(enc), "ct": hx(ct), "envelope": hx(env),
-            "replay_key": {"local_identity_id": hx(rcp.id), "relationship_id": hx(rel),
-                           "sender_identity_id": hx(snd.id), "message_id": hx(mid)},
-            "replay_digest": hx(crypto.sha256(inner)),
-        }
-
-    m1 = message(A, B, H("message 1")[:16], b"hello from A", "m1")
-    m2 = message(B, A, H("message 2")[:16], b"", "m2")
-    m3 = message(A, B, H("message 3")[:16], bytes(range(256)) * 4, "m3")
-
-    transcript = {
-        "format": FORMAT,
-        "note": "All TEST_ONLY_* values are public test-only secrets. Never use them for real data.",
-        "profile": wire.PROFILE, "context": CONTEXT,
-        "invitation_created_ms": CREATED_MS, "invitation_lifetime_ms": LIFETIME_MS,
-        "parties": {"A": A.json(), "B": B.json()},
-        "cose_protected": hx(wire.PROTECTED),
-        "invitation": {
-            "invitation_id": hx(inv_id), "payload_cbor": hx(inv_payload), "sig_structure": hx(inv_sigs),
-            "signature": hx(inv_signed[-64:]), "signed": hx(inv_signed), "text": encode_artifact(inv_signed),
-            "invitation_hash": hx(inv_hash),
-        },
-        "response": {
-            "payload_cbor": hx(resp_payload), "sig_structure": hx(wire.sig_structure(resp_payload)),
-            "signature": hx(resp_signed[-64:]), "signed": hx(resp_signed), "text": encode_artifact(resp_signed),
-            "response_hash": hx(resp_hash),
-        },
-        "relationship_hash_input": hx(rel_input), "relationship_id": hx(rel),
-        "messages": [m1, m2, m3],
-    }
-
-    # ---- negative envelopes: ordered steps against B (paired) ----
-    m1_signed = bytes.fromhex(m1["signed_message"])
-    m1_env = bytes.fromhex(m1["envelope"])
-    hdr = cbor.encode(wire.outer_header(B.id))
-    ec = bytes.fromhex(m1["enc"]) + bytes.fromhex(m1["ct"])
-
-    def env_raw(enc_ct_bytes: bytes, header: list | None = None) -> bytes:
-        return cbor.encode([header or wire.outer_header(B.id), enc_ct_bytes])
-
-    def inner_to_b(label: str, snd_key: crypto.SigningKey = A.sig, *, version=1, profile=wire.PROFILE,
-                   context=CONTEXT, rel_=rel, sender=A.id, recipient=B.id, mid=None, payload=b"neg",
-                   protected=wire.PROTECTED) -> bytes:
-        mid = mid or H("neg mid " + label)[:16]
-        inner = cbor.encode([wire.D_MESSAGE, version, profile, context, rel_, sender, recipient, mid, payload])
-        return sign1_raw(inner, snd_key, protected)
-
-    def enc_to_b(signed: bytes, label: str, aad: bytes = b"", info: bytes | None = None) -> bytes:
-        e, c, _ = det_seal(B.kem.public, info if info is not None else wire.hpke_info(B.id), signed, label, aad)
-        return env_raw(e + c)
-
-    steps = []
-
-    def step(name, env, outcome, category, receiver="B"):  # noqa: ANN001
-        steps.append({"id": name, "receiver": receiver, "envelope": hx(env), "expected_outcome": outcome,
-                      "expected_category": category})
-
-    step("valid-m1", m1_env, "ACCEPTED", None)
-    step("replay-same-envelope", m1_env, "DUPLICATE", None)
-    step("same-signed-message-new-hpke", envelope_for(B, m1_signed, "m1-reencrypted"), "DUPLICATE", None)
-    step("message-id-conflict", enc_to_b(inner_to_b("conflict", mid=bytes.fromhex(m1["message_id"]), payload=b"other"),
-                                         "conflict"), "PERMANENT_REJECT", "MESSAGE_ID_CONFLICT")
-    step("header-version-2", env_raw(ec, [2, wire.PROFILE, B.id]), "PERMANENT_REJECT", "UNSUPPORTED_VERSION")
-    step("header-profile-unknown", env_raw(ec, [1, "hpke-ed25519.v2", B.id]), "PERMANENT_REJECT", "UNSUPPORTED_PROFILE")
-    step("header-recipient-other", env_raw(ec, [1, wire.PROFILE, A.id]), "PERMANENT_REJECT", "WRONG_RECIPIENT")
-    step("header-recipient-short", env_raw(ec, [1, wire.PROFILE, B.id[:31]]), "PERMANENT_REJECT", "INVALID_ENCODING")
-    flipped = bytearray(ec)
-    flipped[0] ^= 0x01
-    step("enc-bitflip", env_raw(bytes(flipped)), "PERMANENT_REJECT", "DECRYPTION_FAILED")
-    hb = bytearray(ec)
-    hb[31] |= 0x80
-    step("enc-high-bit", env_raw(bytes(hb)), "PERMANENT_REJECT", "INVALID_KEY")
-    for i, u in enumerate(sorted(crypto.X25519_LOW_ORDER)):
-        step(f"enc-low-order-{i}-{u.hex()[:8]}", env_raw(u + ec[32:]), "PERMANENT_REJECT", "INVALID_KEY")
-    for name, val in (("p", P), ("p+1", P + 1), ("p+2^255-1", 2**255 - 1)):
-        raw = val.to_bytes(32, "little")
-        step(f"enc-noncanonical-{name}", env_raw(raw + ec[32:]), "PERMANENT_REJECT", "INVALID_KEY")
-    nc = bytearray(ec)
-    nc[40] ^= 0x01
-    step("ct-bitflip", env_raw(bytes(nc)), "PERMANENT_REJECT", "DECRYPTION_FAILED")
-    tg = bytearray(ec)
-    tg[-1] ^= 0x01
-    step("tag-bitflip", env_raw(bytes(tg)), "PERMANENT_REJECT", "DECRYPTION_FAILED")
-    step("enc-ct-47-bytes", env_raw(ec[:47]), "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("trailing-byte", m1_env + b"\x00", "PERMANENT_REJECT", "INVALID_ENCODING")
-    # noncanonical length: re-encode the enc||ct bstr head with a 4-byte length
-    nonc = b"\x82" + hdr + b"\x5a" + len(ec).to_bytes(4, "big") + ec
-    step("noncanonical-bstr-length", nonc, "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("indefinite-outer-array", b"\x9f" + hdr + cbor.encode(ec) + b"\xff", "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("indefinite-bstr", b"\x82" + hdr + b"\x5f" + cbor.encode(ec[:20]) + cbor.encode(ec[20:]) + b"\xff",
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("tagged-envelope", cbor.encode(Tag(24, [wire.outer_header(B.id), ec])), "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("envelope-three-elements", cbor.encode([wire.outer_header(B.id), ec, b""]), "PERMANENT_REJECT",
-         "INVALID_ENCODING")
-    step("float-version", b"\x82\x83\xf9\x3c\x00" + cbor.encode(wire.PROFILE) + cbor.encode(B.id) + cbor.encode(ec),
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("wrong-info", enc_to_b(m1_signed, "wrong-info", info=cbor.encode([wire.D_HPKE, [2, wire.PROFILE, B.id]])),
-         "PERMANENT_REJECT", "DECRYPTION_FAILED")
-    step("info-includes-enc-style", enc_to_b(m1_signed, "info-raw-header", info=hdr), "PERMANENT_REJECT",
-         "DECRYPTION_FAILED")
-    step("nonempty-aad", enc_to_b(m1_signed, "aad", aad=b"x"), "PERMANENT_REJECT", "DECRYPTION_FAILED")
-    step("unknown-signer", enc_to_b(inner_to_b("unknown-signer", C.sig), "unknown-signer"), "PERMANENT_REJECT",
-         "INVALID_SIGNATURE")
-    step("inner-wrong-context", enc_to_b(inner_to_b("ctx", context=OTHER_CONTEXT), "ctx"), "PERMANENT_REJECT",
-         "CONTEXT_MISMATCH")
-    step("inner-wrong-recipient", enc_to_b(inner_to_b("rcp", recipient=A.id), "rcp"), "PERMANENT_REJECT",
-         "WRONG_RECIPIENT")
-    step("inner-unknown-relationship", enc_to_b(inner_to_b("rel", rel_=H("unknown rel")), "rel"), "PERMANENT_REJECT",
-         "UNKNOWN_PEER")
-    step("inner-sender-not-peer", enc_to_b(inner_to_b("snd", sender=C.id), "snd"), "PERMANENT_REJECT",
-         "SENDER_MISMATCH")
-    step("inner-version-2", enc_to_b(inner_to_b("v2", version=2), "v2"), "PERMANENT_REJECT", "UNSUPPORTED_VERSION")
-    step("inner-profile-unknown", enc_to_b(inner_to_b("prof", profile="hpke-ed25519.v0"), "prof"),
-         "PERMANENT_REJECT", "UNSUPPORTED_PROFILE")
-    step("cose-alg-minus-8", enc_to_b(inner_to_b("alg8", protected=bytes.fromhex("a10127")), "alg8"),
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    inner_ok = cbor.encode([wire.D_MESSAGE, 1, wire.PROFILE, CONTEXT, rel, A.id, B.id, H("cose")[:16], b"x"])
-    sig_ok = A.sig.sign(wire.sig_structure(inner_ok))
-    step("cose-untagged", enc_to_b(cbor.encode([wire.PROTECTED, EMPTY_MAP, inner_ok, sig_ok]), "untag"),
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("cose-tag-98", enc_to_b(cbor.encode(Tag(98, [wire.PROTECTED, EMPTY_MAP, inner_ok, sig_ok])), "tag98"),
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("cose-unprotected-nonempty",
-         enc_to_b(cbor.encode(Tag(18, [wire.PROTECTED, {4: b"\x01"}, inner_ok, sig_ok])), "unprot"),
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    step("cose-protected-extra-header",
-         enc_to_b(sign1_raw(inner_ok, A.sig, cbor.encode({1: -19, 4: b"k"})), "prot-extra"),
-         "PERMANENT_REJECT", "INVALID_ENCODING")
-    detached = b"\xd2\x84" + cbor.encode(wire.PROTECTED) + b"\xa0\xf6" + cbor.encode(sig_ok)
-    step("cose-detached-payload", enc_to_b(detached, "detached"), "PERMANENT_REJECT", "INVALID_ENCODING")
-    s_int = int.from_bytes(sig_ok[32:], "little")
-    sl = sig_ok[:32] + (s_int + L).to_bytes(32, "little")
-    step("signature-S-plus-L", enc_to_b(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, inner_ok, sl])), "sl"),
-         "PERMANENT_REJECT", "INVALID_SIGNATURE")
-    bad_r = bytes.fromhex("0100000000000000000000000000000000000000000000000000000000000000") + sig_ok[32:]
-    step("signature-small-order-R", enc_to_b(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, inner_ok, bad_r])),
-                                             "smallR"), "PERMANENT_REJECT", "INVALID_SIGNATURE")
-    payload_tstr = cbor.encode([wire.D_MESSAGE, 1, wire.PROFILE, CONTEXT, rel, A.id, B.id, H("tstr")[:16], "x"])
-    step("inner-payload-tstr", enc_to_b(sign1_raw(payload_tstr, A.sig), "tstr"), "PERMANENT_REJECT",
-         "INVALID_ENCODING")
-    step("valid-m3-binary-1KiB", bytes.fromhex(m3["envelope"]), "ACCEPTED", None)
-    # A re-encrypts B's... (signed plaintext addressed to B, re-encrypted to A by B): receiver A
-    e, c, _ = det_seal(A.kem.public, wire.hpke_info(A.id), m1_signed, "reencrypt-to-A")
-    step("signed-for-B-reencrypted-to-A", wire.encode_envelope(A.id, e + c), "PERMANENT_REJECT", "WRONG_RECIPIENT",
-         receiver="A")
-    step("valid-m2-empty-payload", bytes.fromhex(m2["envelope"]), "ACCEPTED", None, receiver="A")
-    steps.append({"id": "revoke-at-B", "action": "revoke", "receiver": "B"})
-    m4 = message(A, B, H("message 4")[:16], b"after revoke", "m4")
-    step("after-revoke", bytes.fromhex(m4["envelope"]), "PERMANENT_REJECT", "PEER_REVOKED")
-    step("old-accepted-after-revoke", m1_env, "PERMANENT_REJECT", "PEER_REVOKED")
-
-    # ---- negative artifacts: inspect at B (context CONTEXT); valid=false expected ----
-    arts = []
-
-    def art(name, text, valid, category):  # noqa: ANN001
-        arts.append({"id": name, "text": text, "expected_valid": valid, "expected_category": category})
-
-    def inv_signed_with(payload: bytes, key=A.sig, protected=wire.PROTECTED) -> bytes:  # noqa: ANN001
-        return sign1_raw(payload, key, protected)
-
-    good = encode_artifact(inv_signed)
-    art("valid-invitation", good, True, None)
-    art("valid-response", encode_artifact(resp_signed), True, None)
-    body = good[len("e2ee1:"):]
-    art("text-missing-prefix", body, False, "INVALID_ARTIFACT")
-    art("text-uppercase-prefix", "E2EE1:" + body, False, "INVALID_ARTIFACT")
-    art("text-padded", good + "=" * max(1, -len(body) % 4), False, "INVALID_ARTIFACT")
-    art("text-internal-space", good[:20] + " " + good[20:], False, "INVALID_ARTIFACT")
-    std = base64.b64encode(inv_signed).rstrip(b"=").decode()
-    assert std != body, "fixture invitation must exercise the standard alphabet"
-    art("text-std-alphabet", "e2ee1:" + std, False, "INVALID_ARTIFACT")
-    # noncanonical unused bits: change last char to one differing only in unused bits
-    alpha = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_"
-    rem = len(inv_signed) % 3
-    if rem:
-        last = alpha.index(body[-1])
-        bad = alpha[last | (0x0F if rem == 1 else 0x03)]
-        art("text-noncanonical-unused-bits", "e2ee1:" + body[:-1] + bad, False, "INVALID_ARTIFACT")
-    art("text-trimmed-exterior-whitespace-ok", " \t\r\n" + good + "\n", True, None)
-    art("text-nonascii", good + "é", False, "INVALID_ARTIFACT")
-    art("text-length-mod4-1", good + "A", False, "INVALID_ARTIFACT")
-    art("cose-alg-minus-8", encode_artifact(inv_signed_with(inv_payload, protected=bytes.fromhex("a10127"))), False,
-        "INVALID_ARTIFACT")
-    psig = A.sig.sign(wire.sig_structure(inv_payload))
-    art("cose-untagged", encode_artifact(cbor.encode([wire.PROTECTED, EMPTY_MAP, inv_payload, psig])), False,
-        "INVALID_ARTIFACT")
-    art("cose-wrong-tag", encode_artifact(cbor.encode(Tag(17, [wire.PROTECTED, EMPTY_MAP, inv_payload, psig]))),
-        False, "INVALID_ARTIFACT")
-    art("cose-unprotected-header", encode_artifact(cbor.encode(Tag(18, [wire.PROTECTED, {4: b"k"}, inv_payload, psig]))),
-        False, "INVALID_ARTIFACT")
-    art("cose-detached", encode_artifact(b"\xd2\x84" + cbor.encode(wire.PROTECTED) + b"\xa0\xf6" + cbor.encode(psig)),
-        False, "INVALID_ARTIFACT")
-    art("cose-sig-63", encode_artifact(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, inv_payload, psig[:63]]))),
-        False, "INVALID_ARTIFACT")
-    sl = psig[:32] + (int.from_bytes(psig[32:], "little") + L).to_bytes(32, "little")
-    art("signature-S-plus-L", encode_artifact(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, inv_payload, sl]))),
-        False, "INVALID_SIGNATURE")
-    art("trailing-byte", encode_artifact(inv_signed + b"\x00"), False, "INVALID_ARTIFACT")
-    art("tampered-payload", encode_artifact(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP,
-        wire.invitation_payload(H("other id"), CONTEXT, A.ident), psig]))), False, "INVALID_SIGNATURE")
-
-    def inv_variant(name, items, category):  # noqa: ANN001
-        art(name, encode_artifact(inv_signed_with(cbor.encode(items))), False, category)
-
-    idv = A.ident.value()
-    inv_variant("invitation-version-2", [wire.D_INVITATION, 2, inv_id, CONTEXT, idv, [wire.PROFILE]],
-                "UNSUPPORTED_VERSION")
-    inv_variant("profiles-two", [wire.D_INVITATION, 1, inv_id, CONTEXT, idv, [wire.PROFILE, "x"]],
-                "UNSUPPORTED_PROFILE")
-    inv_variant("profiles-empty", [wire.D_INVITATION, 1, inv_id, CONTEXT, idv, []], "UNSUPPORTED_PROFILE")
-    inv_variant("profiles-wrong", [wire.D_INVITATION, 1, inv_id, CONTEXT, idv, ["hpke-ed25519.v2"]],
-                "UNSUPPORTED_PROFILE")
-    inv_variant("profile-not-array", [wire.D_INVITATION, 1, inv_id, CONTEXT, idv, wire.PROFILE], "INVALID_ARTIFACT")
-    inv_variant("identity-version-2", [wire.D_INVITATION, 1, inv_id, CONTEXT, [2, idv[1], idv[2]], [wire.PROFILE]],
-                "UNSUPPORTED_VERSION")
-    inv_variant("invitation-id-31", [wire.D_INVITATION, 1, inv_id[:31], CONTEXT, idv, [wire.PROFILE]],
-                "INVALID_ARTIFACT")
-    inv_variant("context-invalid-chars", [wire.D_INVITATION, 1, inv_id, "-bad", idv, [wire.PROFILE]],
-                "INVALID_ARTIFACT")
-    inv_variant("context-too-long", [wire.D_INVITATION, 1, inv_id, "a" * 129, idv, [wire.PROFILE]],
-                "INVALID_ARTIFACT")
-    inv_variant("context-mismatch", [wire.D_INVITATION, 1, inv_id, OTHER_CONTEXT, idv, [wire.PROFILE]],
-                "CONTEXT_MISMATCH")
-    inv_variant("wrong-domain", ["arqs-e2ee.invitatioN", 1, inv_id, CONTEXT, idv, [wire.PROFILE]], "INVALID_ARTIFACT")
-    inv_variant("extra-element", [wire.D_INVITATION, 1, inv_id, CONTEXT, idv, [wire.PROFILE], 0], "INVALID_ARTIFACT")
-    for i, u in enumerate(sorted(crypto.X25519_LOW_ORDER)):
-        inv_variant(f"x25519-low-order-{i}", [wire.D_INVITATION, 1, inv_id, CONTEXT, [1, u, idv[2]], [wire.PROFILE]],
-                    "INVALID_KEY")
-    xh = bytearray(idv[1])
-    xh[31] |= 0x80
-    inv_variant("x25519-high-bit", [wire.D_INVITATION, 1, inv_id, CONTEXT, [1, bytes(xh), idv[2]], [wire.PROFILE]],
-                "INVALID_KEY")
-    inv_variant("x25519-u-equals-p", [wire.D_INVITATION, 1, inv_id, CONTEXT, [1, P.to_bytes(32, "little"), idv[2]],
-                                      [wire.PROFILE]], "INVALID_KEY")
-    for i, a in enumerate(sorted(crypto.ED25519_SMALL_ORDER | crypto.ED25519_X0_SIGN1)):
-        pl = cbor.encode([wire.D_INVITATION, 1, inv_id, CONTEXT, [1, idv[1], a], [wire.PROFILE]])
-        art(f"ed25519-small-order-or-x0-A-{i}", encode_artifact(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, pl,
-            A.sig.sign(wire.sig_structure(pl))]))), False, "INVALID_KEY")
-    ync = (P + 1).to_bytes(32, "little")  # y = p+1 (noncanonical encoding of y=1)
-    pl = cbor.encode([wire.D_INVITATION, 1, inv_id, CONTEXT, [1, idv[1], ync], [wire.PROFILE]])
-    art("ed25519-noncanonical-A", encode_artifact(cbor.encode(Tag(18, [wire.PROTECTED, EMPTY_MAP, pl,
-        A.sig.sign(wire.sig_structure(pl))]))), False, "INVALID_KEY")
-    art("signed-by-other-key", encode_artifact(inv_signed_with(inv_payload, C.sig)), False, "INVALID_SIGNATURE")
-    # responses
-    art("response-wrong-profile", encode_artifact(sign1_raw(cbor.encode(
-        [wire.D_RESPONSE, 1, inv_id, inv_hash, CONTEXT, B.ident.value(), "hpke-ed25519.v2"]), B.sig)), False,
-        "UNSUPPORTED_PROFILE")
-    art("response-hash-31", encode_artifact(sign1_raw(cbor.encode(
-        [wire.D_RESPONSE, 1, inv_id, inv_hash[:31], CONTEXT, B.ident.value(), wire.PROFILE]), B.sig)), False,
-        "INVALID_ARTIFACT")
-
-    # ---- pairing rejections at A (before completing with the valid response) ----
-    pair_neg = []
-
-    def pn(name, signed, category):  # noqa: ANN001
-        pair_neg.append({"id": name, "text": encode_artifact(signed), "approve": hx(B.id),
-                         "expected_category": category})
-
-    pn("response-wrong-invitation-hash", sign1_raw(wire.response_payload(inv_id, H("x"), CONTEXT, B.ident), B.sig),
-       "PAIRING_CONFLICT")
-    pn("response-unknown-invitation", sign1_raw(wire.response_payload(H("y"), inv_hash, CONTEXT, B.ident), B.sig),
-       "UNKNOWN_INVITATION")
-    pn("response-self-pairing", sign1_raw(wire.response_payload(inv_id, inv_hash, CONTEXT, A.ident), A.sig),
-       "PAIRING_CONFLICT")
-    pn("response-invitation-instead", inv_signed, "INVALID_ARTIFACT")
-
-    framing = {
-        "format": FORMAT,
-        "cases": [
-            {"value": "C({1: -19})", "hex": cbor.encode({1: -19}).hex()},
-            {"value": "protected header as bstr", "hex": cbor.encode(wire.PROTECTED).hex()},
-            {"value": "empty external AAD", "hex": cbor.encode(b"").hex()},
-            {"value": "empty unprotected map", "hex": cbor.encode(EMPTY_MAP).hex()},
-            {"value": "COSE tag 18 + 4-array header", "hex": cbor.encode(Tag(18, [0, 0, 0, 0])).hex()[:4]},
-            {"value": "C([\"Signature1\", h'a10132', h'', h'00'])", "hex": wire.sig_structure(b"\x00").hex()},
-        ],
-    }
-
+    g = Gen()
+    common = {"schema": SCHEMA, "notice": NOTICE, "spec": SPEC, "generator": GENERATOR}
+    valid = {**common, **g.valid()}
+    g.envelopes(valid)
+    g.artifacts(valid)
+    g.texts(valid)
     files = {
-        "transcript.json": transcript,
-        "negative_envelopes.json": {"format": FORMAT, "setup": "paired transcript (A initiator, B responder)",
-                                    "steps": steps},
-        "negative_artifacts.json": {"format": FORMAT, "inspector": "B", "cases": arts},
-        "negative_pairing.json": {"format": FORMAT, "completer": "A", "cases": pair_neg},
-        "framing.json": framing,
+        "valid.json": valid,
+        "negative-envelopes.json": {**common, "cases": g.env_cases},
+        "negative-artifacts.json": {**common, "cases": g.art_cases},
+        "negative-text.json": {**common, "base_artifact": {"artifact": "invitation", "text": valid["invitation"]["text"]},
+                               "cases": g.text_cases},
+        "sequences.json": {**common, "sequences": sequences()},
     }
+    digests = {}
     for name, obj in files.items():
-        with open(os.path.join(outdir, name), "w", encoding="utf-8") as f:
-            json.dump(obj, f, indent=1, ensure_ascii=True)
-            f.write("\n")
-    manifest = {"format": FORMAT, "generator": "python/tools/gen_fixtures.py",
-                "generator_dependencies": {"pyhpke": pyhpke.__version__ if hasattr(pyhpke, "__version__") else "0.6.5",
-                                           "cryptography": __import__("cryptography").__version__,
-                                           "PyNaCl": __import__("nacl").__version__},
-                "files": {n: hashlib.sha256(open(os.path.join(outdir, n), "rb").read()).hexdigest() for n in files}}
-    with open(os.path.join(outdir, "manifest.json"), "w", encoding="utf-8") as f:
-        json.dump(manifest, f, indent=1)
-        f.write("\n")
-    print(json.dumps({"written": sorted(files) + ["manifest.json"], "envelope_steps": len(steps),
-                      "artifact_cases": len(arts), "pairing_cases": len(pair_neg)}))
+        data = (json.dumps(obj, indent=1, ensure_ascii=True) + "\n").encode("ascii")
+        with open(os.path.join(outdir, name), "wb") as f:
+            f.write(data)
+        digests[name] = hashlib.sha256(data).hexdigest()
+    with open(os.path.join(outdir, "MANIFEST.json"), "wb") as f:
+        f.write((json.dumps({"generator": GENERATOR, "sha256": digests}, indent=1, sort_keys=True) + "\n").encode())
+    print(json.dumps({"out": outdir, "files": sorted(files), "envelope_cases": len(g.env_cases),
+                      "artifact_cases": len(g.art_cases), "text_cases": len(g.text_cases),
+                      "sequences": len(files["sequences.json"]["sequences"])}))
     return 0
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(sys.argv[1]))
+    raise SystemExit(main(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_OUT))

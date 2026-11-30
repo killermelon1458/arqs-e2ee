@@ -11,7 +11,8 @@ import pytest
 from arqs_e2ee.vectors import verify_directory
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
-FIX = os.path.join(ROOT, "fixtures-out", "v1")
+CORPUS = os.path.join(ROOT, "..", "test-vectors", "v1")
+FIX = os.path.join(CORPUS, "generated", "python")
 
 
 def cli(*args, env=None, check=None):
@@ -113,14 +114,29 @@ def test_cli_pairing_deferred(tmp_path):
     assert j(cli("--store", A, "open", str(tmp_path / "e"), str(tmp_path / "o"), check=0))["outcome"] == "ACCEPTED"
 
 
-def test_cli_verify_vectors():
-    p = cli("verify-vectors", FIX, check=0)
+def test_cli_verify_vectors_spec_corpus():
+    p = cli("--store", "/nonexistent-store-is-ignored", "verify-vectors", CORPUS, check=0)
     s = j(p)
-    assert s["failed"] == 0 and s["passed"] >= 150
+    assert s["failed"] == 0 and s["passed"] >= 1800, s["failures"][:5]
+    assert set(s["files"]) == {"valid.json", "negative-artifacts.json", "negative-text.json",
+                               "negative-envelopes.json", "sequences.json", "key-validation.json"}
+    assert "cddl-instances" in s["skipped"]
+    assert set(s) >= {"passed", "failed", "files", "skipped", "failures"}
+
+
+def test_cli_verify_vectors_generated():
+    s = j(cli("verify-vectors", FIX, check=0))
+    assert s["failed"] == 0 and s["passed"] >= 300 and "valid.json" in s["files"]
+
+
+def test_cli_verify_vectors_no_recognised_files(tmp_path):
+    (tmp_path / "other.json").write_text("{}")
+    s = j(cli("verify-vectors", str(tmp_path), check=2))
+    assert s["files"] == [] and s["skipped"] == ["other.json"]
 
 
 def test_fixtures_reproducible_and_verified(tmp_path):
-    out = str(tmp_path / "v1")
+    out = str(tmp_path / "py")
     subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "gen_fixtures.py"), out], check=True,
                    capture_output=True)
     names = sorted(os.listdir(FIX))
@@ -128,16 +144,24 @@ def test_fixtures_reproducible_and_verified(tmp_path):
     match, mismatch, errors = filecmp.cmpfiles(FIX, out, names, shallow=False)
     assert mismatch == [] and errors == []
     s = verify_directory(out)
-    assert s["failed"] == 0 and s["category_mismatches"] == []
+    assert s["failed"] == 0 and s["category_hint_mismatches"] == []
 
 
-def test_verify_detects_corrupted_fixture(tmp_path):
+@pytest.mark.parametrize("mutate", [
+    lambda v, c: v["relationship"].__setitem__("relationship_id", "00" * 32),
+    lambda v, c: c[0]["expected"].__setitem__("outcome", "PERMANENT_REJECT"),
+    lambda v, c: next(x for x in c if x["id"] == "pd-sig-S-plus-L")["expected"].__setitem__(
+        "outcome", "PAIRING_DEFERRED"),
+])
+def test_verify_detects_corrupted_fixture(tmp_path, mutate):
     import shutil
     d = tmp_path / "v1"
     shutil.copytree(FIX, d)
-    t = json.loads((d / "transcript.json").read_text())
-    t["relationship_id"] = "00" * 32
-    (d / "transcript.json").write_text(json.dumps(t))
+    v = json.loads((d / "valid.json").read_text())
+    e = json.loads((d / "negative-envelopes.json").read_text())
+    mutate(v, e["cases"])
+    (d / "valid.json").write_text(json.dumps(v))
+    (d / "negative-envelopes.json").write_text(json.dumps(e))
     assert verify_directory(str(d))["failed"] > 0
 
 

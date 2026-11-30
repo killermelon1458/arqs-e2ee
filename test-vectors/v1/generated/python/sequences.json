@@ -1,0 +1,221 @@
+{
+ "schema": "arqs-e2ee-v1/fixtures/1",
+ "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
+ "spec": "PROTOCOL_V1.md Revision 2 (+ approved Rev 3 pre-deferral rule for pd-* envelope cases)",
+ "generator": {
+  "command": ".venv/bin/python -I tools/gen_fixtures.py  (cwd python/)",
+  "implementation": "python (arqs_e2ee)",
+  "versions": {
+   "python": "3.12.3",
+   "cryptography": "50.0.2",
+   "PyNaCl": "1.6.2",
+   "pyhpke": "0.6.5"
+  }
+ },
+ "sequences": [
+  {
+   "id": "py-seq-duplicate-reencrypted-conflict",
+   "state": "paired",
+   "description": "accept, replay, re-encryption of the same signed message, message-ID conflict",
+   "steps": [
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.messages[0].envelope",
+     "expected": {
+      "outcome": "ACCEPTED",
+      "category_hint": []
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.messages[0].envelope",
+     "expected": {
+      "outcome": "DUPLICATE",
+      "category_hint": []
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.extra_messages.m1_reencrypted.envelope",
+     "expected": {
+      "outcome": "DUPLICATE",
+      "category_hint": []
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.extra_messages.m1_conflict.envelope",
+     "expected": {
+      "outcome": "PERMANENT_REJECT",
+      "category_hint": [
+       "MESSAGE_ID_CONFLICT"
+      ]
+     }
+    }
+   ],
+   "spec_refs": [
+    "s9"
+   ]
+  },
+  {
+   "id": "py-seq-revoke",
+   "state": "paired",
+   "description": "accept, revoke (twice, idempotent), replay",
+   "steps": [
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.messages[2].envelope",
+     "expected": {
+      "outcome": "ACCEPTED",
+      "category_hint": []
+     }
+    },
+    {
+     "operation": "revoke",
+     "receiver": "B",
+     "input_ref": "valid.relationship.relationship_id",
+     "expected": {
+      "result": "ok"
+     }
+    },
+    {
+     "operation": "revoke",
+     "receiver": "B",
+     "input_ref": "valid.relationship.relationship_id",
+     "expected": {
+      "result": "ok"
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.messages[0].envelope",
+     "expected": {
+      "outcome": "PERMANENT_REJECT",
+      "category_hint": [
+       "PEER_REVOKED"
+      ]
+     }
+    }
+   ],
+   "spec_refs": [
+    "s6.4"
+   ]
+  },
+  {
+   "id": "py-seq-initiator-retries",
+   "state": "A-pending",
+   "description": "initiator completes, exact retry is idempotent, competing response rejected, then receives",
+   "steps": [
+    {
+     "operation": "complete-pairing",
+     "receiver": "A",
+     "input_ref": "valid.response.signed_bytes",
+     "approve": "valid.identities.B.identity_id",
+     "expected": {
+      "result": "ok",
+      "relationship_id_ref": "valid.relationship.relationship_id"
+     }
+    },
+    {
+     "operation": "complete-pairing",
+     "receiver": "A",
+     "input_ref": "valid.response.signed_bytes",
+     "approve": "valid.identities.B.identity_id",
+     "expected": {
+      "result": "ok",
+      "relationship_id_ref": "valid.relationship.relationship_id"
+     }
+    },
+    {
+     "operation": "complete-pairing",
+     "receiver": "A",
+     "input_ref": "valid.extra_artifacts.response_from_C.signed_bytes",
+     "approve": "valid.identities.C.identity_id",
+     "expected": {
+      "result": "reject",
+      "category_hint": [
+       "PAIRING_ALREADY_USED"
+      ]
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "A",
+     "input_ref": "valid.messages[1].envelope",
+     "expected": {
+      "outcome": "ACCEPTED",
+      "category_hint": []
+     }
+    }
+   ],
+   "spec_refs": [
+    "s6.4"
+   ]
+  },
+  {
+   "id": "py-seq-responder-two-relationships",
+   "state": "B-fresh",
+   "description": "B answers A and C (exact stored responses); the same message ID in both is independent",
+   "steps": [
+    {
+     "operation": "accept-invitation",
+     "receiver": "B",
+     "input_ref": "valid.invitation.signed_bytes",
+     "approve": "valid.identities.A.identity_id",
+     "expected": {
+      "result": "ok",
+      "response_ref": "valid.response.signed_bytes"
+     }
+    },
+    {
+     "operation": "accept-invitation",
+     "receiver": "B",
+     "input_ref": "valid.invitation.signed_bytes",
+     "approve": "valid.identities.A.identity_id",
+     "expected": {
+      "result": "ok",
+      "response_ref": "valid.response.signed_bytes"
+     }
+    },
+    {
+     "operation": "accept-invitation",
+     "receiver": "B",
+     "input_ref": "valid.relationship_2.invitation.signed_bytes",
+     "approve": "valid.identities.C.identity_id",
+     "expected": {
+      "result": "ok",
+      "response_ref": "valid.relationship_2.response.signed_bytes"
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.messages[0].envelope",
+     "expected": {
+      "outcome": "ACCEPTED",
+      "category_hint": []
+     }
+    },
+    {
+     "operation": "open-envelope",
+     "receiver": "B",
+     "input_ref": "valid.extra_messages.m4_c_to_b_same_id.envelope",
+     "expected": {
+      "outcome": "ACCEPTED",
+      "category_hint": []
+     }
+    }
+   ],
+   "spec_refs": [
+    "s6.4",
+    "s9"
+   ]
+  }
+ ]
+}
