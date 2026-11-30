@@ -1,0 +1,212 @@
+{
+ "hpke": {
+  "pyca_open_seq0_vector": true,
+  "pyhpke_derive_keypair_R": true,
+  "pyhpke_enc_matches": true,
+  "pyhpke_all_257_seqs_match": true,
+  "pyhpke_exports_match": true,
+  "pyca_seal_len_is_32_plus_pt_plus_16": true,
+  "pyhpke_opens_pyca_seal_empty_aad_seq0": true,
+  "nonempty_aad_rejected": true,
+  "wrong_info_rejected": true,
+  "pyca_opens_pyhpke_seal": true,
+  "pyca_empty_plaintext_len_48": true
+ },
+ "x25519": {
+  "low_order_provider_behaviour": {
+   "0000000000000000000000000000000000000000000000000000000000000000": {
+    "import": "accepted",
+    "exchange": "raised",
+    "hpke_encrypt": "raised ValueError",
+    "hpke_decrypt_enc": "raised InvalidTag"
+   },
+   "0100000000000000000000000000000000000000000000000000000000000000": {
+    "import": "accepted",
+    "exchange": "raised",
+    "hpke_encrypt": "raised ValueError",
+    "hpke_decrypt_enc": "raised InvalidTag"
+   },
+   "5f9c95bca3508c24b1d0b1559c83ef5b04445cc4581c8e86d8224eddd09f1157": {
+    "import": "accepted",
+    "exchange": "raised",
+    "hpke_encrypt": "raised ValueError",
+    "hpke_decrypt_enc": "raised InvalidTag"
+   },
+   "e0eb7a7c3b41b8ae1656e3faf19fc46ada098deb9c32b1fd866205165f49b800": {
+    "import": "accepted",
+    "exchange": "raised",
+    "hpke_encrypt": "raised ValueError",
+    "hpke_decrypt_enc": "raised InvalidTag"
+   },
+   "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f": {
+    "import": "accepted",
+    "exchange": "raised",
+    "hpke_encrypt": "raised ValueError",
+    "hpke_decrypt_enc": "raised InvalidTag"
+   }
+  },
+  "provider_rejects_all_zero_dh_on_all_low_order": true,
+  "provider_imports_bit255_set": true,
+  "provider_masks_bit255": true,
+  "policy_rejects_bit255": true,
+  "policy_rejects_p": true,
+  "policy_rejects_p_plus_1": true,
+  "policy_rejects_2^255-1": true,
+  "policy_accepts_p_minus_2": true,
+  "wycheproof_x25519_tests": 518,
+  "wycheproof_x25519_mismatches": []
+ },
+ "ed25519": {
+  "speccheck_expected": "XXXVXXXXXXXX",
+  "speccheck_matrix": {
+   "pynacl-libsodium": "XXXVXXXXXXXX",
+   "pyca-openssl": "VVVVXXXXXXXV",
+   "pynacl-libsodium+supplementary": "XXXVXXXXXXXX",
+   "pyca-openssl+supplementary": "XXXVXXXXXXXX"
+  },
+  "wycheproof_ed25519": {
+   "pynacl-libsodium": {
+    "tests": 210,
+    "mismatches": []
+   },
+   "pyca-openssl": {
+    "tests": 210,
+    "mismatches": [
+     [
+      152,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      153,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      154,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      155,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      156,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      157,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      158,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ],
+     [
+      159,
+      [
+       "SmallOrderPublicKey"
+      ],
+      "acceptable",
+      false,
+      true
+     ]
+    ]
+   },
+   "pynacl-libsodium+supplementary": {
+    "tests": 210,
+    "mismatches": []
+   },
+   "pyca-openssl+supplementary": {
+    "tests": 210,
+    "mismatches": []
+   }
+  },
+  "wycheproof_mixed_order_equation_cases": 21,
+  "wycheproof_mixed_order_all_providers_agree": true,
+  "wycheproof_mixed_order_verdicts": {
+   "160": true,
+   "161": true,
+   "162": true,
+   "163": true,
+   "164": true,
+   "165": true,
+   "166": true,
+   "167": true,
+   "168": true,
+   "169": true,
+   "170": true,
+   "171": true,
+   "172": true,
+   "173": true,
+   "174": true,
+   "175": true,
+   "176": true,
+   "177": true,
+   "178": true,
+   "179": true,
+   "180": true
+  },
+  "wycheproof_mixed_order_disagreements": {},
+  "synthetic": {
+   "pynacl-libsodium": {
+    "valid": true,
+    "S+L": false,
+    "flipped_msg": false,
+    "identity_A": false
+   },
+   "pyca-openssl": {
+    "valid": true,
+    "S+L": false,
+    "flipped_msg": false,
+    "identity_A": false
+   },
+   "pynacl-libsodium+supplementary": {
+    "valid": true,
+    "S+L": false,
+    "flipped_msg": false,
+    "identity_A": false
+   },
+   "pyca-openssl+supplementary": {
+    "valid": true,
+    "S+L": false,
+    "flipped_msg": false,
+    "identity_A": false
+   }
+  },
+  "pyca_and_sodium_signatures_identical": true
+ }
+}
