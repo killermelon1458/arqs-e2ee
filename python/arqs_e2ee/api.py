@@ -240,8 +240,10 @@ class E2EE:
         now = _now_checked(clock)
         row = cls._new_identity_row(store, context)
         with store.transaction() as t:
-            if t.one("SELECT 1 FROM identity") is not None or t.one("SELECT 1 FROM retired_identity") is not None:
+            if t.one("SELECT 1 FROM identity") is not None:
                 raise E2EEError(Category.IDENTITY_EXISTS, "store already holds an identity")
+            if cls._other_security_state(t):
+                raise E2EEError(Category.STATE_CORRUPT, "security state present without identity")
             cls._insert_identity(t, row, now)
         return cls(_MINT, store, clock, limits, row[:6])
 
@@ -259,17 +261,19 @@ class E2EE:
         t.x("INSERT INTO identity VALUES (1,?,?,?,?,?,?,?)", row + (now,))
         t.x("INSERT INTO clock_state VALUES (?,?,1,0)", (row[0], now))
 
+    @staticmethod
+    def _other_security_state(t: Txn) -> bool:
+        return any(t.one(f"SELECT 1 FROM {tbl} LIMIT 1") is not None
+                   for tbl in ("retired_identity", "relationship", "invitation", "responder", "replay",
+                               "clock_state", "deferred"))
+
     @classmethod
     def load(cls, store: _SqlStoreBase, *, clock: Clock | None = None, limits: Limits | None = None) -> "E2EE":
         """Load the existing identity. Never generates keys."""
         with store.transaction(write=False) as t:
             row = t.one("SELECT identity_id,x25519_public,ed25519_public,x25519_private,ed25519_seed,context FROM identity")
             if row is None:
-                other = any(
-                    t.one(f"SELECT 1 FROM {tbl} LIMIT 1") is not None
-                    for tbl in ("retired_identity", "relationship", "invitation", "responder", "replay", "clock_state")
-                )
-                if other:
+                if cls._other_security_state(t):
                     raise E2EEError(Category.STATE_CORRUPT, "security state present without identity")
                 raise E2EEError(Category.NOT_INITIALIZED, "no identity in store")
         return cls(_MINT, store, clock or SystemClock(), limits or Limits(), tuple(row))
@@ -819,17 +823,36 @@ class E2EE:
             return AcceptResult(Outcome.TRANSIENT, Category.STORAGE_FAILURE)
 
     # ---- deferral bookkeeping (section 8.2) -------------------------------------------
+    @staticmethod
+    def _split_ids(ids: bytes) -> set[bytes]:
+        return {ids[i:i + 32] for i in range(0, len(ids), 32)}
+
+    def _invitation_sets(self, t: Txn) -> tuple[set[bytes], set[bytes]]:
+        rows = t.q("SELECT invitation_id, state FROM invitation WHERE lid=? AND state IN ('PENDING','CONSUMED')",
+                   (self._lid,))
+        return {r[0] for r in rows if r[1] == PENDING}, {r[0] for r in rows if r[1] == CONSUMED}
+
     def _gc_deferred(self, t: Txn, now: int) -> None:
-        pending = {r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'", (self._lid,))}
+        """Expire/drop custody entries.
+
+        * no associated invitation PENDING or CONSUMED -> rejected, dropped;
+        * deadline passed (or clock went backwards) -> terminal marker;
+        * terminal marker with no associated PENDING invitation -> dropped.
+        Entries associated with a CONSUMED invitation are kept (until deadline) so that they are
+        reprocessed from the start after pairing completion before being dropped.
+        """
+        pending, consumed = self._invitation_sets(t)
         for digest, ids, deadline, first, terminal in t.q(
             "SELECT digest, invitation_ids, deadline_ms, first_receipt_ms, terminal FROM deferred WHERE lid=?",
             (self._lid,)
         ):
-            assoc = {ids[i:i + 32] for i in range(0, len(ids), 32)}
-            if not (assoc & pending):
-                t.x("DELETE FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
-            elif not terminal and (now >= deadline or now < first):
+            assoc = self._split_ids(ids)
+            live_pending = bool(assoc & pending)
+            if not terminal and (now >= deadline or now < first):
+                terminal = 1
                 t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
+            if (terminal and not live_pending) or not (assoc & (pending | consumed)):
+                t.x("DELETE FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
 
     def defer(self, envelope: bytes, result: OpenResult) -> DeferralResult:
         """Record custody of a PAIRING_DEFERRED envelope (bounded, persistent, deduplicated)."""
@@ -888,14 +911,19 @@ class E2EE:
         with self._store.transaction() as t:
             self._require_current(t)
             self._gc_deferred(t, now)
-            live = t.q("SELECT digest, ciphertext FROM deferred WHERE lid=? AND terminal=0 ORDER BY first_receipt_ms",
+            live = t.q("SELECT digest, ciphertext, invitation_ids FROM deferred WHERE lid=? AND terminal=0 "
+                       "ORDER BY first_receipt_ms",
                        (self._lid,))
         out = []
-        for digest, ct in live:
+        for digest, ct, ids in live:
             r = self.open(ct)
+            if r.outcome is Outcome.PAIRING_DEFERRED and not (r.eligible_invitation_ids & self._split_ids(ids)):
+                # still unverifiable and none of its own invitations remains pending
+                r = OpenResult(None, Outcome.PERMANENT_REJECT, Category.UNKNOWN_PEER)
             if r.outcome is Outcome.PERMANENT_REJECT:
                 with self._store.transaction() as t:
                     t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
+                    self._gc_deferred(t, _now_checked(self._clock))
             out.append(ReprocessItem(digest, ct, r))
         return out
 
