@@ -31,6 +31,17 @@ in [Pending decisions](#pending-decisions) below.
 | PY-F06 (part b) | low | On rollback detection, classify a PENDING invitation whose expiry ≤ high-water mark as EXPIRED or CANCELLED? | EXPIRED when expiry is already provable from the mark, else CANCELLED (clock-failure reason), which is Python's decision | Always CANCELLED (literal §6.1 reading); Kotlin behaviour not documented |
 | PY-F08 | medium | Deferral bookkeeping: retention of entries tied to CONSUMED invitations until reprocessing; deadline not capped by invitation expiry; rejection when no associated invitation remains | Add Python's (1)–(3) to §8.2 | Kotlin has no documented decision; alternative is to cap deadlines at the latest associated invitation expiry |
 | K-07 | low | §6.4 replacement: may the named old relationship belong to a different peer identity (identity replacement after peer reinstall)? | Yes; if an ACTIVE relationship with the same peer exists, it must be the one named (Kotlin's decision) | Restrict replacement to the same peer ID (identity replacement then needs explicit revoke + new pairing); Python behaviour not documented |
+| KR-R8 | medium | X25519 key squatting: an attacker the victim paired with once embeds a third party B's public X25519 key in its own self-signed identity; after it is revoked, the tombstone key-reuse rule (§6.4, Rev 3 SPEC-07 wording) permanently blocks pairing with B (KEY_REUSE) until one side resets. X25519 possession is never proven. Evidence: Kotlin `r8_currentBehaviour_x25519KeySquattingBlocksFuturePairing_pendingUserDecision` ([K-26](findings/kotlin.md)). | Apply cross-identity reuse rejection only to the Ed25519 key (possession proven by self-signature); treat X25519 reuse as a warning — safe because the inner recipient-ID binding still prevents misdelivery | Exclude tombstoned peers from the X25519 check only; or keep current behaviour (accepted availability limitation); or a future profile with X25519 proof of possession |
+
+## Adversarial review round 1 (2026-11-30, AI-assisted, not an audit)
+
+Fresh-context reviews of the spec+Kotlin (branch `review/kotlin`, 76fbe77) and Python (`review/python`, 883f9b1).
+No critical/high finding. All implementation findings fixed with regression tests: Kotlin KR-R1..R7 → K-19..K-27;
+Python PYR-F1..F8 plus cross-checks R5/R6/R7 → PY-F31..F41. Notable: PYR-F1 (medium, remotely triggerable false
+clock-rollback from clock sampled outside the write lock), KR-R7 (custody copy deleted on TRANSIENT reprocess),
+KR-R1/R2 (store isolation contract too weak; now serializable or first-committer-wins + conflict rows), KR-R5 / R5
+(receive path no longer advances the invitation clock mark — permitted by Rev 3, no spec change). KR-R8 is normative
+and awaits approval (above).
 
 ## Consolidated table
 
