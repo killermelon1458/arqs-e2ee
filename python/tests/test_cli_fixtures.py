@@ -47,7 +47,12 @@ def test_cli_full_flow(tmp_path):
     ins = j(cli("--store", B, "inspect", inv, check=0))
     assert ins["kind"] == "invitation" and ins["valid"] and ins["identity_id"] == ia["identity_id"]
     assert sqlite3.connect(db_b).execute("SELECT COUNT(*) FROM responder").fetchone() == snap
-    bad = j(cli("--store", B, "inspect", inv[:-2] + "AA", check=2))
+    # Corrupt a signature byte deterministically: the char at -10 lies inside the 64-byte
+    # signature and every Base64URL char there carries 6 data bits, so any different char changes
+    # the decoded signature. (Replacing the final "xx" with "AA" was flaky: S's top byte is often 0.)
+    c = inv[-10]
+    bad_inv = inv[:-10] + ("B" if c != "B" else "C") + inv[-9:]
+    bad = j(cli("--store", B, "inspect", bad_inv, check=2))
     assert bad == {"valid": False, "category": bad["category"]}
     cli("--store", B, "accept", inv, "--approve", "00" * 32, check=2)
     resp = cli("--store", B, "accept", inv, "--approve", ia["identity_id"], check=0).stdout.strip()
