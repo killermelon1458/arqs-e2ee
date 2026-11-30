@@ -22,6 +22,8 @@ Recorded 2026-11-30 on `main` after merge `0d01ad6` (Android review fixes). All 
 | Android adapter JVM (Robolectric) | `cd kotlin && ANDROID_HOME=<sdk> ./gradlew -p android --offline :e2ee-android:testDebugUnitTest --rerun-tasks` | 65/65 |
 | Android instrumented, API 26 (8.0.0) | `am instrument` on emulator | agent-executed: 24/24 adapter + consumer RoomIntegrationTest 1/1 (after review fixes) |
 | Android instrumented, API 36.1 | `am instrument` on emulator | agent-executed **before** the AR fixes: 24/24 + corpus; not rerun after them |
+
+Raw device output: `docs/validation-evidence/android/`. Reproduction: `docs/ANDROID_TEST_ENVIRONMENT.md`.
 | On-device corpus (API 26 and 36.1) | instrumented corpus runner | agent-executed: key-validation 946/0, valid 98/0, negative envelopes/artifacts/text 105/233/28, 0 failed |
 | Python suite | `cd python && .venv/bin/python -m pytest` | 1316 passed |
 | Kotlin `verify-vectors` | spec corpus / generated/kotlin / generated/python | 972 / 95 / 89 passed, 0 failed |

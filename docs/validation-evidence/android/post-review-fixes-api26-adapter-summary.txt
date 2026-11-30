@@ -1,0 +1,12 @@
+
+us.voidpoint.arqs.e2ee.android.FixtureCorpusDeviceTest:.....
+us.voidpoint.arqs.e2ee.android.KeyInvalidationDeviceTest:.
+us.voidpoint.arqs.e2ee.android.KeystoreDeviceTest:.............
+us.voidpoint.arqs.e2ee.android.ProviderPathDeviceTest:...
+us.voidpoint.arqs.e2ee.android.StoreDeviceTest:..
+
+Time: 13.109
+
+OK (24 tests)
+
+
