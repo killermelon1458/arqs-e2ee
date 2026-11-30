@@ -38,4 +38,14 @@ dependencies {
     testImplementation(platform(libs.junit.bom))
     testImplementation(libs.junit.jupiter)
     testRuntimeOnly(libs.junit.launcher)
+    testImplementation(libs.conscrypt.openjdk.uber)
+}
+
+// Regenerates the SCHEMA.md-conformant Kotlin fixtures in test-vectors/v1/generated/kotlin/.
+tasks.register<JavaExec>("generateFixtures") {
+    group = "verification"
+    description = "Writes test-vectors/v1/generated/kotlin/*.json (TEST-ONLY public fixture values)"
+    classpath = sourceSets["main"].runtimeClasspath
+    mainClass.set("us.voidpoint.arqs.e2ee.testing.SchemaFixtures")
+    args(rootDir.resolve("../test-vectors/v1/generated/kotlin").normalize().absolutePath)
 }

@@ -3,6 +3,7 @@ tink = "1.24.0"
 bouncycastle = "1.87"
 junit = "5.14.5"
 gson = "2.13.2"
+conscrypt = "2.5.2"
 
 [libraries]
 tink = { module = "com.google.crypto.tink:tink", version.ref = "tink" }
@@ -11,3 +12,5 @@ junit-bom = { module = "org.junit:junit-bom", version.ref = "junit" }
 junit-jupiter = { module = "org.junit.jupiter:junit-jupiter" }
 junit-launcher = { module = "org.junit.platform:junit-platform-launcher" }
 gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+# TEST-ONLY: exercises Tink's Conscrypt provider selection on the JVM (K-04); never a production dependency.
+conscrypt-openjdk-uber = { module = "org.conscrypt:conscrypt-openjdk-uber", version.ref = "conscrypt" }

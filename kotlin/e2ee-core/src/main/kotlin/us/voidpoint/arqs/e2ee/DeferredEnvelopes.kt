@@ -70,25 +70,45 @@ public class DeferredEnvelopes internal constructor(
         val digest = Wire.sha256(bytes)
         return tx { t ->
             val now = clock.wallMillis()
-            sweepInTx(t, now, reprocessed = false)
-            val all = t.listDeferrals()
-            val existing = all.firstOrNull { it.digest.contentEquals(digest) }
-            if (existing != null) {
-                return@tx when {
-                    existing.terminal -> Decision.REJECTED_EXPIRED
-                    existing.ciphertext?.contentEquals(bytes) == true -> Decision.ALREADY_STORED
-                    else -> Decision.REJECTED_QUOTA // SHA-256 collision: never treat as equal
-                }
+            val a = admit(t, bytes, digest, now)
+            if (a.decision == Decision.STORED) {
+                val deadline = try { Math.addExact(now, config.maxDeferralMillis) } catch (e: ArithmeticException) { Long.MAX_VALUE }
+                t.writeDeferral(DeferralRecord(digest, bytes, bytes.size.toLong(), now, deadline, a.eligible, false))
             }
-            val pending = engine.pendingInvitationIds(t) ?: return@tx Decision.REJECTED_EXPIRED
-            if (pending.isEmpty()) return@tx Decision.NOT_DEFERRABLE
-            if (all.size >= config.maxDeferredEntries) return@tx Decision.REJECTED_QUOTA
-            val used = all.sumOf { it.sizeBytes }
-            if (used + bytes.size > config.maxDeferredBytes) return@tx Decision.REJECTED_QUOTA
-            val deadline = try { Math.addExact(now, config.maxDeferralMillis) } catch (e: ArithmeticException) { Long.MAX_VALUE }
-            t.writeDeferral(DeferralRecord(digest, bytes, bytes.size.toLong(), now, deadline, pending, false))
-            Decision.STORED
+            a.decision
         }
+    }
+
+    internal class Admission(val decision: Decision, val eligible: List<ByteArray>)
+
+    /**
+     * Admission decision for [bytes] inside transaction [t], after applying deadlines and
+     * invitation-state changes: STORED means "may be stored now" (eligible = the PENDING,
+     * unexpired invitations at this receipt); ALREADY_STORED returns the entry's original
+     * eligibility; a terminal marker, unreliable clock or exhausted quota rejects. Shared by
+     * [offer] and by [E2ee.open] (Rev 3: bounded capacity is checked before reporting deferral).
+     */
+    internal fun admit(t: StoreTransaction, bytes: ByteArray, digest: ByteArray, now: Long): Admission {
+        sweepInTx(t, now, reprocessed = false)
+        val all = t.listDeferrals()
+        val pending = engine.pendingInvitationIds(t) ?: return Admission(Decision.REJECTED_EXPIRED, emptyList())
+        val existing = all.firstOrNull { it.digest.contentEquals(digest) }
+        if (existing != null) {
+            return when {
+                existing.terminal -> Admission(Decision.REJECTED_EXPIRED, emptyList())
+                existing.ciphertext?.contentEquals(bytes) != true ->
+                    Admission(Decision.REJECTED_QUOTA, emptyList()) // SHA-256 collision: never treat as equal
+                // still unverifiable after every associated invitation ended: no longer deferrable
+                existing.eligibleInvitationIds.none { e -> pending.any { it.contentEquals(e) } } ->
+                    Admission(Decision.NOT_DEFERRABLE, emptyList())
+                else -> Admission(Decision.ALREADY_STORED, existing.eligibleInvitationIds)
+            }
+        }
+        if (pending.isEmpty()) return Admission(Decision.NOT_DEFERRABLE, emptyList())
+        if (all.size >= config.maxDeferredEntries) return Admission(Decision.REJECTED_QUOTA, emptyList())
+        val used = all.sumOf { it.sizeBytes }
+        if (used + bytes.size > config.maxDeferredBytes) return Admission(Decision.REJECTED_QUOTA, emptyList())
+        return Admission(Decision.STORED, pending)
     }
 
     /** Non-terminal stored entries (after applying deadlines and invitation-state changes). */

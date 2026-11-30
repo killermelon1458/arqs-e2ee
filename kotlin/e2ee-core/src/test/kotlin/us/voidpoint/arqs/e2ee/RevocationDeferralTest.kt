@@ -137,15 +137,23 @@ class RevocationDeferralTest {
         val e2 = x.b.e.seal(x.acc.relationshipId, "two".toByteArray()).envelopeBytes()
         val e3 = x.b.e.seal(x.acc.relationshipId, "three".toByteArray()).envelopeBytes()
         assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(e2, x.a.e.open(e2)))
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, x.a.e.open(e3)))
+        // Rev 3: bounded capacity is part of the pre-deferral check, so open() itself rejects ...
+        val full = x.a.e.open(e3)
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, full.status)
+        assertEquals(ErrorCategory.LIMIT_EXCEEDED, full.category)
+        // ... and offer() re-checks the quota (open/offer race) without evicting anything
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, OpenResult.deferred(emptyList())))
         // retry does not reset the deadline: after the residence time both become terminal markers
         clock.advance(500)
         assertEquals(DeferredEnvelopes.Decision.ALREADY_STORED, d.offer(x.env, x.a.e.open(x.env)))
         clock.advance(600)
         assertEquals(0, d.entries().size)
         assertEquals(2, d.quotaUsage()) // markers retained while the invitation is pending, counted in quota
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_EXPIRED, d.offer(x.env, x.a.e.open(x.env)))
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, x.a.e.open(e3))) // markers not evicted
+        val marked = x.a.e.open(x.env) // terminal marker: not deferrable again
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, marked.status)
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_EXPIRED, d.offer(x.env, OpenResult.deferred(emptyList())))
+        assertEquals(ErrorCategory.LIMIT_EXCEEDED, x.a.e.open(e3).category) // markers not evicted
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(e3, OpenResult.deferred(emptyList())))
         // once the last associated invitation ends the markers go away
         x.a.e.cancelInvitation(x.inv.invitationId)
         assertEquals(OpenResult.Status.PERMANENT_REJECT, x.a.e.open(x.env).status)
@@ -164,7 +172,10 @@ class RevocationDeferralTest {
         val clock = TestClock()
         val x = early(clock, E2eeConfig.builder().maxDeferredBytes(100).build())
         val d = x.a.e.deferredEnvelopes()
-        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(x.env, x.a.e.open(x.env)))
+        val tooBig = x.a.e.open(x.env)
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, tooBig.status)
+        assertEquals(ErrorCategory.LIMIT_EXCEEDED, tooBig.category)
+        assertEquals(DeferredEnvelopes.Decision.REJECTED_QUOTA, d.offer(x.env, OpenResult.deferred(emptyList())))
         val y = early(clock)
         val dy = y.a.e.deferredEnvelopes()
         assertEquals(DeferredEnvelopes.Decision.STORED, dy.offer(y.env, y.a.e.open(y.env)))
