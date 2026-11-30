@@ -308,4 +308,38 @@ class PairingTest {
         a.e.cancelInvitation(a.e.listInvitations().first().invitationId)
         expectError(ErrorCategory.INVALID_ARGUMENT) { a.e.createInvitation(Long.MAX_VALUE) }
     }
+
+    @Test
+    fun crashBeforeAndAfterCommitDuringPairing() {
+        val mem = InMemorySecurityStore()
+        val f = us.voidpoint.arqs.e2ee.testing.FaultInjectingSecurityStore(mem)
+        val a = Party(); val b = Party(store = f)
+        val inv = a.e.createInvitation()
+        val ii = b.e.inspect(inv.text()) as InspectedInvitation
+        f.failBeforeCommit.set(1)
+        expectError(ErrorCategory.STORAGE_FAILURE) { b.e.acceptInvitation(ii, approve(ii)) }
+        assertEquals(0, b.e.relationships().size) // nothing committed, no response exposed
+        f.failAfterCommit.set(1)
+        expectError(ErrorCategory.STORAGE_FAILURE) { b.e.acceptInvitation(ii, approve(ii)) }
+        b.reload()
+        val retry = b.e.acceptInvitation(ii, approve(ii)) // committed before the crash: exact stored response
+        assertTrue(retry.retried)
+        val ir = a.e.inspect(retry.responseText()) as InspectedResponse
+        a.e.completePairing(ir, approve(ir))
+        assertEquals(1, b.e.relationships().size)
+    }
+
+    @Test
+    fun keySubstitutionInArtifactBreaksSelfSignature() {
+        val a = Party(); val b = Party()
+        val inv = a.e.createInvitation()
+        val ii = b.e.inspect(inv.text()) as InspectedInvitation
+        // identity claims B's signing key but is signed by A: verification with the embedded key fails
+        val payload = Wire.encodeInvitationPayload(ii.invitationId.toByteArray(), CTX, a.e.publicIdentity.x25519PublicKey(), b.e.publicIdentity.ed25519PublicKey())
+        expectError(ErrorCategory.INVALID_SIGNATURE) { Party().e.inspectBytes(a.signInner(payload)) }
+        // swapped X25519 key with A's real signature over the original payload: bytes no longer match
+        val c = Wire.decodeCoseSign1(inv.artifactBytes(), 4096)
+        val swapped = Wire.encodeInvitationPayload(ii.invitationId.toByteArray(), CTX, b.e.publicIdentity.x25519PublicKey(), a.e.publicIdentity.ed25519PublicKey())
+        expectError(ErrorCategory.INVALID_SIGNATURE) { Party().e.inspectBytes(Wire.encodeCoseSign1(swapped, c.signature)) }
+    }
 }

@@ -30,6 +30,10 @@ tasks.named<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>("compileTestKotlin"
 }
 tasks.named<JavaCompile>("compileTestJava") { options.release.set(17) }
 
+tasks.test {
+    systemProperty("arqs.updateFixtures", System.getProperty("arqs.updateFixtures") ?: "false")
+}
+
 dependencies {
     implementation(libs.tink)
     // BouncyCastle is TEST-ONLY: independent HPKE cross-check and deterministic fixture sender.
