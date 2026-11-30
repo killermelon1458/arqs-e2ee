@@ -1,0 +1,16 @@
+build/
+.gradle/
+.kotlin/
+*.class
+local.properties
+.idea/
+*.iml
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+dist/
+.pytest_cache/
+.hypothesis/
+.codex/
