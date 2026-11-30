@@ -1,0 +1,31 @@
+profile = "hpke-ed25519.v1"
+context = tstr .regexp "[A-Za-z0-9][A-Za-z0-9._-]{0,127}"
+id32 = bstr .size 32
+id16 = bstr .size 16
+identity = [identity_version: 1, x25519: id32, ed25519: id32]
+
+invitation = ["arqs-e2ee.invitation", artifact_version: 1,
+              invitation_id: id32, application_context: context,
+              initiator_identity: identity, supported_profiles: [profile]]
+response = ["arqs-e2ee.response", artifact_version: 1,
+            invitation_id: id32, invitation_hash: id32,
+            application_context: context, responder_identity: identity,
+            selected_profile: profile]
+message = ["arqs-e2ee.message", message_version: 1,
+           selected_profile: profile, application_context: context,
+           relationship_id: id32, sender_identity_id: id32,
+           recipient_identity_id: id32, message_id: id16,
+           application_payload: bstr]
+
+protected = h'a10132'
+invitation-artifact = #6.18([protected, {}, bstr .cbor invitation, bstr .size 64])
+response-artifact = #6.18([protected, {}, bstr .cbor response, bstr .size 64])
+signed-message = #6.18([protected, {}, bstr .cbor message, bstr .size 64])
+outer-header = [envelope_version: 1, selected_profile: profile, recipient_identity_id: id32]
+envelope = [outer-header, enc-and-ct: bstr .size (48..18446744073709551615)]
+
+signature-input = ["Signature1", protected, h'', payload: bstr]
+identity-hash-input = ["arqs-e2ee.identity", identity_format_version: 1, identity]
+relationship-hash-input = ["arqs-e2ee.relationship", relationship_format_version: 1,
+                           invitation_hash: id32, response_hash: id32]
+hpke-info-input = ["arqs-e2ee.hpke", outer-header]
