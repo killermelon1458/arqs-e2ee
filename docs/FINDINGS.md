@@ -21,6 +21,8 @@ implementations' documented decisions already agree.
 
 ## Awaiting approval (user decision needed)
 
+Plain-language explanations and recommendations: [PENDING_DECISIONS.md](PENDING_DECISIONS.md).
+
 None of these is applied to the Draft Revision 3 normative text. Details are in the linked entries and
 in [Pending decisions](#pending-decisions) below.
 
