@@ -670,7 +670,7 @@ def text_negatives():
                                                         "if_accept_bytes_hex": hx(art), "category_hint": R},
                       defects=["exterior whitespace"], refs=["s4.3"],
                       notes="Ambiguous: s4.3 bounds raw input to 5,724 bytes with 'at most 256 bytes of exterior whitespace'; "
-                            "whether >256 whitespace under the raw bound is an independent rejection rule is unclear (finding SPEC-07)."))
+                            "whether >256 whitespace under the raw bound is an independent rejection rule is unclear (finding SPEC-06)."))
     add("text-raw-over-5724", "valid artifact followed by whitespace so raw length = 5,725 bytes", good + " " * (5725 - len(good)),
         rej("size", R + ["PAYLOAD_TOO_LARGE"]), ["oversize"], ["s4.3"])
     junk4097 = seed("junk 4097", 4097)
