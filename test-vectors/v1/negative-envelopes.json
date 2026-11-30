@@ -1,7 +1,7 @@
 {
  "schema": "arqs-e2ee-v1/fixtures/1",
  "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
- "spec": "PROTOCOL_V1.md Revision 2",
+ "spec": "PROTOCOL_V1.md Draft Revision 3",
  "generator": {
   "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
   "versions": {
@@ -2976,6 +2976,372 @@
     "instance": "cddl-instances/env-envelope-over-limit.cbor"
    },
    "notes": "len=1145; the size bound must be applied before HPKE work"
+  },
+  {
+   "id": "env-predefer-S-ge-L",
+   "description": "unknown relationship, pending invitation: inner signature has S + L (S >= L)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901366197fe8aa571a640f5b0a79054c0a5213f8024d8fae2cfe9207e1596896e5307fb3087f6691b332f5de79fc1a28e3a58dca2cc72eb6de17e83523bb77616a0826228ad55a63cc2a66acfaec66c962fe09b932b854b4bbc6f4ab8ee13b3f09360519f35fe7c1d17f58f15621de9d6e8a8e6ca9fe2f7838739831c0be1bb8bcff1955dfc9c17ff6ed1f9e32d92997e0755712dd9a0c43a4889f420c64ff2b76420d23fc24e208536237ce337b80163ccf593ffd1dcbd6cf6b7d4367fc1de56195134f53db771dbe267cab8b2cb6fa776afcb92d9b3905697aa39be2aea09a6edd8179b7c823d0d9de0f32a7776588cb4e5af7ce44f96c690e8639692046ccba47cb246f3a32478fc97a7392aed70a5c5ff033cbdf85a43d861b97f8cdb82e35de7e88bda263e01601319d337c8e5d8b61187742aaa9dc3",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584060c7bdf552827dea267aad50962f8eaa2dc811c008534e6e8be91d4ffc3e24b943e177a1690ef2920d33882c4aa0efee54d333de734b25b4070419df550e4d18",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "pre-deferral signature encoding"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-S-ge-L.cbor"
+   },
+   "notes": "Key-independent check (s8.2.1 item 7): rejected without the sender key. Oracle (s5.1) reasons: S_not_reduced.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-S-ge-L--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-small-order-R-identity",
+   "description": "unknown relationship, pending invitation: R = identity point (S = k*a)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136091d7531ba1c13999c473edb7add636168b915a35f050a3b3a618a3d046a8b4d499fbabd26d20bfffd4665d7725f3098dc123a2314a03ea2ac0ca05a5e4c25ca9691994d76ffc873ab86c8dfd10b3179928704e0693674ec92ebdae7443bfc31116144b69f111d4c515b25690054e19e45b10bd08efd8c3560b823b54f67f46d12ad2a3daafad13b1d077ba5401bade2ed830e88029fe1d6e6ea05bd10f5f3a8d1255e94b32ba2776c56a88560970bd31bb50171457fd9b242d0db28f8ba5f0a1fc9d2a14628a2d60096712162203f79879b1946b1ea60a628a854f8d9289c2373e88f2572fcf51ce26308d8caae79a9d66318d5c31e8d3d4803ddfe6682419b729b451f4ef9beda084ce755a8b02cab60370e7628e5bc78adeee94a0af23dbc54865a6b7212cacfae12b414d0dd21a296028c51ae85",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840010000000000000000000000000000000000000000000000000000000000000052de720d4a53becc5a64af4dd0ef2126b520e6f86ac707327220e7d08914a10f",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "pre-deferral signature encoding"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-small-order-R-identity.cbor"
+   },
+   "notes": "Key-independent check (s8.2.1 item 7). Oracle (s5.1) reasons: R_small_order.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-small-order-R-identity--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-small-order-R-order8",
+   "description": "unknown relationship, pending invitation: R = canonical order-8 point",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901363afeee18cc672703edb062eea781aa39a079b53476a1effc156a4dd43e6878514700176de6c5994acb57f3fe19338f5cd7ed9938bcc2c78c29ebd1ca39bf85f00771cb5fb1433a818b456ed8ed6556230d46af8b5057fb0f9985d6d74b7755b578eb47f2baec2625a496fe23d6783a1ca0909617f2f2a2094456bf695824bceea489b434fc2f58c776eeb9709390fa20a9d034e32bcd9578eb275e16f4f0f1823ff3dd49d9db152905d1bd105c4ee098b2fa0ceb4a9e87bc4cc5bb1d000b6dde8cc74b60b918e75db952fde96cb92aa3606277684945017ffce9d8d37e463e872c13a676e0b0733c377c01c11930462d67c31768bd528c56303c03a308629e7a089cccde6c837479788a6a67d7327fd7f004ef06cd1377080e890585f0ccb43aa83cd09a6c62ed807a203e3a1ba9f5e90e08040b41d8",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a560d82444fabdf3a379690896ba610da54d333de734b25b4070419df550e4d08",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "pre-deferral signature encoding"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-small-order-R-order8.cbor"
+   },
+   "notes": "Key-independent check (s8.2.1 item 7). Oracle (s5.1) reasons: R_small_order.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-small-order-R-order8--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-noncanonical-R",
+   "description": "unknown relationship, pending invitation: R encodes y >= p (non-small-order point after reduction)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590136cfbea2ae5d77020cd9dfd44238ecfbf91a81aa97fd9b130f4f6437fccd8fa64c8dd1754e791e09e6f48fca9a1a6897dbb38b28ae609c157739644b070ef2423a61cbcb7b10d54690690f66d85335dceae78c5f3e3d5b0fa23d89e08c1981f72d1194f42dfcebf879e209d5cbaa0def6f06a71eb03809d0a2643a216716e0c31b0640c789d048f12210174c768dd8ff4eff8320cfb4681f822a101c69617095fa42e99848e5c8f2bcb2a92ea9efbc5806828c5a65f73fe4fafeaeb76dbbe0d4dc4d38514d5baeedb440c135a158614699fc026651db6a29c80fe7cb2f95ce8040de3423cdbd5cb86f0331cae117afa0f78e798b7ad6c7434041aedd82d4cb839a83d44b2cafc6c30d5ed4de984fa3a64f30a81cbbbfe2801b5565c375637772d19a68ebeb9a73ae32943dbc11162025b8af510d1caa03",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e65675840f0ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f560d82444fabdf3a379690896ba610da54d333de734b25b4070419df550e4d08",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "pre-deferral signature encoding"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-noncanonical-R.cbor"
+   },
+   "notes": "Key-independent check (s8.2.1 item 7): y = p + 3. Oracle (s5.1) reasons: R_y_noncanonical.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-noncanonical-R--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-R-sign-bit-x-zero",
+   "description": "unknown relationship, pending invitation: R = y 1 with sign bit set (x = 0)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013640577dc3af4790c7ad9fe69a341f4ab18d68e5fe730939d48ac74e88f678546f0e2757b8243c5840df601e9340cad9f62d591d8e7b579a2d19b82721a386db1b2a8fa279bdc6e9b370bbba8cee1da1c23d42d87bd2a047e904d4d7343d402b9d705efc098d831399c1366d74f59df3c78cb4b85aa4bcdc743286d85f7b9524daa6f0b91bc19e80e446c9ac2ad91cf476ea91d4a191a0b3fbb7c339e626a98d9597b5195309b1fd1c15a6ba529965adb68a059270db7a63f39681d07eba7b154715c79ad5128e64b9fae0d82ff63d863dc07e2f83e052293a51378029ee6796aaf34d6c1cf5f2b747ee0e84c8a69e6ec243931d802b7d767a79861fb33788efb0d30d15d5ddfe42e38ccd5078bfb255cb624235f11cff2f35bcbec638af8687876f5168448616e6453f2dcc64e39c1e460d8c8889001d",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758400100000000000000000000000000000000000000000000000000000000000080560d82444fabdf3a379690896ba610da54d333de734b25b4070419df550e4d08",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "INVALID_SIGNATURE"
+    ],
+    "stage": "signature"
+   },
+   "defects": [
+    "pre-deferral signature encoding"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-R-sign-bit-x-zero.cbor"
+   },
+   "notes": "Key-independent check (s8.2.1 item 7). Oracle (s5.1) reasons: R_sign_bit_x_zero, R_small_order.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-R-sign-bit-x-zero--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-wrong-signature",
+   "description": "unknown relationship, pending invitation: well-encoded 64-byte signature over different content",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901366688ac86fcc6f2360100da423cd7f5ab648119da35b81295f36e17fbabaafc27473d9d48ffd02df7ae84289d82410a55803988194f51037a70bf8b0934751171640a58121455d8bbe72c01819f44cf329fa5b739d8997facb9ecbe4502d59a67923da50157416a0791f8c4e1c3c7a49d676a5808c6d4de89a7754535f8b38bad496e7ea9250f387a5a57da9d7c49505c7e47af035bf02330a4a96e6355bb223760ccabb49b2861dcebbcd0dd70df3157eeb882d949008f126a67d7d3f52a1d70e90a1e001e147d69dfe3c0cf56b87ae2c2b6e57c8dd7e5df1910c0f3fa12904eaa5bd3346f33dee6d2664ac90981acbf8a0c0fb8dc4709e7cc9862f809ea6e2e95f5870c908f66f1bafcda05cfb302c8b2e63250152a392dbb4bb175836517d4e5181f77279d1f24183ecd4427fc9304c3b78b03d39b",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584099a4f61b2173917361a8ef8f4722b15d8521927206cb4ef73749b5b7b6f43a744caaf2803ba2399913574ac1cc7684e57e5073255f6d7e8989aa9eadc46dd108",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "unverifiable signature"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-wrong-signature.cbor"
+   },
+   "notes": "R canonical and not small order, S < L: the defect is detectable only with the (not yet trusted) sender key, so the input is deferred; after pairing, the s8.1 rerun rejects it (INVALID_SIGNATURE). Oracle (s5.1) reasons: cofactorless_equation_fails.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-wrong-signature--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-revoked-relationship-id",
+   "description": "inner relationship ID equals B's revoked tombstone; signed by unrelated M (sender ID M), B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e059013628518b747e1b9c271f2c44e9dcf1bb5ee90fc42106f2b7fdfd8f3c885bac1c5921cff60bfb0c09950040a92d1f023012fa4f274462d4c01c2a77253aea0b20b3f254e67dc6dc2941b36844b861b7f8df37ee47de8a6ee344d657d87c0f7ce730e475a065d4196fc642df2d48a3fac9eb35588718bd73b3bee5ec5984b94b8a6b69ed8e8408032b2ca64263c6ff4fa42290e812de07a128ac00634f1cc7adbe2df832ee3e2509a0c486882a028961926923827134753cda88c29bac4d6356f8a71ff4353df5f151ceefbead05d8df3ac699675dd539878fdc8f8595eff4a29c93786ef8d51b431831e6b93767daa2a25682d33f4e95b609d5c20fdcc7618d4836f99fb8bf87eab025c428a08c1bbb260fbd2986ef4f756303133c4cdf41fe3200fe64bd6a054007ef001325dd0376a2334611919faa86",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201f682cc07cda591347a2d8f82417e5e531ac7216f8e7a86472323e86b5bb32fe582014b492551adc47848de080fc7cfdec308eed7671f6e30c5ac582014add123bc95820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e6567584062c474f433158383eb6ae3d2d8a8b5830e82e25eb2d4f1629ba90f9bca7e0b5847d3ab42c1970cdfc08e01a1ed27457d47133eb31856246a628398154c5e8f00",
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PEER_REVOKED"
+    ],
+    "stage": "trust"
+   },
+   "defects": [
+    "revoked relationship id"
+   ],
+   "spec_refs": [
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-revoked-relationship-id.cbor"
+   },
+   "notes": "Rejected because the relationship ID matches a tombstone, without using any key or the sender ID.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-revoked-relationship-id--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-revoked-sender-fresh-relationship",
+   "description": "inner sender ID equals revoked peer A, fresh relationship ID, signed by A, B has a pending invitation",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "paired-revoked-plus-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901366225809125a89f3c6080553f64217059a62ede28acc5070c90bd3e9ee7cef73c2015e35645273d286415841879a3a59046612336bd00b836c57c4c565ddd8a513a11108a589d89de0473bf2345d15157e73fad5422b7b51b8430e4e75245b67505ebef240f5bb2725ffaa285c8f8b8824585a1a2db1f514d5aa66ed3f8015402739cc435c0181f152c44b6cce8b17ea9ce122fe9c62e7fd82d0b62471e27c96de01ca7591bef7db2886bc2ce5e9970dd2fa653871503a44efd2609a580657689437b6cc520a15b184d4b4a5c77a60c3d089eef4cd4635a02c0c29a699f66701da96f6058fee8e0ea70ae2bf4210c56f4f92140f42b474bde3b735967adb835f15fa2880322a115e632cae9df524a2f0b3be5aa88452694abb36970f27aed9c8c153ab108eb92fd10ab3c43ab0e7c745f924767595680",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f7273582087fbca1ccb8961d52a1419cd54ac8baf97a078f4e5a542519a331bc347ae510d5820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758402b70d4c1b5c603305cd2b6c44dc6503ae0e886376f399b5332be57d30b21bae6a76f6401f4183164765caa69b7ed405150fb93947452d29d41b1896bccd57b0a",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "revoked peer, new relationship"
+   ],
+   "spec_refs": [
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-revoked-sender-fresh-relationship.cbor"
+   },
+   "notes": "The unauthenticated sender ID MUST NOT be used to reject: a previously revoked peer may legitimately re-pair.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-revoked-sender-fresh-relationship--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-payload-over-limit",
+   "description": "unknown relationship, pending invitation: 65-byte inner payload with max_payload_bytes = 64",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901753b4b64a79247a263c07407d7ad41d21975b306bfc0137fd7a61b6eb825904c22986207a803b5cfee2baf9971039afa624afb1dd246951eb2c45bee28477b933242376ec01d307e4674a4d4b03287e1e5af9625f4939941605a3a2e97365dc800141f8633fa51f179eba5f60c5060dea454f68f439015f58bbea96933c85b5baf7433cfb709369a82e085d063239611f880da95ed4f9382ffaa9f29ecfd078356d169689960b39c0f66a9a69662c77ce574197d103b3cb349b873828dcd6c39ca3f2fc6642563613293e489f732d675cc486eddbb719317cf7d2a3d1b4f9be9d54348c27cadbba44ed7e10e392285df5a818f0bb338a5ece4e4dc510ec4978aa2f181b9f04668bddf4682ded9681d322e2bf97f537c05d15d06ac7e90869dba33efe53a23fba0a00f0bc94b2a7d2a1a07e864dbb3505576c579f3598ae8d9d07d570b2434e9e830dfd66782106453e384418e1a3b3f0ff554be60872dbddc36e32fab5d5958ebf94676d315e6cd9e18f3962a48d3f6",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058fa8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab584143434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343435840aff2778da75a5c4d16e67e2b9a7717911930cb1b5a1e26a4d9175272a8dbcb5c0e9111eb111719af61db72cb7be759ccbc928b1c1ad990562a449b7734c0a003",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "PERMANENT_REJECT",
+    "category_hint": [
+     "PAYLOAD_TOO_LARGE"
+    ],
+    "stage": "size"
+   },
+   "defects": [
+    "size boundary"
+   ],
+   "spec_refs": [
+    "s8.2.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-payload-over-limit.cbor"
+   },
+   "notes": "The envelope is within 64 + 1,024 bytes; the inner application_payload limit is applied before deferral.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-payload-over-limit--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-payload-at-limit",
+   "description": "unknown relationship, pending invitation: 64-byte inner payload with max_payload_bytes = 64",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e0590174879f1a39e361b7fbfd4326831fbaff9654617172b1e2bc4c3368523f8caddd4ade587669c5ec0c8b9a865be674f9e83823eb448ad2c83004c062ee9e96d0dc7e6070b925f4ff01b219004472fc7415f6071a96430d40c1b9383915eec668914c8fb810fb9df725c1799d738ca215e9df6e0c13d0475eef9c802a299871ed60d001ea1b65bb2b0d7e2987a2cdd694ab39da6286d9402b7ea2727483d41ceac8bf787f969f5347a1133760f5fefe637472518e265f53eb639c05f324746e34339f6d33e75b0efd9a5d1866a18138b6b1f32e1829b001e5ad3ba80f07a61e16c64d5abc5dd18587dc6456893a2414a14a9094c38a2493a6060fa44a5d42ddc2530d940d0755de9d05db1779b105a31c5c8a65110a6083e193cad5f942509d6ba4b848bd2addcee91b2b6cab00b86d5db3f2e5f29e4e6fa388ad6168f51783d53cb53327f8b94b903e3de8cebed2ada7c15a9af702fdbb68b9625e1eaf5411394b915268fa30ebb2d33f11429a76a06df6a5975e4331",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058f98971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab5840434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343434343435840e57a5b3759a8fa28d217a2e85afa617e9f0db41da814436c1886d50a902f3dc08689ffff4443fce0a555d2c5cf973755fbc92840560245daa28bb4f86a33a70d",
+   "receiver_limits": {
+    "max_payload_bytes": 64
+   },
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "size boundary"
+   ],
+   "spec_refs": [
+    "s8.2.1",
+    "s10"
+   ],
+   "signature_valid": true,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-payload-at-limit.cbor"
+   },
+   "notes": "The envelope is within 64 + 1,024 bytes; the inner application_payload limit is applied before deferral.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-payload-at-limit--plaintext.cbor"
+   }
   }
  ]
 }

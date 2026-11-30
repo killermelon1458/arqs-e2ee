@@ -32,6 +32,11 @@ produced identical SHA-256 for every file (checked 2026-11-30). Provider version
 appear in each file's `generator.versions` and only influence the informative
 `provider_observations` fields.
 
+Draft Revision 3 corpus (2026-11-30): expected outcomes follow PROTOCOL_V1.md Draft Revision 3,
+including the §8.2.1 pre-deferral cases `env-predefer-*`. `verify_fixtures.py` re-derives the
+PAIRING_DEFERRED / PERMANENT_REJECT expectation of every unknown-relationship envelope case from
+§8.2.1 using byte/integer checks only (independent of the generator's curve oracle).
+
 ## Observations recorded while generating (see docs/findings/spec.md)
 
 - pyca/cryptography 50.0.2 (OpenSSL 4.0.3) Ed25519 verification accepts small-order A,

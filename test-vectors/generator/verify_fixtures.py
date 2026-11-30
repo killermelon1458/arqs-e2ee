@@ -65,6 +65,88 @@ def check_signed(s: dict, signer_pub: bytes, label: str):
     return strict_loads(payload)
 
 
+# Rev 3 s8.2.1 re-derivation, independent of the generator's oracle: byte/integer checks only.
+P_ED = 2**255 - 19
+L_ED = 2**252 + 27742317777372353535851937790883648493
+# The eight canonical small-order Ed25519 encodings (well-known constants, e.g. libsodium's blocklist);
+# cross-checked below against key-validation.json.
+SMALL_ORDER_CANONICAL = {
+    "0100000000000000000000000000000000000000000000000000000000000000",
+    "ecffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff7f",
+    "0000000000000000000000000000000000000000000000000000000000000000",
+    "0000000000000000000000000000000000000000000000000000000000000080",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac037a",
+    "c7176a703d4dd84fba3c0b760d10670f2a2053fa2c39ccc64ec7fd7792ac03fa",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc05",
+    "26e8958fc2b227b045c3f489f2ef98f0d5dfac05d3c63339b13802886d53fc85",
+}
+DEFAULT_MAX_PAYLOAD = 1048576
+
+
+def sig_encoding_ok(sig: bytes) -> bool:
+    """s8.2.1 item 7: 64 bytes, R canonical (y < p, no sign bit for x = 0), R not small order, S < L."""
+    if len(sig) != 64:
+        return False
+    r = int.from_bytes(sig[:32], "little")
+    y, sign = r & ((1 << 255) - 1), r >> 255
+    if y >= P_ED or (sign and y in (1, P_ED - 1)) or sig[:32].hex() in SMALL_ORDER_CANONICAL:
+        return False
+    return int.from_bytes(sig[32:], "little") < L_ED
+
+
+def check_predeferral(v: dict, kv: dict, env_cases: list) -> int:
+    """For every open-envelope case at receiver B that HPKE-opens to a well-formed signed message whose relationship
+    ID is not ACTIVE in the receiver state, re-derive PAIRING_DEFERRED vs PERMANENT_REJECT from s8.2.1 items 4-10
+    (items 1-3 are established by the OpenSSL HPKE open above). Deferral capacity is always available here."""
+    so = {e["public"] for e in kv["ed25519_public"] if e["id"].startswith("ed25519-pk-small-order-canonical-")}
+    ok(so == SMALL_ORDER_CANONICAL, "small-order constants match key-validation.json")
+    ids = v["identities"]
+    r1, r2 = v["relationship"]["relationship_id"], v["relationship_2"]["relationship_id"]
+    # state -> (active relationship IDs, revoked tombstones, has eligible pending invitation)
+    states = {"B-fresh": (set(), set(), False), "B-unpaired-pending": (set(), set(), True),
+              "paired": ({r1}, set(), False), "paired-plus-pending": ({r1}, set(), True),
+              "paired-revoked": (set(), {r1}, False), "paired-revoked-plus-pending": (set(), {r1}, True),
+              "B-two-relationships": ({r1, r2}, set(), False)}
+    n = 0
+    for c in env_cases:
+        if not c.get("_opened") or c["receiver"] != "B" or c["state"] not in states:
+            continue
+        pt = H(c["hpke_plaintext_hex"])
+        try:
+            t = strict_loads(pt)
+            prot, unprot, payload, sig = t.value
+            inner = strict_loads(payload)
+        except Exception:
+            continue  # structurally invalid inner layer: rejected before relationship resolution
+        if not (isinstance(t, cbor2.CBORTag) and t.tag == 18 and c2(t) == pt and prot == H("a10132") and dict(unprot) == {}
+                and isinstance(payload, bytes) and isinstance(inner, list) and len(inner) == 9 and c2(inner) == payload
+                and inner[:3] == ["arqs-e2ee.message", 1, "hpke-ed25519.v1"] and isinstance(sig, bytes)
+                and isinstance(inner[4], bytes) and len(inner[4]) == 32):
+            continue
+        active, revoked, pending = states[c["state"]]
+        rel = inner[4].hex()
+        if rel in active:
+            continue  # normal s8.1 path with the pinned key
+        limit = c.get("receiver_limits", {}).get("max_payload_bytes", DEFAULT_MAX_PAYLOAD)
+        passes = (inner[3] == v["context"] and inner[6] == H(ids["B"]["identity_id"])
+                  and isinstance(inner[5], bytes) and len(inner[5]) == 32
+                  and isinstance(inner[7], bytes) and len(inner[7]) == 16
+                  and isinstance(inner[8], bytes) and len(inner[8]) <= limit
+                  and sig_encoding_ok(sig) and rel not in revoked and pending)
+        want = "PAIRING_DEFERRED" if passes else "PERMANENT_REJECT"
+        ok(c["expected"]["outcome"] == want, "%s: s8.2.1 re-derivation gives %s, fixture says %s" % (c["id"], want, c["expected"]["outcome"]))
+        if c["id"] == "env-predefer-wrong-signature":
+            try:
+                ed25519.Ed25519PublicKey.from_public_bytes(H(ids["A"]["ed25519_public"])).verify(sig, c2(["Signature1", prot, b"", payload]))
+                verified = True
+            except Exception:
+                verified = False
+            ok(not verified, "wrong-signature case must not verify under A")
+        n += 1
+    ok(n >= 15, "s8.2.1 re-derivation covered only %d cases" % n)
+    return n
+
+
 def main() -> int:
     with open(os.path.join(V1, "fixtures.schema.json")) as f:
         schema = json.load(f)
@@ -134,8 +216,10 @@ def main() -> int:
     env_cases = docs["negative-envelopes.json"]["cases"]
     opened = [c["id"] for c in env_cases if c.get("_opened")]
     ok(any(c["id"] == "env-enc-high-bit" for c in env_cases if c.get("_opened")), "high-bit enc hazard reproduced")
+    predefer = check_predeferral(v, docs["key-validation.json"], env_cases)
     print(json.dumps({"files": sorted(docs), "checks": checks, "case_ids": len(seen),
-                      "envelopes_openable_by_openssl_with_receiver_key": len(opened)}, indent=1))
+                      "envelopes_openable_by_openssl_with_receiver_key": len(opened),
+                      "unknown_relationship_cases_rederived_s8_2_1": predefer}, indent=1))
     return 0
 
 
