@@ -750,6 +750,126 @@
   "case": "env-payload-over-limit"
  },
  {
+  "file": "env-predefer-R-sign-bit-x-zero--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-R-sign-bit-x-zero--plaintext"
+ },
+ {
+  "file": "env-predefer-R-sign-bit-x-zero.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-R-sign-bit-x-zero"
+ },
+ {
+  "file": "env-predefer-S-ge-L--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-S-ge-L--plaintext"
+ },
+ {
+  "file": "env-predefer-S-ge-L.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-S-ge-L"
+ },
+ {
+  "file": "env-predefer-noncanonical-R--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-noncanonical-R--plaintext"
+ },
+ {
+  "file": "env-predefer-noncanonical-R.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-noncanonical-R"
+ },
+ {
+  "file": "env-predefer-payload-at-limit--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-payload-at-limit--plaintext"
+ },
+ {
+  "file": "env-predefer-payload-at-limit.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-payload-at-limit"
+ },
+ {
+  "file": "env-predefer-payload-over-limit--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-payload-over-limit--plaintext"
+ },
+ {
+  "file": "env-predefer-payload-over-limit.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-payload-over-limit"
+ },
+ {
+  "file": "env-predefer-revoked-relationship-id--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-revoked-relationship-id--plaintext"
+ },
+ {
+  "file": "env-predefer-revoked-relationship-id.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-revoked-relationship-id"
+ },
+ {
+  "file": "env-predefer-revoked-sender-fresh-relationship--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-revoked-sender-fresh-relationship--plaintext"
+ },
+ {
+  "file": "env-predefer-revoked-sender-fresh-relationship.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-revoked-sender-fresh-relationship"
+ },
+ {
+  "file": "env-predefer-small-order-R-identity--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-small-order-R-identity--plaintext"
+ },
+ {
+  "file": "env-predefer-small-order-R-identity.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-small-order-R-identity"
+ },
+ {
+  "file": "env-predefer-small-order-R-order8--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-small-order-R-order8--plaintext"
+ },
+ {
+  "file": "env-predefer-small-order-R-order8.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-small-order-R-order8"
+ },
+ {
+  "file": "env-predefer-wrong-signature--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-wrong-signature--plaintext"
+ },
+ {
+  "file": "env-predefer-wrong-signature.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-wrong-signature"
+ },
+ {
   "file": "env-reencrypted-to-C-C-fresh.cbor",
   "entry": "envelope",
   "expect_valid": true,

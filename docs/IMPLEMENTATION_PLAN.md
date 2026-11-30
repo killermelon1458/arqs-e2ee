@@ -1,7 +1,15 @@
 # ARQS E2EE V1 — Implementation and validation plan
 
-**Status:** Official project implementation baseline, draft revision 2; production release pending validation.  
+**Status:** Draft Revision 3 of the official project implementation baseline (supersedes revision 2 once accepted); production release pending validation.  
 **Companion:** [PROTOCOL_V1.md](PROTOCOL_V1.md) (normative language-neutral contract), [ARQS_INTEGRATION.md](ARQS_INTEGRATION.md) (optional carrier).
+
+### Revision 3 changelog (draft)
+
+| Change | Section | Finding | Kind |
+|---|---|---|---|
+| Required tests extended: pre-deferral validation (key-independent signature encoding, tombstone matching by relationship ID only, inner payload limit) and uniform ARQS `received` ACK | Required tests | SPEC-02, SPEC-03, SPEC-05 | follows user-approved normative changes |
+| "RFC 9180 published vectors" clarified as the RFC 9180 companion vectors (CFRG repository), since the RFC text has no vector for the V1 suite | Required interoperability vectors | SPEC-14 | editorial |
+| Findings log consolidated in FINDINGS.md | Audit resolution and baseline tracking | — | editorial |
 
 ## Scope and authority
 
@@ -79,7 +87,7 @@ e2ee/
 
 ## Required interoperability vectors
 
-Publish byte-exact, machine-readable fixtures with test-only private keys, public identities, canonical CBOR payload bytes, COSE protected headers, Sig_structure bytes, signatures, invitation and response bytes and text encodings, hashes and relationship IDs, signed inner messages, outer header, HPKE info, empty AAD, encapsulated key, ciphertext and complete envelope. Include expected replay keys and digests. Label all fixture secrets as public/test-only. Use RFC 9180 and RFC 8032 published vectors for primitive correctness. Deterministic ephemeral randomness is allowed only in a test provider/harness; do not expose fixed ephemeral keys in production APIs. If Tink cannot inject deterministic randomness, test its decryption of independently generated vectors and verify both directions with randomized production-style encryption rather than weakening the API. Publish at least one successful fixed HPKE envelope vector and negative vectors. Fixture generation must be reproducible or accompanied by the exact generator/tool versions and procedure.
+Publish byte-exact, machine-readable fixtures with test-only private keys, public identities, canonical CBOR payload bytes, COSE protected headers, Sig_structure bytes, signatures, invitation and response bytes and text encodings, hashes and relationship IDs, signed inner messages, outer header, HPKE info, empty AAD, encapsulated key, ciphertext and complete envelope. Include expected replay keys and digests. Label all fixture secrets as public/test-only. Use the RFC 9180 companion vectors (CFRG `draft-irtf-cfrg-hpke` repository; the RFC text has no vector for the V1 suite) and RFC 8032 published vectors for primitive correctness. Deterministic ephemeral randomness is allowed only in a test provider/harness; do not expose fixed ephemeral keys in production APIs. If Tink cannot inject deterministic randomness, test its decryption of independently generated vectors and verify both directions with randomized production-style encryption rather than weakening the API. Publish at least one successful fixed HPKE envelope vector and negative vectors. Fixture generation must be reproducible or accompanied by the exact generator/tool versions and procedure.
 
 Noncryptographic framing examples for checking an encoder (hex, not full valid messages):
 
@@ -102,14 +110,14 @@ No full cryptographic fixture is asserted by this draft. Publish one complete va
 | Cross-language | Kotlin → Python and Python → Kotlin invitation/response, message seal/open, fingerprints, hashes, rejection semantics |
 | Pairing | Offline exchange, explicit approval, expired/cancelled/consumed invitation, exact retry, conflicting response, wrong transcript, simultaneous pairing, restart/crash, explicit replacement, abandoned responder, declined response, cancellation, exact response retries after restart, collision index, clock rollback before observed expiry, high-water recovery |
 | Key checks | Malformed/noncanonical/low-order keys and encapsulations, all-zero DH, invalid signatures/scalars, wrong algorithm, key substitution, self-pairing |
-| Envelope | Empty/binary/maximum payload; altered header/info, encapsulation, ciphertext or tag; valid HPKE from unknown signer; wrong recipient, relationship, application, profile; signed plaintext re-encrypted to wrong recipient |
+| Envelope | Empty/binary/maximum payload; inner payload over the receiver's limit; altered header/info, encapsulation, ciphertext or tag; valid HPKE from unknown signer; wrong recipient, relationship, application, profile; signed plaintext re-encrypted to wrong recipient; pre-deferral validation (PROTOCOL_V1.md §8.2.1): S ≥ L, small-order or noncanonical R, well-encoded but wrong signature (deferred), relationship ID equal to a tombstone (rejected), revoked peer's sender ID with fresh relationship ID (deferred), inner payload over limit (rejected) |
 | Serialization | Canonical encoding, wrong lengths/types/tags, duplicate keys, trailing data, malformed UTF-8, noncanonical Base64, oversized inputs, fuzzing and allocation limits |
 | Replay | Same envelope twice; same signed message in different ciphertext/transport; same ID with different signed content; same ID in different relationships; delayed unseen message; concurrent acceptance, pending pairing deferral, expiry and quota limits, revoked deferred ciphertext, unknown sender remains unverified |
 | Durability | Crashes before and after commit, ACK loss, failed insert, app write rollback, restart, state corruption and detected state rollback, storage exhaustion |
 | Revocation | Pending verified object after revoke; no new acceptance; old messages after re-pair; no reactivation on artifact retry |
 | Android | Keystore protection, wrapping tamper, key invalidation, restart, backup/restore exclusions and reinstall; background use under chosen storage policy |
 | Java | Compile and run a Java consumer with the published JVM artifact |
-| Applications | Pumping Tracker sync replay and transaction integration, offline/LAN/ARQS delivery, route cleanup, packet size limits, queue head-of-line blocking, durable quarantine and custody ACK crash boundaries; no raw plaintext or secrets in transport logs |
+| Applications | Pumping Tracker sync replay and transaction integration, offline/LAN/ARQS delivery, route cleanup, packet size limits, queue head-of-line blocking, durable quarantine and custody ACK crash boundaries; every completed disposition acknowledged only with `received` and TRANSIENT left unacknowledged; no raw plaintext or secrets in transport logs |
 
 Test the assumption that a hostile transport can deliver valid duplicates and forged routing identifiers. Review tests independently from implementation; passing round trips alone is insufficient. Keep provider versions pinned and maintain a reproducible build/test record. Review dependency security notices at release time.
 
@@ -122,7 +130,7 @@ Before declaring a stable V1 library/profile: pass all applicable standards vect
 
 The initial specification audit reported no critical/high finding but did not execute code. Revision 2 addresses A1–A14: CDDL and derivations, receiver outcomes, pairing transition tables, single context per identity, strict key validation, fixed-shape parsing, version naming, separation of normative and project material, reset/ARQS references, rollback handling, original signature bytes, -19 fixtures, required interoperability vectors and resource/freshness guidance. The project deliberately retains independent messages, no forward secrecy against later recipient key compromise, offline two-artifact pairing, single active relationship, local revocation and lifetime replay retention.
 
-Maintain a findings log for provider feasibility, test failures, specification changes and independent review. Each finding must record severity, evidence, resolution or accepted limitation and affected specification revision. Do not mark tests as passing without actual execution. Do not freeze the V1 wire format until the full vectors, independent interoperability and release checks are complete. The grammar, exact provider validation semantics and Android compatibility remain unexecuted gates at the time of this revision.
+Revision 3 (draft) applies user-approved resolutions of the validation findings SPEC-02 (uniform ARQS acknowledgement), SPEC-03 (pre-deferral validation) and SPEC-05 (receive-side payload limit), plus editorial clarifications where both reference implementations already agree; remaining spec questions are listed as awaiting approval in [FINDINGS.md](FINDINGS.md). Maintain a findings log ([FINDINGS.md](FINDINGS.md), with per-workstream detail in `docs/findings/`) for provider feasibility, test failures, specification changes and independent review. Each finding must record severity, evidence, resolution or accepted limitation and affected specification revision. Do not mark tests as passing without actual execution. Do not freeze the V1 wire format until the full vectors, independent interoperability and release checks are complete. The grammar, exact provider validation semantics and Android compatibility remain unexecuted gates at the time of this revision.
 
 ## References (implementation)
 
