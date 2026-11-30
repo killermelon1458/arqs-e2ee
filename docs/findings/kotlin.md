@@ -25,6 +25,15 @@ Spec revision affected: V1 draft revision 2 unless stated.
 | K-16 | medium | impl | Conscrypt for OpenJDK has no XDH: Tink's Conscrypt X25519 path cannot run on the JVM | accepted (JVM evidence recorded; on-device check required) |
 | K-17 | low | impl | Public API/behaviour changes this phase (enc category, clock acknowledgment result, deferral capacity in `open`) | documented |
 | K-18 | low | spec | Pre-deferral R decodability (SPEC-18) | follows draft (not checked before deferral) |
+| K-19 | medium | impl | KR-R1/R2: store isolation contract allowed "unique replay key only"; revocation recheck, single-use invitation and one-ACTIVE-per-peer broke under it | resolved (contract + conflict points + SI test store) |
+| K-20 | medium | impl | KR-R7: TRANSIENT reprocess outcome deleted the only deferred custody copy | resolved |
+| K-21 | low | impl | KR-R5 + clock-sampling item: unauthenticated receive path advanced the clock mark | resolved (compare only; sampling inside tx verified) |
+| K-22 | low | impl | KR-R3: `offer` trusted any PAIRING_DEFERRED result; factories callable from Java | resolved |
+| K-23 | low | impl | KR-R6: Java could mutate VerifiedMessage IDs via public-in-bytecode `internal` members | resolved (canonical tuple + `@JvmSynthetic` audit) |
+| K-24 | low | impl | KR-R4: missing clock record treated as fresh store | resolved (IDENTITY_UNAVAILABLE) |
+| K-25 | info | impl | Review info items: key zeroization in `load`, handler transaction view, Java tests in build | resolved / documented |
+| K-26 | medium | spec | KR-R8: X25519 key squatting (possession never proven) + tombstone key-reuse rule blocks future pairing | open (user decision; current behaviour kept and tested) |
+| K-27 | low | impl | Interface/API changes of the review-fix phase | documented |
 
 ## Entries
 
@@ -186,4 +195,127 @@ non-small-order R that does not decode is PAIRING_DEFERRED and is rejected (INVA
 full rerun after pairing (`PreDeferralTest.undecodableCanonicalRAndWrongSignatureAreDeferredThenRejectedByFullRerun`).
 If SPEC-18 is approved the other way, `Ed25519Policy.isAcceptableSignatureEncoding` needs only a
 `decodesByProvider(R)` call (provider decoder, no curve math).
+
+## Review-fix phase (AI-assisted adversarial review of ws/kotlin e931001, branch review/kotlin 76fbe77)
+
+The review (not a professional audit) committed exploratory tests that PASSED while each weakness
+was present. They are now in `kotlin/e2ee-core/src/test/{kotlin,java}/us/voidpoint/arqs/e2ee/review/`,
+inverted into regression tests (`ReviewFindingsTest`, `JavaInteropReviewTest`), plus the kept mutation
+fuzz test (`ReviewFuzzTest`) and new real-thread tests on every store mode (`StoreConcurrencyTest`).
+
+### K-19 — store isolation contract too weak (KR-R1, KR-R2; medium, impl)
+**Evidence:** with the OPTIMISTIC in-memory store (allowed by the old contract: "serializable, or at
+least the replay key unique at commit") the review showed (1) a revocation committed while an
+acceptance transaction was open did not stop the acceptance committing; (2) two responses to one
+PENDING invitation both completed (two ACTIVE relationships); (3) two concurrent `acceptInvitation`s
+from one peer produced two ACTIVE relationships with that peer.
+**Resolution (option b + documented option a):**
+* `SecurityStore` now requires (a) serializable transactions / single writer (simplest; SQLite and
+  Room qualify) OR (b) snapshot isolation with first-committer-wins on every written row, a lost
+  conflict rolling back and throwing the new `TransactionConflictException`. Weaker isolation is
+  explicitly non-conforming. A commit-time "one ACTIVE relationship per peer" constraint is
+  recommended (SHOULD).
+* New conflict-point method `StoreTransaction.bumpVersion(key)` (default no-op, correct for (a)). The
+  engine bumps `"pairing"` in every pairing/invitation state transition that commits a change
+  (create, cancel, accept, complete, revoke, clock acknowledgment, reset), `"rel"||relationshipId` in
+  the ACCEPTED path of `acceptVerified` and in every revocation, and `"deferral"` on custody writes
+  (offer STORED, reprocess release/marker, sweep changes, reset). Read-only classifications
+  (DUPLICATE, rejects) write nothing, so they never contend.
+* The engine re-runs an operation whose transaction lost a conflict (≤16 attempts, randomized
+  exponential backoff up to ~128 ms); `acceptVerified` re-checks the relationship and replay state.
+* Test stores: OPTIMISTIC is now snapshot isolation with first-committer-wins (conforming option b);
+  SERIALIZED and `FileSecurityStore` are option (a). All enforce one-ACTIVE-per-peer at commit.
+  `InMemorySecurityStore.honourVersionConflicts = false` is a test-only negative control.
+**Tests:** `ReviewFindingsTest.r1_*`, `r2a_*`, `r2b_*` (barrier-forced overlap on OPTIMISTIC; the R1
+negative control shows the version rows are load-bearing); `StoreConcurrencyTest` (SERIALIZED,
+OPTIMISTIC, FILE): concurrent completions of one invitation, concurrent accepts from one peer,
+acceptance racing revocation, concurrent acceptance of one message, concurrent deferral offers vs
+quota.
+
+### K-20 — deferred custody deleted on TRANSIENT reprocess (KR-R7; medium, impl)
+**Evidence:** `reprocess` ended with a sweep that dropped every entry tied to a consumed invitation,
+including entries whose reprocess outcome was TRANSIENT (handler/storage failure): the only custody
+copy of an authenticated message was lost.
+**Resolution:** entries are removed only when reprocessed to a terminal outcome (ACCEPTED/DUPLICATE:
+deleted; PERMANENT_REJECT: terminal marker) or at their deadline. TRANSIENT, IDENTITY_UNAVAILABLE and
+still-deferred entries are retained, and entries tied to a CONSUMED invitation (awaiting reprocess)
+are no longer dropped by invitation or clock state, only by deadline.
+**Tests:** `ReviewFindingsTest.r7_transientReprocessKeepsCustodyUntilTerminalOutcome`,
+`r7_retainedEntryExpiresAtDeadline`; existing `RevocationDeferralTest`.
+
+### K-21 — receive path advanced the clock high-water mark; clock sampling (KR-R5 + Python-review item; low, impl)
+**Evidence:** `open` → deferral decision → `pendingInvitationIds` → `checkClock` advanced the mark,
+so unauthenticated input during a forward clock excursion later blocked invitation creation.
+**Resolution:** `checkClock(advance)`: only `createInvitation` and `completePairing` advance; the
+receive/deferral paths (`open`, `offer`, `entries`, `sweep`, `reprocess`) compare (and still fail
+closed on a real rollback) but never advance. Clock sampling audit: every gate (create, complete,
+acknowledge, deferral admission/sweep, `listInvitations`, accept/revoke timestamps) samples
+wall/monotonic time inside the transaction, after reading the clock record; under snapshot
+isolation concurrent mark writers conflict on the clock row and re-run with a fresh sample. No spec
+change (Rev 3 permits compare-only).
+**Tests:** `ReviewFindingsTest.r5_receivePathNeverAdvancesHighWaterMark`;
+`StoreConcurrencyTest.concurrentInvitationAndReceiveTrafficWithRealClockNeverReportsRollback`
+(real system clock, 8 threads, all three store modes: no CLOCK_UNRELIABLE, no awaiting-acknowledgment).
+
+### K-22 — `offer` not bound to its envelope (KR-R3; low, impl)
+**Resolution:** the engine records each PAIRING_DEFERRED `OpenResult` it issues (identity-keyed weak
+map) with SHA-256 of the exact envelope; `offer` returns NOT_DEFERRABLE unless the result was issued
+by the same engine instance for exactly those bytes, then re-runs admission against current state.
+`OpenResult`/`VerifiedMessage` companion factories are `@JvmSynthetic` (not callable from Java
+source); `DeferredEnvelopes` has a private constructor.
+**Tests:** `ReviewFindingsTest.r3_offerRejectsBytesNotBoundToTheDeferredResult`,
+`JavaInteropReviewTest.forgedDeferredOpenResultIsNotDeferrable`; `RevocationDeferralTest` now uses
+genuine (stale) results for the open/offer quota race.
+
+### K-23 — Java-visible `internal` members (KR-R6; low, impl)
+**Evidence:** `BinaryId.raw()` compiled to public `raw$arqs_e2ee_core()` returning the backing array;
+Java rewrote a VerifiedMessage's relationship/sender IDs before `acceptVerified`.
+**Resolution:** `acceptVerified` uses only the canonical (relationship, sender, message ID, digest)
+tuple captured by `open` (registry value) and hands the handler a message rebuilt from it. Audit of
+every `internal` member of public classes: `@JvmSynthetic` on `BinaryId.raw`, `PublicIdentity.xRaw/
+edRaw/trusted`, `InspectedArtifact.raw`, `VerifiedMessage`/`OpenResult` factories,
+`E2ee.pendingInvitationIds/verifyIdentityInTx/isIssuedDeferral`, `E2ee.Companion` internals,
+`DeferredEnvelopes.admit/create`, `E2eeConfig.Builder` internal fields (previously Java could bypass
+builder validation). Remaining `internal constructor`s (result/value classes) cannot be hidden by
+`@JvmSynthetic`; each either copies its inputs or is re-validated by the engine (inspected artifacts
+are re-inspected from bytes), so forging them grants nothing. `internal object`s `Wire`/`Crypto` are
+stateless and hold no keys.
+**Tests:** `JavaInteropReviewTest.internalMembersAreNotCallableFromJavaSource` (bytecode check),
+`verifiedMessageIdsAreImmutableFromJava`, `forgedVerifiedMessageIsRejected`;
+`ReviewFindingsTest.r6_acceptVerifiedUsesCanonicalTupleNotCallerVisibleIds`.
+
+### K-24 — missing clock record (KR-R4; low, impl)
+**Resolution:** a missing clock record while the identity exists is corrupt state:
+IDENTITY_UNAVAILABLE (`open` → IDENTITY_UNAVAILABLE outcome), never a fresh high-water mark.
+**Test:** `ReviewFindingsTest.r4_missingClockRecordIsCorruptState`.
+
+### K-25 — review info items (info, impl)
+* `load` now zeroizes the private-key sub-array copies in `finally` (best effort; JVM copies remain).
+* `AcceptanceHandler` still receives the engine's `StoreTransaction` (a narrowed view would break the
+  store-specific downcasts applications need, e.g. Android `SqliteStoreTransaction.sql`); the
+  contract that handlers must not touch security records is now documented on the interface.
+* Java consumer tests exist and run in `./gradlew build`: `examples/java` (compile + `JavaConsumerTest`
+  + `runJavaConsumer` in `check`) and `e2ee-core/src/test/java/.../review/JavaInteropReviewTest`.
+
+### K-26 — X25519 key squatting blocks future pairing (KR-R8; medium, spec — USER DECISION)
+X25519 possession is never proven at pairing (§6.5), while §6.4 rejects reuse of either key across
+distinct known peer identities including tombstones. An attacker E paired once with A can embed B's
+public X25519 key in E's self-signed identity; A then cannot pair with B in either direction until A
+or B resets. Not changed here (normative). Current behaviour is pinned by
+`ReviewFindingsTest.r8_currentBehaviour_x25519KeySquattingBlocksFuturePairing_pendingUserDecision`;
+update it with any spec change.
+
+### K-27 — interface/API changes of the review-fix phase (low, impl)
+Backward compatible for existing `SecurityStore`/`StoreTransaction` implementations (no abstract
+method added; `KeyProtector` and all records unchanged):
+* `StoreTransaction.bumpVersion(key: ByteArray)` — new, default no-op (JVM default method).
+* `TransactionConflictException(message, cause)` — new open class, subclass of
+  `StoreException(Kind.UNAVAILABLE)`.
+* `SecurityStore` KDoc contract rewritten (K-19).
+* `DeferredEnvelopes.offer(envelope, openResult)` — same signature; returns NOT_DEFERRABLE for a
+  result not issued by this engine for these exact bytes. `DeferredEnvelopes` constructor is private
+  (it was `internal`, i.e. public in bytecode); obtain it via `E2ee.deferredEnvelopes()` as before.
+* `acceptVerified`: the handler receives a canonical copy of the message (equal values, not the same
+  instance).
+* Kotlin-internal members are no longer callable from Java source (K-23); none was public API.
 

@@ -49,7 +49,10 @@ public class VerifiedMessage private constructor(
 
     override fun toString(): String = "VerifiedMessage(" + messageId.toHex() + ", " + data.size + " bytes)"
 
+    // Factories are @JvmSynthetic: Kotlin `internal` is public in bytecode, so without it Java code
+    // could call VerifiedMessage.Companion.create(...) / OpenResult.Companion.deferred(...) (KR-R3/R6).
     internal companion object {
+        @JvmSynthetic
         fun create(
             relationshipId: RelationshipId, senderIdentityId: IdentityId, recipientIdentityId: IdentityId,
             messageId: MessageId, context: ApplicationContext, contentDigest: Digest32, payload: ByteArray,
@@ -82,11 +85,11 @@ public class OpenResult private constructor(
     override fun toString(): String = "OpenResult($status, $category)"
 
     internal companion object {
-        fun verified(m: VerifiedMessage) = OpenResult(Status.VERIFIED, null, m, emptyList())
-        fun deferred(ids: List<InvitationId>) = OpenResult(Status.PAIRING_DEFERRED, ErrorCategory.UNKNOWN_PEER, null, ids)
-        fun reject(c: ErrorCategory) = OpenResult(Status.PERMANENT_REJECT, c, null, emptyList())
-        fun transient(c: ErrorCategory) = OpenResult(Status.TRANSIENT, c, null, emptyList())
-        fun identityUnavailable() = OpenResult(Status.IDENTITY_UNAVAILABLE, ErrorCategory.IDENTITY_UNAVAILABLE, null, emptyList())
+        @JvmSynthetic fun verified(m: VerifiedMessage) = OpenResult(Status.VERIFIED, null, m, emptyList())
+        @JvmSynthetic fun deferred(ids: List<InvitationId>) = OpenResult(Status.PAIRING_DEFERRED, ErrorCategory.UNKNOWN_PEER, null, ids)
+        @JvmSynthetic fun reject(c: ErrorCategory) = OpenResult(Status.PERMANENT_REJECT, c, null, emptyList())
+        @JvmSynthetic fun transient(c: ErrorCategory) = OpenResult(Status.TRANSIENT, c, null, emptyList())
+        @JvmSynthetic fun identityUnavailable() = OpenResult(Status.IDENTITY_UNAVAILABLE, ErrorCategory.IDENTITY_UNAVAILABLE, null, emptyList())
     }
 }
 
@@ -95,6 +98,13 @@ public class OpenResult private constructor(
  * application inbox or apply the atomic business-state update. Throwing rolls back the whole
  * transaction, including the replay insertion. Do not perform non-transactional external effects here;
  * queue them in a durable inbox instead.
+ *
+ * [tx] is the engine's own security-store transaction, passed unnarrowed so the application can
+ * reach its store-specific handle (e.g. downcast to its SQL transaction type) and write its own
+ * tables atomically. The handler MUST NOT read or write security records through it (identity,
+ * clock, invitations, responders, relationships, replays, deferrals, versions): doing so bypasses
+ * every protocol check. A narrowed view was not introduced because it would break those downcasts
+ * (review info item; findings K-25).
  */
 public fun interface AcceptanceHandler {
     @Throws(Exception::class)

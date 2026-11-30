@@ -13,7 +13,7 @@ import us.voidpoint.arqs.e2ee.store.TerminalReason
 public sealed class InspectedArtifact(artifact: ByteArray, public val peerIdentity: PublicIdentity, public val context: ApplicationContext) {
     private val bytes = artifact.copyOf()
     public fun artifactBytes(): ByteArray = bytes.copyOf()
-    internal fun raw(): ByteArray = bytes
+    @JvmSynthetic internal fun raw(): ByteArray = bytes
     /** Full peer fingerprint; the user must compare it via the authenticated external channel. */
     public val peerIdentityId: IdentityId get() = peerIdentity.identityId
 }

@@ -22,13 +22,17 @@ import us.voidpoint.arqs.e2ee.store.StoreTransaction
  *  - entries become terminal markers at the deadline, on clock uncertainty, or once none of their
  *    invitations is pending; a marker blocks re-deferral of the same ciphertext until its last
  *    associated invitation ends, after which it is removed;
- *  - after pairing completion, [reprocess] re-opens entries from the start *before* entries tied to
- *    a consumed invitation are dropped.
+ *  - after pairing completion, [reprocess] re-opens entries from the start; an entry is removed only
+ *    once it reprocessed to a terminal outcome (ACCEPTED/DUPLICATE: deleted; PERMANENT_REJECT:
+ *    terminal marker) or its deadline passed. TRANSIENT, IDENTITY_UNAVAILABLE and still-deferred
+ *    entries stay in custody for a later [reprocess] (review KR-R7);
+ *  - [offer] only admits envelopes whose PAIRING_DEFERRED result was issued by this engine's
+ *    `open()` for exactly those bytes (review KR-R3).
  *
  * Carrier obligation: take custody ([offer] returned STORED or ALREADY_STORED) before releasing the
  * transport copy; emit no receipt or failure response for deferred input.
  */
-public class DeferredEnvelopes internal constructor(
+public class DeferredEnvelopes private constructor(
     private val engine: E2ee,
     private val store: SecurityStore,
     private val config: E2eeConfig,
@@ -50,7 +54,7 @@ public class DeferredEnvelopes internal constructor(
     public class Reprocessed internal constructor(public val digest: Digest32, public val outcome: ReceiveOutcome, public val category: ErrorCategory?)
 
     private fun <T> tx(body: (StoreTransaction) -> T): T = try {
-        store.inTransaction { t -> engine.verifyIdentityInTx(t); body(t) }
+        E2ee.withConflictRetry(store) { t -> engine.verifyIdentityInTx(t); body(t) }
     } catch (e: E2eeException) {
         throw e
     } catch (e: StoreException) {
@@ -60,18 +64,24 @@ public class DeferredEnvelopes internal constructor(
     }
 
     /**
-     * Takes durable custody of [envelope] if [openResult] (from `open(envelope)`) is PAIRING_DEFERRED
-     * and quotas allow. Atomic: when this returns STORED/ALREADY_STORED the entry is committed.
+     * Takes durable custody of [envelope] if [openResult] is the PAIRING_DEFERRED result that this
+     * engine's `open()` returned for exactly these envelope bytes, and quotas allow. Any other result
+     * (a different status, a result for different bytes, from another engine instance, or not
+     * produced by `open` at all) yields NOT_DEFERRABLE. Admission is re-evaluated against the current
+     * state. Atomic: when this returns STORED/ALREADY_STORED the entry is committed.
      */
     @Throws(E2eeException::class)
     public fun offer(envelope: ByteArray, openResult: OpenResult): Decision {
         if (openResult.status != OpenResult.Status.PAIRING_DEFERRED) return Decision.NOT_DEFERRABLE
         val bytes = envelope.copyOf()
         val digest = Wire.sha256(bytes)
+        if (!engine.isIssuedDeferral(openResult, digest)) return Decision.NOT_DEFERRABLE
         return tx { t ->
             val now = clock.wallMillis()
             val a = admit(t, bytes, digest, now)
             if (a.decision == Decision.STORED) {
+                // Conflict point: concurrent admissions cannot both pass the quota check (snapshot isolation).
+                t.bumpVersion(E2ee.deferralVersionKey())
                 val deadline = try { Math.addExact(now, config.maxDeferralMillis) } catch (e: ArithmeticException) { Long.MAX_VALUE }
                 t.writeDeferral(DeferralRecord(digest, bytes, bytes.size.toLong(), now, deadline, a.eligible, false))
             }
@@ -88,8 +98,9 @@ public class DeferredEnvelopes internal constructor(
      * eligibility; a terminal marker, unreliable clock or exhausted quota rejects. Shared by
      * [offer] and by [E2ee.open] (Rev 3: bounded capacity is checked before reporting deferral).
      */
+    @JvmSynthetic
     internal fun admit(t: StoreTransaction, bytes: ByteArray, digest: ByteArray, now: Long): Admission {
-        sweepInTx(t, now, reprocessed = false)
+        sweepInTx(t, now, emptySet())
         val all = t.listDeferrals()
         val pending = engine.pendingInvitationIds(t) ?: return Admission(Decision.REJECTED_EXPIRED, emptyList())
         val existing = all.firstOrNull { it.digest.contentEquals(digest) }
@@ -114,7 +125,7 @@ public class DeferredEnvelopes internal constructor(
     /** Non-terminal stored entries (after applying deadlines and invitation-state changes). */
     @Throws(E2eeException::class)
     public fun entries(): List<Entry> = tx { t ->
-        sweepInTx(t, clock.wallMillis(), reprocessed = false)
+        sweepInTx(t, clock.wallMillis(), emptySet())
         t.listDeferrals().filter { !it.terminal }.map(::Entry)
     }
 
@@ -124,19 +135,21 @@ public class DeferredEnvelopes internal constructor(
 
     /** Applies deadlines/terminal transitions; returns the number of records changed or removed. */
     @Throws(E2eeException::class)
-    public fun sweep(): Int = tx { t -> sweepInTx(t, clock.wallMillis(), reprocessed = false) }
+    public fun sweep(): Int = tx { t -> sweepInTx(t, clock.wallMillis(), emptySet()) }
 
     /**
      * Re-opens every stored entry from the beginning (call after pairing completion or another
      * eligible retry event). VERIFIED entries go through [E2ee.acceptVerified] with [handler];
      * ACCEPTED/DUPLICATE and permanent rejections release the entry (rejections leave a terminal
-     * marker); still-deferred or transient entries remain. Then entries tied only to consumed
-     * invitations that are still unverifiable are rejected.
+     * marker). Still-deferred, TRANSIENT and IDENTITY_UNAVAILABLE entries remain in custody until a
+     * later reprocess reaches a terminal outcome or their deadline passes; the final sweep never
+     * removes them otherwise (KR-R7).
      */
     @Throws(E2eeException::class)
     public fun reprocess(handler: AcceptanceHandler): List<Reprocessed> {
         val list = tx { t -> t.listDeferrals().filter { !it.terminal } }
         val out = ArrayList<Reprocessed>()
+        val retained = HashSet<Digest32>()
         for (r in list) {
             val bytes = r.ciphertext ?: continue
             val opened = engine.open(bytes)
@@ -148,28 +161,38 @@ public class DeferredEnvelopes internal constructor(
                 else -> opened.outcome!! to opened.category
             }
             when (outcome) {
-                ReceiveOutcome.ACCEPTED, ReceiveOutcome.DUPLICATE -> tx { t -> t.deleteDeferral(r.digest) }
-                ReceiveOutcome.PERMANENT_REJECT -> tx { t -> t.writeDeferral(r.asTerminalMarker()) }
-                else -> Unit
+                ReceiveOutcome.ACCEPTED, ReceiveOutcome.DUPLICATE -> tx { t ->
+                    t.bumpVersion(E2ee.deferralVersionKey()); t.deleteDeferral(r.digest)
+                }
+                ReceiveOutcome.PERMANENT_REJECT -> tx { t ->
+                    t.bumpVersion(E2ee.deferralVersionKey()); t.writeDeferral(r.asTerminalMarker())
+                }
+                else -> retained += Digest32(r.digest)
             }
             out += Reprocessed(Digest32(r.digest), outcome, category)
         }
-        tx { t -> sweepInTx(t, clock.wallMillis(), reprocessed = true) }
+        tx { t -> sweepInTx(t, clock.wallMillis(), retained) }
         return out
     }
 
-    private fun sweepInTx(t: StoreTransaction, now: Long, reprocessed: Boolean): Int {
+    /**
+     * Applies deadlines and invitation-state changes. A non-terminal entry tied to a CONSUMED
+     * invitation is awaiting reprocess, and an entry in [retained] (reprocessed in this call to a
+     * non-terminal outcome) still needs custody: both are removed only at their deadline, never
+     * because of invitation or clock state. Other entries expire at the deadline, on clock
+     * uncertainty, or once none of their invitations is pending.
+     */
+    private fun sweepInTx(t: StoreTransaction, now: Long, retained: Set<Digest32>): Int {
         val pendingIds = engine.pendingInvitationIds(t)?.map { Digest32(it) }?.toSet()
-        val consumed = if (reprocessed) emptySet() else
-            t.listInvitations().filter { it.state == InvitationState.CONSUMED }.map { Digest32(it.invitationId) }.toSet()
+        val consumed = t.listInvitations().filter { it.state == InvitationState.CONSUMED }.map { Digest32(it.invitationId) }.toSet()
         var changed = 0
         for (r in t.listDeferrals()) {
             val ids = r.eligibleInvitationIds.map(::Digest32)
             val anyPending = pendingIds != null && ids.any { it in pendingIds }
             if (!r.terminal) {
-                val awaitingReprocess = ids.any { it in consumed }
-                val expire = pendingIds == null || now >= r.deadlineMillis || now < r.firstReceiptMillis ||
-                    (!anyPending && !awaitingReprocess)
+                val custodyNeeded = Digest32(r.digest) in retained || ids.any { it in consumed }
+                val expire = if (custodyNeeded) now >= r.deadlineMillis
+                else pendingIds == null || now >= r.deadlineMillis || now < r.firstReceiptMillis || !anyPending
                 if (expire) {
                     if (anyPending) t.writeDeferral(r.asTerminalMarker()) else t.deleteDeferral(r.digest)
                     changed++
@@ -179,6 +202,13 @@ public class DeferredEnvelopes internal constructor(
                 changed++
             }
         }
+        if (changed > 0) t.bumpVersion(E2ee.deferralVersionKey())
         return changed
+    }
+
+    internal companion object {
+        @JvmSynthetic
+        internal fun create(engine: E2ee, store: SecurityStore, config: E2eeConfig, clock: E2eeClock): DeferredEnvelopes =
+            DeferredEnvelopes(engine, store, config, clock)
     }
 }

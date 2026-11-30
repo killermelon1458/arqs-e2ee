@@ -37,6 +37,7 @@ public class FileSecurityStore private constructor(private val dir: Path) : Secu
                     if (tx.log.isNotEmpty()) {
                         for (k in tx.insertedReplayKeys) if (state.replays.containsKey(k)) throw ReplayConflictException()
                         for (f in tx.log) f(state)
+                        state.checkConstraints()
                         writeAtomically(StateCodec.encode(state))
                     }
                     result
