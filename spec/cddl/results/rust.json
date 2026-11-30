@@ -752,6 +752,126 @@
    "tool_valid": true
   },
   {
+   "file": "env-predefer-R-sign-bit-x-zero--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-R-sign-bit-x-zero.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-S-ge-L--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-S-ge-L.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-noncanonical-R--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-noncanonical-R.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-payload-at-limit--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-payload-at-limit.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-payload-over-limit--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-payload-over-limit.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-revoked-relationship-id--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-revoked-relationship-id.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-revoked-sender-fresh-relationship--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-revoked-sender-fresh-relationship.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-small-order-R-identity--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-small-order-R-identity.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-small-order-R-order8--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-small-order-R-order8.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-wrong-signature--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-wrong-signature.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
    "file": "env-reencrypted-to-C-C-fresh.cbor",
    "entry": "envelope",
    "expect_valid": true,
@@ -1806,7 +1926,7 @@
    "entry": "invitation-artifact",
    "expect_valid": false,
    "tool_valid": null,
-   "log": "[INFO] Root type for validation: start\n\nthread 'main' (427) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
+   "log": "[INFO] Root type for validation: start\n\nthread 'main' (467) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
   },
   {
    "file": "inv-p-payload-trailing-byte.cbor",
@@ -1820,7 +1940,7 @@
    "entry": "invitation-artifact",
    "expect_valid": false,
    "tool_valid": null,
-   "log": "[INFO] Root type for validation: start\n\nthread 'main' (453) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
+   "log": "[INFO] Root type for validation: start\n\nthread 'main' (493) panicked at /usr/local/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/cddl-0.10.7/src/validator/cbor.rs:4907:29:\ncalled `Option::unwrap()` on a `None` value\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n"
   },
   {
    "file": "resp-alg-minus8.cbor",

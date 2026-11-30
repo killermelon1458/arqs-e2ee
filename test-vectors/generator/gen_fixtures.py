@@ -8,8 +8,9 @@ negative-envelopes,sequences}.json and test-vectors/v1/cddl-instances/*.cbor.
 Deterministic: all keys, IDs and HPKE ephemeral keys are derived from fixed
 public labels (see vecgen/common.py); running twice yields identical bytes.
 
-Expected outcomes are taken from PROTOCOL_V1.md Revision 2 (section refs in
-each case). Where the specification leaves behaviour open, the case says
+Expected outcomes are taken from PROTOCOL_V1.md Draft Revision 3 (section refs
+in each case; Revision 3 adds the s8.2.1 pre-deferral validation, the inner
+payload limit and the s4.3 exterior-whitespace bound). Where the specification leaves behaviour open, the case says
 `implementation-defined` and cites the finding in docs/findings/spec.md.
 """
 
@@ -665,12 +666,16 @@ def text_negatives():
     add("text-exterior-nbsp", "leading U+00A0 (not in the permitted trim set)", " " + good, rej("text", R), ["exterior whitespace"], ["s4.3"])
     add("text-exterior-vertical-tab", "leading VT (0x0B, not in the permitted trim set)", "\x0b" + good, rej("text", R), ["exterior whitespace"], ["s4.3"])
     add("text-exterior-bom", "leading UTF-8 BOM U+FEFF", "﻿" + good, rej("text", R), ["exterior whitespace"], ["s4.3"])
-    cases.append(case("text-exterior-whitespace-257", OP, RX, ST, "257 leading spaces around a short valid artifact (raw length < 5,724)",
-                      text=" " * 257 + good, expected={"result": "implementation-defined", "allowed": ["accept", "reject"],
-                                                        "if_accept_bytes_hex": hx(art), "category_hint": R},
-                      defects=["exterior whitespace"], refs=["s4.3"],
-                      notes="Ambiguous: s4.3 bounds raw input to 5,724 bytes with 'at most 256 bytes of exterior whitespace'; "
-                            "whether >256 whitespace under the raw bound is an independent rejection rule is unclear (finding SPEC-06)."))
+    add("text-exterior-whitespace-257", "257 leading spaces around a short valid artifact (raw length < 5,724)",
+        " " * 257 + good, rej("text", R), ["exterior whitespace"], ["s4.3"],
+        notes="Rev 3 s4.3: more than 256 bytes of trimmed exterior whitespace is rejected even within the 5,724-byte raw bound "
+              "(SPEC-06). A non-trimming implementation rejects any exterior whitespace, so the result is reject either way.")
+    add("text-exterior-whitespace-256", "128 leading + 128 trailing ASCII spaces (exactly 256) around a valid artifact",
+        " " * 128 + good + " " * 128, {"result": "implementation-defined", "allowed": ["accept", "reject"],
+                                       "if_accept_bytes_hex": hx(art), "category_hint": R},
+        ["exterior whitespace"], ["s4.3"],
+        notes="Boundary of the 256-byte total: a trimming implementation MUST accept; a non-trimming one rejects (s4.3 MAY trim; "
+              "MUST-trim is awaiting approval, SPEC-06).")
     add("text-raw-over-5724", "valid artifact followed by whitespace so raw length = 5,725 bytes", good + " " * (5725 - len(good)),
         rej("size", R + ["PAYLOAD_TOO_LARGE"]), ["oversize"], ["s4.3"])
     junk4097 = seed("junk 4097", 4097)
@@ -841,12 +846,12 @@ def envelope_negatives():
 
     # ---------- inner layer (HPKE valid, consistent header)
     def inner_case(cid, desc, signed_pt, exp, defects, refs, inner_cddl, sigok=True, receiver="B", state="paired", to=None,
-                   header=None, notes=None):
+                   header=None, notes=None, limits=None):
         to = to or IDS[receiver]
         header = header or P.outer_header(to.identity_id)
         data = sealB(cid, signed_pt, header=header, to=to)
         add(cid, desc, data, exp, defects, refs, True, receiver=receiver, state=state, plaintext=signed_pt, sigok=sigok,
-            inner_cddl=inner_cddl, notes=notes)
+            inner_cddl=inner_cddl, notes=notes, limits=limits)
 
     rnd = seed("random plaintext", 100)
     inner_case("env-inner-not-cbor", "plaintext is 100 random bytes", rnd, outcome(PR, ["INVALID_ARTIFACT"], "inner"), ["inner structure"], ["s8.1"], False, sigok=None)
@@ -958,6 +963,74 @@ def envelope_negatives():
     add("env-envelope-over-limit", "envelope larger than max_payload_bytes + 1,024 (64 + 1,024) with garbage ciphertext",
         big_env, outcome(PR, ["PAYLOAD_TOO_LARGE", "INVALID_ARTIFACT"], "size"), ["size"], ["s10"], True, limits=lim,
         notes="len=%d; the size bound must be applied before HPKE work" % len(big_env))
+
+    # ---------- Rev 3 pre-deferral validation (s8.2.1): unknown relationship ID + eligible pending invitation
+    # Every case below passes checks 1-6 and 9 of s8.2.1 unless stated; the variable part is one check.
+    SIG_ENC = "pre-deferral signature encoding"
+    urel = seed("unknown relationship pre-deferral")
+    pd_inner = enc(msg_items(rel=urel))
+    pd_ss = P.sig_structure(P.PROTECTED, pd_inner)
+    pd_sig = A.sign(pd_ss)
+    pd_S = int.from_bytes(pd_sig[32:], "little")
+
+    def predefer(cid, desc, sig, exp, expect_reason, notes=None, state="B-unpaired-pending"):
+        ok, reasons, _ = oe.v1_verify(A.ed_pub, pd_ss, sig)
+        assert not ok and expect_reason in reasons, (cid, reasons)
+        key_independent = [r for r in reasons if r.startswith("R_") or r.startswith("S_") or r == "signature_wrong_length"]
+        assert bool(key_independent) == (exp["outcome"] == PR), (cid, reasons)
+        inner_case(cid, desc, inner_signed(A, pd_inner, sig_override=sig), exp, [SIG_ENC] if key_independent else ["unverifiable signature"],
+                   ["s5.1", "s8.2", "s8.2.1"], True, sigok=False, state=state,
+                   notes=(notes or "") + (" Oracle (s5.1) reasons: %s." % ", ".join(reasons)))
+
+    predefer("env-predefer-S-ge-L", "unknown relationship, pending invitation: inner signature has S + L (S >= L)",
+             pd_sig[:32] + (pd_S + oe.L).to_bytes(32, "little"), outcome(PR, ["INVALID_SIGNATURE"], "signature"), "S_not_reduced",
+             notes="Key-independent check (s8.2.1 item 7): rejected without the sender key.")
+    a_scalar_pd, _ = oe.secret_expand(A.ed_seed)
+    predefer("env-predefer-small-order-R-identity", "unknown relationship, pending invitation: R = identity point (S = k*a)",
+             oe.sign_with_scalar(a_scalar_pd, A.ed_pub, 0, pd_ss, R_bytes=oe.compress(oe.IDENT)),
+             outcome(PR, ["INVALID_SIGNATURE"], "signature"), "R_small_order",
+             notes="Key-independent check (s8.2.1 item 7).")
+    t8 = next(q for q in oe.small_order_points() if not oe.is_identity(oe.point_mul(4, q)))
+    predefer("env-predefer-small-order-R-order8", "unknown relationship, pending invitation: R = canonical order-8 point",
+             oe.compress(t8) + pd_sig[32:], outcome(PR, ["INVALID_SIGNATURE"], "signature"), "R_small_order",
+             notes="Key-independent check (s8.2.1 item 7).")
+    nonc_R = None
+    for yr in range(2, 19):
+        e = (p + yr).to_bytes(32, "little")
+        i = oe.decode_info(e)
+        if i["lax_point"] is not None and not i["small_order"]:
+            nonc_R = e
+            break
+    assert nonc_R is not None
+    predefer("env-predefer-noncanonical-R", "unknown relationship, pending invitation: R encodes y >= p (non-small-order point after reduction)",
+             nonc_R + pd_sig[32:], outcome(PR, ["INVALID_SIGNATURE"], "signature"), "R_y_noncanonical",
+             notes="Key-independent check (s8.2.1 item 7): y = p + %d." % (int.from_bytes(nonc_R, "little") - p))
+    predefer("env-predefer-R-sign-bit-x-zero", "unknown relationship, pending invitation: R = y 1 with sign bit set (x = 0)",
+             (1 | (1 << 255)).to_bytes(32, "little") + pd_sig[32:], outcome(PR, ["INVALID_SIGNATURE"], "signature"), "R_sign_bit_x_zero",
+             notes="Key-independent check (s8.2.1 item 7).")
+    wrong = A.sign(P.sig_structure(P.PROTECTED, enc(msg_items(rel=urel, payload=b"other content"))))
+    predefer("env-predefer-wrong-signature", "unknown relationship, pending invitation: well-encoded 64-byte signature over different content",
+             wrong, outcome("PAIRING_DEFERRED", [], "trust"), "cofactorless_equation_fails",
+             notes="R canonical and not small order, S < L: the defect is detectable only with the (not yet trusted) sender key, so "
+                   "the input is deferred; after pairing, the s8.1 rerun rejects it (INVALID_SIGNATURE).")
+    # tombstone matching by relationship ID only (s8.2.1 item 8)
+    inner_case("env-predefer-revoked-relationship-id", "inner relationship ID equals B's revoked tombstone; signed by unrelated M "
+               "(sender ID M), B has a pending invitation", inner_signed(M, msg_items(sender=M, rel=REL)),
+               outcome(PR, ["PEER_REVOKED"], "trust"), ["revoked relationship id"], ["s8.2", "s8.2.1"], True,
+               state="paired-revoked-plus-pending",
+               notes="Rejected because the relationship ID matches a tombstone, without using any key or the sender ID.")
+    inner_case("env-predefer-revoked-sender-fresh-relationship", "inner sender ID equals revoked peer A, fresh relationship ID, "
+               "signed by A, B has a pending invitation", inner_signed(A, msg_items(rel=seed("re-pair relationship"))),
+               outcome("PAIRING_DEFERRED", [], "trust"), ["revoked peer, new relationship"], ["s8.2", "s8.2.1"], True,
+               state="paired-revoked-plus-pending",
+               notes="The unauthenticated sender ID MUST NOT be used to reject: a previously revoked peer may legitimately re-pair.")
+    # inner payload limit before deferral (s8.2.1 item 6, SPEC-05)
+    for cid, n, exp in (("env-predefer-payload-over-limit", 65, outcome(PR, ["PAYLOAD_TOO_LARGE"], "size")),
+                        ("env-predefer-payload-at-limit", 64, outcome("PAIRING_DEFERRED", [], "trust"))):
+        inner_case(cid, "unknown relationship, pending invitation: %d-byte inner payload with max_payload_bytes = 64" % n,
+                   inner_signed(A, msg_items(rel=urel, payload=bytes([0x43]) * n)), exp, ["size boundary"], ["s8.2.1", "s10"], True,
+                   state="B-unpaired-pending", limits=lim,
+                   notes="The envelope is within 64 + 1,024 bytes; the inner application_payload limit is applied before deferral.")
     return cases
 
 
@@ -1032,7 +1105,7 @@ def main() -> int:
     # sanity of valid objects
     for b in (INV["bytes"], RESP["bytes"], M1["envelope"], M1["signed"]["bytes"], M2["envelope"], M3["envelope"]):
         assert canonical_roundtrip(b)
-    common = {"schema": SCHEMA_ID, "notice": TEST_ONLY_NOTICE, "spec": "PROTOCOL_V1.md Revision 2",
+    common = {"schema": SCHEMA_ID, "notice": TEST_ONLY_NOTICE, "spec": "PROTOCOL_V1.md Draft Revision 3",
               "generator": {"command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py", "versions": tool_versions()}}
     inv_text = P.artifact_text(INV["bytes"])
     resp_text = P.artifact_text(RESP["bytes"])

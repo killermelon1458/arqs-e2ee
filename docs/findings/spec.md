@@ -6,6 +6,10 @@ INTEROP_CLI.md (baseline, not open to redesign). Branch `ws/spec`. Every
 `test-vectors/generator/README.md` and `interop/README.md`. No normative text was
 changed; proposals need user approval.
 
+**Revision 3 update (2026-11-30).** The user approved SPEC-02 and SPEC-03 (with SPEC-05); they are applied
+in Draft Revision 3 together with editorial items on which both implementations already agree. Statuses
+below are current; the consolidated cross-workstream table is [`../FINDINGS.md`](../FINDINGS.md).
+
 Classes: **N** = normative specification issue (wire-observable divergence or
 security-relevant ambiguity), **N-ed** = normative but editorial/clarifying,
 **I** = implementation/provider hazard (spec is fine, implementations are at risk),
@@ -13,23 +17,24 @@ security-relevant ambiguity), **N-ed** = normative but editorial/clarifying,
 
 | ID | Sev | Class | Summary | Status |
 |---|---|---|---|---|
-| SPEC-01 | high | I | pyca/cryptography (OpenSSL 4.0.3) Ed25519 verify accepts small-order A, small-order R and noncanonical small-order A; not a §5.1 verifier on its own | open |
-| SPEC-02 | medium | N | ARQS ACK statuses give the hostile relay a classification oracle (relationship active/revoked/unknown, pending invitation present) and some outcomes have no mapping | awaiting-approval |
-| SPEC-03 | medium | N | Checks required before PAIRING_DEFERRED (key-independent signature checks, tombstone "match") are underspecified → wire-observable divergence | awaiting-approval |
-| SPEC-04 | medium | I | OpenSSL HPKE decrypts an envelope whose `enc` has bit 255 set; explicit `enc` canonical checks are mandatory | open |
-| SPEC-05 | low | N | Receive-side enforcement of the application-payload limit is implicit; envelope bound alone admits payloads up to ~max+550 | awaiting-approval |
-| SPEC-06 | low | N | §4.3 exterior-whitespace handling (MAY trim; "at most 256 bytes") permits divergent acceptance of pasted text | awaiting-approval |
-| SPEC-07 | low | N | Key-reuse rule ("distinct known peer identities") does not say whether revoked peers count; inspect vs accept responsibility for local-state checks unclear | awaiting-approval |
-| SPEC-08 | low | N-ed | Clock-rollback recovery: whether `invite` is blocked until acknowledgment, and which operations update the high-water mark | awaiting-approval |
-| SPEC-09 | low | N-ed | Deferral quota can be exhausted by anyone holding the receiver's public artifacts while an invitation is pending | awaiting-approval |
-| SPEC-10 | low | T | INTEROP_CLI gaps (store flag position, verify-vectors store, exit codes, inspect semantics, clock acknowledgment, relocatable stores) | open |
+| SPEC-01 | high | I | pyca/cryptography (OpenSSL 4.0.3) Ed25519 verify accepts small-order A, small-order R and noncanonical small-order A; not a §5.1 verifier on its own | resolved (both implementations: K-03, PY-F03) |
+| SPEC-02 | medium | N | ARQS ACK statuses give the hostile relay a classification oracle (relationship active/revoked/unknown, pending invitation present) and some outcomes have no mapping | approved-and-applied-rev3 |
+| SPEC-03 | medium | N | Checks required before PAIRING_DEFERRED (key-independent signature checks, tombstone "match") are underspecified → wire-observable divergence | approved-and-applied-rev3 |
+| SPEC-04 | medium | I | OpenSSL HPKE decrypts an envelope whose `enc` has bit 255 set; explicit `enc` canonical checks are mandatory | resolved (both implementations: K-01, PY-F02) |
+| SPEC-05 | low | N | Receive-side enforcement of the application-payload limit is implicit; envelope bound alone admits payloads up to ~max+550 | approved-and-applied-rev3 |
+| SPEC-06 | low | N | §4.3 exterior-whitespace handling (MAY trim; "at most 256 bytes") permits divergent acceptance of pasted text | bound wording applied (editorial); MUST-trim awaiting-approval |
+| SPEC-07 | low | N | Key-reuse rule ("distinct known peer identities") does not say whether revoked peers count; inspect vs accept responsibility for local-state checks unclear | resolved (editorial, Rev 3 §6.4) |
+| SPEC-08 | low | N-ed | Clock-rollback recovery: whether `invite` is blocked until acknowledgment, and which operations update the high-water mark | resolved (editorial, Rev 3 §6.1; INTEROP_CLI rev 2) |
+| SPEC-09 | low | N-ed | Deferral quota can be exhausted by anyone holding the receiver's public artifacts while an invitation is pending | resolved (informative note, Rev 3 §8.2) |
+| SPEC-10 | low | T | INTEROP_CLI gaps (store flag position, verify-vectors store, exit codes, inspect semantics, clock acknowledgment, relocatable stores) | resolved (INTEROP_CLI rev 2) |
 | SPEC-11 | info | T | Appendix A CDDL machine-validated; no grammar defect; cddl-rs 0.10.7 unusable as reference, Ruby cddl lenient on float/bignum literals | resolved |
 | SPEC-12 | info | Info | §4.3/§10 size arithmetic verified consistent; envelope overhead ≤ 474 bytes | resolved |
-| SPEC-13 | info | I | RFC 8032 §6 reference code fails to reject sign bit with x = 0 for y = p−1; unsafe as a canonicality oracle | open |
-| SPEC-14 | info | Info | RFC 9180 text has no vector for the V1 suite; CFRG JSON vector has non-empty AAD at seq 0 | resolved (project fixtures fill gap) |
+| SPEC-13 | info | I | RFC 8032 §6 reference code fails to reject sign bit with x = 0 for y = p−1; unsafe as a canonicality oracle | resolved (generator oracle reduces first) |
+| SPEC-14 | info | Info | RFC 9180 text has no vector for the V1 suite; CFRG JSON vector has non-empty AAD at seq 0 | resolved (fixtures; plan wording Rev 3) |
 | SPEC-15 | info | I | Wycheproof `acceptable` does not map to V1; use `key-validation.json` expectations | resolved |
 | SPEC-16 | info | Info | Non-committing AES-GCM: multi-recipient ciphertexts are possible for a malicious sender but neutralised by outer recipient check + inner binding | accepted-limitation |
 | SPEC-17 | info | Info | Low-order X25519 and small-order Ed25519 encoding sets enumerated and shown complete (14 each) | resolved |
+| SPEC-18 | low | N | Rev 3 §8.2.1: whether R must be shown to decode to a curve point (x exists) before deferral is not decided | awaiting-approval |
 
 ---
 
@@ -90,6 +95,12 @@ envelope was quarantined (pending invitation present)", or require deferral-elig
 non-eligible unknown inputs to be indistinguishable to the relay (ACK `received` for both
 and drop the latter locally), at the cost of local quota. Requires user approval.
 
+**Rev 3 (approved and applied).** Uniform ARQS status `received` for every completed custody disposition
+(ACCEPTED, DUPLICATE, every PERMANENT_REJECT, PAIRING_DEFERRED after quarantine commit); TRANSIENT
+unacknowledged; classification local; residual timing/retry/receipt side channels documented
+(ARQS_INTEGRATION.md; PROTOCOL_V1 §2, §8.2). This takes the stronger alternative of (2) and covers the two
+missing rows (wrong recipient, invalid encapsulation).
+
 ## SPEC-03 — Pre-deferral checks underspecified (medium, N)
 
 **Affected.** §8.2 (PAIRING_DEFERRED row; "an input must pass all applicable structural,
@@ -114,6 +125,12 @@ length, `S < L` and R decoding / small-order rejection (key-independent, cheap, 
 quarantine abuse), and "tombstone matches" means the inner relationship ID equals a
 tombstoned relationship ID (sender-ID matching MAY additionally reject). Add fixtures for
 both once decided.
+
+**Rev 3 (approved and applied, §8.2.1).** Ten explicit checks; key-independent signature checks are
+64-byte length, `S < L`, R canonical (y < p, no sign bit for x = 0) and R not small order; tombstone
+matching by relationship ID only and the sender ID MUST NOT be used to reject (the "MAY additionally
+reject" option above was **not** adopted, because a revoked peer may legitimately re-pair). R point
+decodability is not in the approved list: SPEC-18. Fixtures: `env-predefer-*` (10 cases).
 
 ## SPEC-04 — OpenSSL HPKE accepts high-bit `enc` (medium, I)
 
@@ -148,6 +165,8 @@ reject it → ACCEPTED vs PERMANENT_REJECT.
 policy size violation) an application payload longer than its configured maximum." Fixtures
 `env-payload-at-limit` / `env-payload-over-limit` (limit 64) already assume this.
 
+**Rev 3 (approved and applied):** §8.1 step 3, §8.2.1 item 6, §10. Added `env-predefer-payload-{over,at}-limit`.
+
 ## SPEC-06 — Exterior whitespace in artifact text (low, N)
 
 **Affected.** §4.3 ("MAY trim leading/trailing ASCII space, tab, CR or LF … after bounding
@@ -164,6 +183,11 @@ Fixtures `text-exterior-whitespace` and `text-exterior-whitespace-257` are there
 set (recommended; copy/paste realities) or MUST NOT trim; and either delete the parenthetical
 or say "reject if leading plus trailing whitespace exceeds 256 bytes". Non-ASCII whitespace,
 VT, FF, BOM remain rejected (fixtures already).
+
+**Rev 3.** Both implementations trim exactly SP/HT/CR/LF and reject raw > 5,724, total exterior
+whitespace > 256, trimmed > 5,468 (K-05, PY-F12), so the bound wording was applied editorially (§4.3, §10)
+and `text-exterior-whitespace-257` is now `reject` (a non-trimming implementation rejects it too);
+boundary case `text-exterior-whitespace-256` added. MAY → MUST trim remains awaiting approval.
 
 ## SPEC-07 — Key-reuse and local-state checks (low, N)
 
@@ -302,6 +326,26 @@ supporting §5.1's claim that the definition covers the canonical set independen
 provider blacklists.
 
 ---
+
+## SPEC-18 — R decodability before deferral (low, N; awaiting approval)
+
+**Affected.** PROTOCOL_V1 Draft Rev 3 §8.2.1 item 7.
+
+**Issue.** The approved key-independent checks are 64-byte length, `0 <= S < L`, R canonical (y < p,
+no sign bit when x = 0) and R not small order. A canonical R whose y has no valid x (not a curve point) is
+also detectable without the sender key, but only by a curve decoding (square root), which both reference
+implementations obtain from the provider during verification only (Kotlin: "an R with no valid x can never
+match" inside Tink; Python: libsodium `crypto_sign_open`). Draft Rev 3 does not list it, so such an
+input is PAIRING_DEFERRED as drafted; an implementation that decodes R eagerly would reject it, a
+divergence in local outcome (carrier-visible only through timing, since the ACK is uniform).
+
+**Evidence.** Rev 3 §8.2.1; `key-validation.json` `ed25519-sig-R-not-on-curve`; feasibility docs
+(Kotlin §4, Python §3). No fixture added for the unknown-relationship case pending decision.
+
+**Proposed resolution.** State explicitly that R point decodability is **not** a pre-deferral check (it
+is decided by the full §8.1 rerun after pairing), giving deterministic PAIRING_DEFERRED; add fixture
+`env-predefer-R-not-on-curve` → PAIRING_DEFERRED. **Alternative:** require it (MUST reject), which needs
+a provider decode API or a vetted supplementary routine in both implementations.
 
 ## Non-findings checked (no issue)
 
