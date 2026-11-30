@@ -1,0 +1,232 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://arqs.invalid/e2ee/v1/fixtures.schema.json",
+  "title": "ARQS E2EE V1 interoperability fixtures",
+  "description": "Schema for test-vectors/v1/*.json. See SCHEMA.md for semantics. All secrets are PUBLIC TEST-ONLY values.",
+  "oneOf": [
+    {"$ref": "#/$defs/validDoc"},
+    {"$ref": "#/$defs/caseDoc"},
+    {"$ref": "#/$defs/sequenceDoc"},
+    {"$ref": "#/$defs/keyValidationDoc"}
+  ],
+  "$defs": {
+    "hex": {"type": "string", "pattern": "^([0-9a-f]{2})*$"},
+    "hex16": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
+    "hex32": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "hex64": {"type": "string", "pattern": "^[0-9a-f]{128}$"},
+    "artifactText": {"type": "string", "pattern": "^e2ee1:[A-Za-z0-9_-]+$"},
+    "outcome": {"enum": ["ACCEPTED", "DUPLICATE", "PERMANENT_REJECT", "PAIRING_DEFERRED", "TRANSIENT", "IDENTITY_UNAVAILABLE"]},
+    "category": {"type": "string", "pattern": "^[A-Z][A-Z_]*$"},
+    "receiver": {"enum": ["A", "B", "C"]},
+    "common": {
+      "type": "object",
+      "required": ["schema", "notice", "spec", "generator"],
+      "properties": {
+        "schema": {"type": "string"},
+        "notice": {"type": "string", "pattern": "TEST-ONLY"},
+        "spec": {"type": "string"},
+        "generator": {
+          "type": "object",
+          "required": ["command", "versions"],
+          "properties": {"command": {"type": "string"}, "versions": {"type": "object"}}
+        }
+      }
+    },
+    "identity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["context", "x25519_private", "ed25519_private_seed", "x25519_public", "ed25519_public",
+                   "identity_cbor", "identity_hash_input", "identity_id"],
+      "properties": {
+        "context": {"type": "string"},
+        "x25519_private": {"$ref": "#/$defs/hex32"},
+        "ed25519_private_seed": {"$ref": "#/$defs/hex32"},
+        "x25519_public": {"$ref": "#/$defs/hex32"},
+        "ed25519_public": {"$ref": "#/$defs/hex32"},
+        "identity_cbor": {"$ref": "#/$defs/hex"},
+        "identity_hash_input": {"$ref": "#/$defs/hex"},
+        "identity_id": {"$ref": "#/$defs/hex32"}
+      }
+    },
+    "signed": {
+      "type": "object",
+      "required": ["payload_cbor", "protected", "unprotected", "external_aad", "sig_structure", "signature", "signed_bytes", "sha256"],
+      "properties": {
+        "payload_cbor": {"$ref": "#/$defs/hex"},
+        "protected": {"const": "a10132"},
+        "unprotected": {"const": "a0"},
+        "external_aad": {"const": ""},
+        "sig_structure": {"$ref": "#/$defs/hex"},
+        "signature": {"$ref": "#/$defs/hex64"},
+        "signed_bytes": {"$ref": "#/$defs/hex"},
+        "sha256": {"$ref": "#/$defs/hex32"},
+        "text": {"$ref": "#/$defs/artifactText"},
+        "invitation_id": {"$ref": "#/$defs/hex32"},
+        "invitation_hash": {"$ref": "#/$defs/hex32"},
+        "response_hash": {"$ref": "#/$defs/hex32"},
+        "initiator": {"type": "string"},
+        "responder": {"type": "string"}
+      }
+    },
+    "message": {
+      "type": "object",
+      "required": ["label", "sender", "recipient", "relationship_id", "message_id", "application_payload", "inner_message_cbor",
+                   "signed_message", "outer_header_cbor", "hpke_info", "hpke_aad", "hpke_suite", "hpke_ikm_e", "hpke_sk_e",
+                   "hpke_pk_e", "enc", "ct", "enc_and_ct", "envelope", "envelope_sha256", "replay_key", "replay_digest"],
+      "properties": {
+        "sender": {"type": "string"}, "recipient": {"type": "string"},
+        "relationship_id": {"$ref": "#/$defs/hex32"},
+        "message_id": {"$ref": "#/$defs/hex16"},
+        "application_payload": {"$ref": "#/$defs/hex"},
+        "inner_message_cbor": {"$ref": "#/$defs/hex"},
+        "signed_message": {"$ref": "#/$defs/signed"},
+        "outer_header_cbor": {"$ref": "#/$defs/hex"},
+        "hpke_info": {"$ref": "#/$defs/hex"},
+        "hpke_aad": {"const": ""},
+        "hpke_suite": {"const": {"mode": 0, "kem_id": 32, "kdf_id": 1, "aead_id": 2}},
+        "hpke_ikm_e": {"$ref": "#/$defs/hex32"},
+        "hpke_sk_e": {"$ref": "#/$defs/hex32"},
+        "hpke_pk_e": {"$ref": "#/$defs/hex32"},
+        "enc": {"$ref": "#/$defs/hex32"},
+        "ct": {"$ref": "#/$defs/hex"},
+        "enc_and_ct": {"$ref": "#/$defs/hex"},
+        "envelope": {"$ref": "#/$defs/hex"},
+        "envelope_sha256": {"$ref": "#/$defs/hex32"},
+        "replay_key": {
+          "type": "object", "additionalProperties": false,
+          "required": ["local_identity_id", "relationship_id", "sender_identity_id", "message_id"],
+          "properties": {
+            "local_identity_id": {"$ref": "#/$defs/hex32"}, "relationship_id": {"$ref": "#/$defs/hex32"},
+            "sender_identity_id": {"$ref": "#/$defs/hex32"}, "message_id": {"$ref": "#/$defs/hex16"}
+          }
+        },
+        "replay_digest": {"$ref": "#/$defs/hex32"}
+      }
+    },
+    "validDoc": {
+      "allOf": [{"$ref": "#/$defs/common"}],
+      "type": "object",
+      "required": ["context", "identities", "invitation", "response", "relationship", "messages", "states", "pending_invitations",
+                   "relationship_2", "extra_artifacts", "extra_messages", "framing_checks"],
+      "properties": {
+        "identities": {"type": "object", "additionalProperties": {"$ref": "#/$defs/identity"}},
+        "invitation": {"$ref": "#/$defs/signed"},
+        "response": {"$ref": "#/$defs/signed"},
+        "relationship": {
+          "type": "object", "required": ["initiator", "responder", "hash_input", "relationship_id", "profile"],
+          "properties": {"hash_input": {"$ref": "#/$defs/hex"}, "relationship_id": {"$ref": "#/$defs/hex32"},
+                         "profile": {"const": "hpke-ed25519.v1"}}
+        },
+        "messages": {"type": "array", "items": {"$ref": "#/$defs/message"}, "minItems": 1},
+        "extra_messages": {"type": "object", "additionalProperties": {"$ref": "#/$defs/message"}},
+        "pending_invitations": {"type": "object", "additionalProperties": {"$ref": "#/$defs/signed"}},
+        "extra_artifacts": {"type": "object", "additionalProperties": {"$ref": "#/$defs/signed"}},
+        "states": {"type": "object", "additionalProperties": {"type": "string"}}
+      }
+    },
+    "expected": {
+      "type": "object",
+      "oneOf": [
+        {"required": ["outcome"], "properties": {"outcome": {"$ref": "#/$defs/outcome"}}},
+        {"required": ["result"], "properties": {"result": {"enum": ["reject", "accept", "implementation-defined"]}}}
+      ],
+      "properties": {
+        "category_hint": {"type": "array", "items": {"$ref": "#/$defs/category"}},
+        "stage": {"enum": ["text", "size", "structure", "outer", "hpke", "inner", "identity", "crypto", "signature", "context", "pairing", "trust"]},
+        "rejected_by": {"type": "array", "items": {"type": "string"}},
+        "allowed": {"type": "array", "items": {"enum": ["accept", "reject"]}},
+        "if_accept_bytes_hex": {"$ref": "#/$defs/hex"},
+        "notes": {"type": "string"}
+      }
+    },
+    "case": {
+      "type": "object",
+      "required": ["id", "description", "operation", "receiver", "state", "expected", "defects", "spec_refs", "signature_valid"],
+      "oneOf": [{"required": ["input_hex"]}, {"required": ["input_text"]}],
+      "properties": {
+        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*$"},
+        "operation": {"enum": ["decode-artifact-text", "accept-invitation", "complete-pairing", "open-envelope"]},
+        "receiver": {"$ref": "#/$defs/receiver"},
+        "state": {"type": "string"},
+        "input_hex": {"$ref": "#/$defs/hex"},
+        "input_text": {"type": "string"},
+        "outer_cbor_canonical": {"type": "boolean"},
+        "hpke_plaintext_hex": {"$ref": "#/$defs/hex"},
+        "receiver_limits": {"type": "object", "properties": {"max_payload_bytes": {"type": "integer", "minimum": 0}}},
+        "expected": {"$ref": "#/$defs/expected"},
+        "defects": {"type": "array", "items": {"type": "string"}},
+        "spec_refs": {"type": "array", "items": {"type": "string"}},
+        "signature_valid": {"type": ["boolean", "null"]},
+        "cddl": {"$ref": "#/$defs/cddlRef"},
+        "cddl_plaintext": {"$ref": "#/$defs/cddlRef"},
+        "notes": {"type": "string"}
+      }
+    },
+    "cddlRef": {
+      "type": "object", "required": ["entry", "expect_valid", "instance"],
+      "properties": {
+        "entry": {"enum": ["invitation-artifact", "response-artifact", "signed-message", "envelope", "identity"]},
+        "expect_valid": {"type": "boolean"}, "instance": {"type": "string"}
+      }
+    },
+    "caseDoc": {
+      "allOf": [{"$ref": "#/$defs/common"}],
+      "type": "object",
+      "required": ["cases"],
+      "properties": {"cases": {"type": "array", "items": {"$ref": "#/$defs/case"}}, "base_artifact": {"type": "object"}}
+    },
+    "sequenceDoc": {
+      "allOf": [{"$ref": "#/$defs/common"}],
+      "type": "object",
+      "required": ["sequences"],
+      "properties": {
+        "sequences": {
+          "type": "array",
+          "items": {
+            "type": "object", "required": ["id", "state", "description", "steps", "spec_refs"],
+            "properties": {
+              "steps": {
+                "type": "array", "minItems": 1,
+                "items": {
+                  "type": "object", "required": ["operation", "receiver", "input_ref", "expected"],
+                  "properties": {
+                    "operation": {"enum": ["open-envelope", "accept-invitation", "complete-pairing", "revoke"]},
+                    "receiver": {"$ref": "#/$defs/receiver"},
+                    "input_ref": {"type": "string"},
+                    "approve": {"type": "string"},
+                    "expected": {"type": "object"}
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "keyValidationDoc": {
+      "allOf": [{"$ref": "#/$defs/common"}],
+      "type": "object",
+      "required": ["x25519_public", "ed25519_public", "ed25519_signature", "cross_reference", "counts", "applies_to", "derivation"],
+      "properties": {
+        "x25519_public": {"type": "array", "items": {"$ref": "#/$defs/kvEntry"}},
+        "ed25519_public": {"type": "array", "items": {"$ref": "#/$defs/kvEntry"}},
+        "ed25519_signature": {
+          "type": "array",
+          "items": {"allOf": [{"$ref": "#/$defs/kvEntry"}, {"required": ["message", "signature", "diagnostics"]}]}
+        }
+      }
+    },
+    "kvEntry": {
+      "type": "object",
+      "required": ["id", "public", "description", "expected", "reasons", "provider_observations", "references"],
+      "properties": {
+        "public": {"$ref": "#/$defs/hex32"},
+        "message": {"$ref": "#/$defs/hex"},
+        "signature": {"$ref": "#/$defs/hex64"},
+        "expected": {"enum": ["accept", "reject"]},
+        "reasons": {"type": "array", "items": {"type": "string"}},
+        "provider_observations": {"type": "object"}
+      }
+    }
+  }
+}
