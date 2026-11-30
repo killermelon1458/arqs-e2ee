@@ -95,7 +95,7 @@ rejects self-pairing (Kotlin: no); that the CLI does not take custody of deferre
 Kotlin publishes `kotlin/e2ee-cli/fixtures/v1/kotlin-core.json` in provisional format
 `arqs-e2ee-fixtures/kotlin-1` (documented in `kotlin/e2ee-cli/README.md`), reproducible from
 `Fixtures.generate()` (Tink 1.24.0 deterministic Ed25519, BouncyCastle 1.87 deterministic HPKE from
-fixed `ikmE`). 89 positive derivation checks + 41 negative vectors pass `verify-vectors`; the
+fixed `ikmE`). `verify-vectors` passes 89 checks (46 positive derivation checks + 43 negative vectors); the
 production engine opens all fixture envelopes and rejects all negatives
 (`FixtureAndVectorTest`). Lead to choose the shared `test-vectors/v1/` schema.
 
