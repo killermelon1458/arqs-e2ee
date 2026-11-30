@@ -12,7 +12,7 @@ Workstream findings: [../docs/findings/kotlin.md](../docs/findings/kotlin.md).
 | `e2ee-testing` | `arqs-e2ee-testing` | **Test-only**: in-memory and file stores, fault injection, insecure key protector, controllable clock, fixture generator/verifier (adds BouncyCastle for deterministic HPKE). Never a production fallback. |
 | `e2ee-cli` | `e2ee-cli` (application) | **Test-only** headless CLI implementing `docs/INTEROP_CLI.md`; see [e2ee-cli/README.md](e2ee-cli/README.md). |
 | `../examples/java` | `:example-java` | Plain Java consumer, compiled and executed by `check`. |
-| `e2ee-android` | — | Later phase (Keystore-wrapped `KeyProtector`, Room-backed `SecurityStore`). |
+| `e2ee-android` | Android (opt-in build in `android/`) | Keystore-wrapped `KeyProtector`, durable SQLite / Room-shared `SecurityStore`, backup-exclusion rules. See [e2ee-android/README.md](e2ee-android/README.md). |
 
 Core source map (`e2ee-core/src/main/kotlin/us/voidpoint/arqs/e2ee/`):
 

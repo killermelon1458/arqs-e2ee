@@ -850,8 +850,9 @@ public class E2ee private constructor(
             val plain = try {
                 protector.unwrap(rec.protectedPrivateKeys, keyAad(rec.context, rec.x25519Public, rec.ed25519Public))
             } catch (e: KeyUnavailableException) {
-                throw if (e.permanent) E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "private keys lost or invalid")
-                else E2eeException(ErrorCategory.KEY_UNAVAILABLE, "key storage temporarily unavailable")
+                // The typed cause lets platform adapters (e.g. Android Keystore) report the precise reason (AND-04).
+                throw if (e.permanent) E2eeException(ErrorCategory.IDENTITY_UNAVAILABLE, "private keys lost or invalid", e)
+                else E2eeException(ErrorCategory.KEY_UNAVAILABLE, "key storage temporarily unavailable", e)
             }
             var xsk: ByteArray? = null
             var seed: ByteArray? = null

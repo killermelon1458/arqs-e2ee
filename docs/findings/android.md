@@ -66,6 +66,8 @@ the typed reason through a thread-local "last failure" in the protector (`Androi
 **Suggested backward-compatible core change, not made here:** pass `e` as the cause in that
 `throw`.
 
+**Lead resolution (2026-11-30):** applied in core (`E2ee.load` now passes the `KeyUnavailableException` as cause).
+
 ### AND-05: Fixture schema and INTEROP_CLI disagree on inspect strictness (low, spec/fixture)
 `test-vectors/v1/SCHEMA.md` says a case without `rejected_by` "must also fail strict inspection".
 INTEROP_CLI rev 2 says inspect MAY leave self-pairing, key-reuse and local-state checks to
@@ -80,11 +82,15 @@ stage except `pairing`, and the artifact kind must match the operation.
 
 **Proposal:** add `rejected_by` to these cases, or amend SCHEMA.md.
 
+**Lead resolution:** already fixed on main by corpus commit 785a29e (PY-F23/K-14): the seven cases now carry `rejected_by: ["complete-pairing"]`.
+
 ### AND-06: Ed25519 point predicate scope (low)
 `WireCodec.isAcceptableEd25519Point` accepts `ed25519-pk-not-on-curve` (`0200…00`: canonical y, no
 valid x). It checks only canonical encoding and small order. In production, Tink rejects the key
 during decoding inside verification, so a self-signed artifact cannot verify; the corpus checks
 this path. **Proposal:** document the predicate's scope, or add decodability.
+
+**Lead resolution:** resolved on main by K-13: `Ed25519Policy.isAcceptablePoint` now includes provider decodability (`decodesByProvider`).
 
 ### AND-07: Backup and device transfer (medium, consumer)
 On Android 12+ (targetSdk ≥ 31), `allowBackup=false` disables cloud backup but not device-to-device
