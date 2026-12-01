@@ -334,7 +334,7 @@ class ReviewFixesJvmTest {
         assertEquals(e.identityId, got.single().newIdentityId)
         s.inTransaction { t ->
             val sql = (t as SqliteStoreTransaction).sql
-            assertEquals(2L, sql.query("SELECT v FROM arqs_e2ee_meta WHERE k = 'schema_version'", emptyArray()).use { it.moveToFirst(); it.getLong(0) })
+            assertEquals(3L, sql.query("SELECT v FROM arqs_e2ee_meta WHERE k = 'schema_version'", emptyArray()).use { it.moveToFirst(); it.getLong(0) })
             assertFalse(sql.query("SELECT name FROM sqlite_master WHERE name = 'arqs_e2ee_reset_journal'", emptyArray()).use { it.moveToFirst() })
         }
         assertEquals(e.identityId.toByteArray().toList(), WireCodec.identityId(

@@ -67,7 +67,9 @@ class SqliteStoreJvmTest {
             t.writeRelationship(rel(5)); t.writeRelationship(rel(5).revoked(99))
             t.writeResponder(ResponderRecord(b(32, 9), b(32, 8), "ctx", b(32, 7), b(5, 1), b(6, 2), b(32, 5), ResponderState.RESPONDED))
             t.insertReplay(ReplayRecord(b(32, 5), b(32, 6), b(16, 1), b(32, 4)))
-            t.writeDeferral(DeferralRecord(b(32, 3), b(100, 1), 100, 1, 2, listOf(b(32, 1), b(32, 2)), false))
+            t.writeDeferral(DeferralRecord(b(32, 3), b(100, 1), 100, 1, 2, listOf(b(32, 1), b(32, 2)), false, "boot:7", 123_456_789L))
+            t.writeDeferral(DeferralRecord(b(32, 4), b(10, 1), 10, 1, 2, listOf(b(32, 1)), false))
+            t.deleteDeferral(b(32, 4))
         }
         store.inTransaction { t ->
             val id = t.readIdentity()!!
@@ -83,8 +85,10 @@ class SqliteStoreJvmTest {
             assertArrayEquals(b(32, 4), t.readReplay(b(32, 5), b(32, 6), b(16, 1))!!.contentDigest)
             assertEquals(1, t.countReplays())
             val d = t.listDeferrals().single(); assertEquals(2, d.eligibleInvitationIds.size); assertArrayEquals(b(100, 1), d.ciphertext)
+            assertEquals("boot:7", d.monotonicDomain); assertEquals(123_456_789L, d.monotonicReceiptNanos)
             t.writeDeferral(d.asTerminalMarker())
             assertNull(t.listDeferrals().single().ciphertext)
+            assertEquals("boot:7", t.listDeferrals().single().monotonicDomain)
             t.deleteDeferral(b(32, 3))
             assertTrue(t.listDeferrals().isEmpty())
         }
@@ -170,6 +174,30 @@ class SqliteStoreJvmTest {
         }
         SQLiteDatabase.openDatabase(f.path, null, 0).use { it.execSQL("UPDATE arqs_e2ee_meta SET v = 1 WHERE k = 'schema_version'") }
         store = AndroidSqliteSecurityStore.openStandalone(f)
+    }
+
+    /** v2 -> v3 (Draft Revision 5): deferral rows gain a monotonic anchor; existing rows get none. */
+    @Test fun migratesV2DeferralTableWithoutAnchor() {
+        val f = store.databaseFile!!
+        store.close()
+        SQLiteDatabase.openDatabase(f.path, null, 0).use { db ->
+            db.execSQL("DROP TABLE arqs_e2ee_deferral")
+            db.execSQL("CREATE TABLE arqs_e2ee_deferral (digest BLOB PRIMARY KEY NOT NULL, ciphertext BLOB, size_bytes INTEGER NOT NULL, " +
+                "first_receipt_ms INTEGER NOT NULL, deadline_ms INTEGER NOT NULL, eligible BLOB NOT NULL, terminal INTEGER NOT NULL)")
+            db.execSQL("INSERT INTO arqs_e2ee_deferral VALUES (?, ?, 3, 5, 6, ?, 0)",
+                arrayOf<Any>(b(32, 1), b(3, 2), AndroidSqliteSecurityStore.packIds(listOf(b(32, 9)))))
+            db.execSQL("UPDATE arqs_e2ee_meta SET v = 2 WHERE k = 'schema_version'")
+        }
+        store = AndroidSqliteSecurityStore.openStandalone(f)
+        store.inTransaction { t ->
+            val d = t.listDeferrals().single()
+            assertNull(d.monotonicDomain); assertEquals(0L, d.monotonicReceiptNanos); assertEquals(6L, d.deadlineMillis)
+            val v = (t as SqliteStoreTransaction).sql.query("SELECT v FROM arqs_e2ee_meta WHERE k = 'schema_version'", emptyArray())
+                .use { it.moveToFirst(); it.getLong(0) }
+            assertEquals(AndroidSqliteSecurityStore.SCHEMA_VERSION, v)
+            t.writeDeferral(DeferralRecord(b(32, 2), b(3, 2), 3, 5, 6, listOf(b(32, 9)), false, "boot:1", 9))
+            assertEquals("boot:1", t.listDeferrals().first { it.digest.contentEquals(b(32, 2)) }.monotonicDomain)
+        }
     }
 
     @Test fun onlyOneInstancePerFile() {

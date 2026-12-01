@@ -11,7 +11,7 @@ val localMavenRepo: File = providers.gradleProperty("arqsLocalMavenRepo").map { 
 
 allprojects {
     group = "us.voidpoint.arqs"
-    version = "0.2.0-dev.1"
+    version = "0.2.0-dev.2"
 }
 
 subprojects {

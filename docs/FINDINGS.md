@@ -5,7 +5,7 @@ records severity, evidence, classification (implementation vs. normative specifi
 affected requirements, resolution or accepted limitation, and affected revision.
 Normative changes require user approval before being applied to PROTOCOL_V1.md.
 
-This file is the consolidated index (updated 2026-11-30 for Draft Revision 4). Detailed entries with
+This file is the consolidated index (updated 2026-12-01 for Draft Revision 5). Detailed entries with
 evidence remain in the per-workstream files, which this table points to:
 [spec](findings/spec.md) (`SPEC-nn`), [kotlin](findings/kotlin.md) (`K-nn`),
 [python](findings/python.md) (`PY-Fnn`). Where a per-workstream file shows an older status, this table
@@ -15,7 +15,7 @@ Severity: critical / high / medium / low / info.
 Class: **implementation** (provider or code hazard; spec is fine) / **normative** (wire-observable or
 security-relevant spec issue) / **editorial** (spec wording; no security or interop behaviour change) /
 **tooling** (CLI contract, validators, fixtures).
-Status: **resolved** / **accepted-limitation** / **approved-and-applied-rev3** / **approved-and-applied-rev4** / **awaiting-approval** / **open**.
+Status: **resolved** / **accepted-limitation** / **approved-and-applied-rev3** / **approved-and-applied-rev4** / **approved-and-applied-rev5** / **awaiting-approval** / **open**.
 "Resolved (editorial, Rev 3)" means the wording was applied in Draft Revision 3 because both
 implementations' documented decisions already agree.
 
@@ -49,11 +49,25 @@ the rules was the opposite direction: on a detected clock rollback Python marked
 terminal, including entries tied to a CONSUMED invitation awaiting reprocess; Kotlin kept them. Python now
 follows the approved retention rule.
 
-## Awaiting approval (user decision needed)
+## Approved and applied in Draft Revision 5 (2026-12-01)
 
-| ID | Sev | Question | Proposed resolution | Alternatives |
+Third authorization: V1 scope freeze, KR4-02 / PR4-07 resolution and shared fixtures. No wire format,
+identifier, algorithm or pairing step changed.
+
+| ID | Resolution (as authorized) | Kotlin | Python | Evidence |
 |---|---|---|---|---|
-| KR4-02 / PR4-07 | low | §8.2: which clock bounds entries kept under rule 2 (tied to a CONSUMED invitation, awaiting reprocess, possibly after a rule-4 temporary failure) when the wall clock is wrong? Today both implementations judge the deadline by wall time only, so (a) a clock that is far ahead at receipt and later corrected keeps such an entry, and its quota slot, for longer than the residence time (KR4-02), and (b) a forward jump that the application reports as unreliable drops such an entry before it is reprocessed (PR4-07) | End such an entry when *either* the wall-clock deadline passes while the clock is reliable *or* same-boot-domain monotonic time shows the residence time has elapsed since first receipt; while the wall clock is flagged unreliable, do not apply the wall-clock deadline to these entries (they still end after a complete reprocess and remain counted against the quota). Local bookkeeping only; no wire change | Keep the current wall-clock-only rule and document both effects as accepted limitations (impact: deferral capacity only, bounded by quota; early message lost only if the application itself reports the clock unreliable before reprocessing) |
+| KR4-02 / PR4-07 | §8.2 rule 7 (deferral clock): a monotonic anchor is recorded at first receipt; residence ends on same-domain monotonic evidence that the original holding period elapsed, or a usable wall clock (reported reliable, no unacknowledged clock failure, not below the high-water mark or the first receipt) reaching the deadline; an unusable wall clock is ignored; readings from different domains (restarts) are never compared; with neither kind of evidence the entry is discarded (bounded recovery); retries, duplicates, reprocessing and other invitations never change the anchor or deadline; ended entries never reactivate. Residual limitation documented: a wall clock reported reliable but wrong at first receipt, with the anchor lost to a restart, can keep the entry until its wall deadline (bounded by quota and rule 3) | `DeferredEnvelopes.residenceEnded`; `DeferralRecord` gains `monotonicDomain`/`monotonicReceiptNanos`; Android SQLite schema 2 → 3 (`ALTER TABLE`, existing rows without anchor); test-store codec format 2 | `_residence_ended`, `_deferral_time`; SQLite schema 1 → 2 (existing rows without anchor) | `DeferralClockTest` (14), `Rev4ReviewTest.kr4_02_*` (now asserts the fix), `SqliteStoreJvmTest.migratesV2DeferralTableWithoutAnchor`; `test_deferral_clock.py` (15), `test_pr4_07_*` (now asserts the fix); shared scenarios `deferral-clock-*`, `deferral-restart-*` |
+| PR4-09 | Shared Kotlin–Python state-transition fixtures | `StateTransitionFixturesTest` | `test_state_transitions.py` | `test-vectors/v1/state-transitions.json`: 26 scenarios, 263 steps (replacement, key reuse, pairing races, clock rollback, deferral retention and clock, revocation); both implementations pass all |
+| Scope | Library/application boundary and V1 feature freeze | — | — | [SCOPE.md](SCOPE.md); PROTOCOL_V1 §1 status, Rev 5 changelog |
+
+While writing the shared scenarios, one scenario initially expected a responder that already had an ACTIVE
+relationship with the initiator to accept a second invitation without designation; both implementations
+correctly rejected it (one ACTIVE relationship per peer; explicit replacement required) and the scenario
+was corrected. The only cross-implementation difference observed is category naming for a stale or
+invalid replacement designation (Kotlin `STATE_CHANGED`, Python `APPROVAL_MISMATCH`); both reject with no
+state change. Category names are illustrative (§8.2); the scenarios accept either name.
+
+No finding awaits user approval.
 
 ## Adversarial review of Draft Revision 4 (2026-11-30, AI-assisted, not an audit)
 
@@ -76,10 +90,10 @@ high finding. No bypass of the Rev 4 key-reuse, replacement or clock rules was f
 | KR4-03 | low | editorial (spec) | §8.2 rule 3 vs rule 4 and the clock sentence conflicted | clarified: rule 3 takes precedence; rule 4 subject to rule 3; clock sentence refers to rule-2 entries (both implementations already behaved this way) | `Rev4ReviewTest.kr4_03_*` |
 | KR4-05 | info | editorial (spec) | Responder-side replacement is irreversible if the initiator never completes | stated in §6.4 rule 7; approval warning SHOULD say so | `Rev4ReviewTest.kr4_05_*` |
 | KR4-06 | info | editorial (spec) | Rule 1 unclear whether metadata may suggest a replacement candidate | stated: metadata may only present candidates; the exact old relationship is confirmed with its fingerprint | spec |
-| KR4-02, PR4-07 | low / info | normative (spec) | Which clock bounds rule-2 entries when the wall clock is wrong | **awaiting approval** (table above) | `Rev4ReviewTest.kr4_02_*`, `test_pr4_07_*` (characterisation) |
+| KR4-02, PR4-07 | low / info | normative (spec) | Which clock bounds rule-2 entries when the wall clock is wrong | **approved-and-applied-rev5** (§8.2 rule 7, table above) | `Rev4ReviewTest.kr4_02_*`, `test_pr4_07_*` (now assert the fix) |
 | KR4-07 | info | implementation (both, pre-existing) | Deferral deadline saturates at the maximum time value for huge configured residence times | accepted limitation: the residence time is local configuration; deployments use finite values (default 24 h). Not changed | code reading |
 | KR4-08 | info (plausible) | implementation (Kotlin) | Receive-path clock retirement does not bump the pairing conflict point (snapshot-isolation stores) | accepted limitation: a racing PENDING invitation cannot complete while acknowledgment is awaited and is retired by the next gated operation | code reading |
-| PR4-09 | low | test gap | No shared cross-implementation sequence fixtures for the Rev 4 state rules (KR-R8, K-07, PY-F06b, §8.2 rules 1–6); whitespace boundary cases with HT/CR/LF | open: covered by per-implementation tests in both libraries; shared fixtures need new sequence operations (replacement designation, clock control, deferral custody) in the generator, schema and both runners | — |
+| PR4-09 | low | test gap | No shared cross-implementation sequence fixtures for the Rev 4 state rules (KR-R8, K-07, PY-F06b, §8.2 rules 1–6) | **resolved (Rev 5)**: `test-vectors/v1/state-transitions.json`, run by both implementations | `StateTransitionFixturesTest`, `test_state_transitions.py` |
 
 Error-category names still differ between the implementations (Kotlin KEY_REUSE / STATE_CHANGED vs Python
 PAIRING_CONFLICT / APPROVAL_MISMATCH); categories are illustrative (§8.2), outcomes are normative.
@@ -202,7 +216,7 @@ first observation. AR-06/07/08 low. No core changes.
 ### Pending decisions
 
 SPEC-18, SPEC-06 part b, PY-F06 part b, PY-F08, KR-R8 and K-07 were resolved in Draft Revision 4
-(see the tables near the top). Remaining: KR4-02 / PR4-07 (deadline clock for entries awaiting reprocess), from the Rev 4 review.
+(see the tables near the top). KR4-02 / PR4-07 (deadline clock for entries awaiting reprocess), from the Rev 4 review, was resolved in Draft Revision 5 (§8.2 rule 7). No decision is pending.
 
 ## Revision 4 corpus
 

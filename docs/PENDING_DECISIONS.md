@@ -3,7 +3,9 @@
 **Status 2026-11-30: all seven decisions below were reviewed by the user and applied in Draft Revision 4**
 (PROTOCOL_V1.md Revision 4 changelog; implementation and test evidence in FINDINGS.md). The explanations
 below are kept as the rationale record; they describe Revision 3 behaviour. K-07 (replacement target), which
-was not part of this handoff, was approved separately and applied in Draft Revision 4 (FINDINGS.md).
+was not part of this handoff, was approved separately and applied in Draft Revision 4 (FINDINGS.md). The
+last open question from the Revision 4 review (KR4-02 / PR4-07, deferral clock) was approved on 2026-12-01 and
+applied in Draft Revision 5 (§8.2 rule 7). No decision is pending.
 
 | Finding | Authorized resolution | Differs from the recommendation below? |
 |---|---|---|

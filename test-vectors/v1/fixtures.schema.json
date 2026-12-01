@@ -7,9 +7,11 @@
     {"$ref": "#/$defs/validDoc"},
     {"$ref": "#/$defs/caseDoc"},
     {"$ref": "#/$defs/sequenceDoc"},
-    {"$ref": "#/$defs/keyValidationDoc"}
+    {"$ref": "#/$defs/keyValidationDoc"},
+    { "$ref": "#/$defs/stateTransitionDoc" }
   ],
   "$defs": {
+    "stateTransitionDoc": {"type": "object", "required": ["schema", "notice", "spec", "conventions", "scenarios"], "additionalProperties": false, "properties": {"schema": {"const": "arqs-e2ee-v1/state-transitions/1"}, "notice": {"type": "string"}, "spec": {"type": "string"}, "conventions": {"type": "object", "additionalProperties": {"type": "string"}}, "scenarios": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["id", "description", "spec_refs", "actors", "steps"], "additionalProperties": false, "properties": {"id": {"type": "string", "pattern": "^[a-z0-9-]+$"}, "description": {"type": "string"}, "spec_refs": {"type": "array", "items": {"type": "string"}}, "actors": {"type": "array", "minItems": 1, "items": {"oneOf": [{"type": "string"}, {"type": "object", "required": ["name", "require"], "additionalProperties": false, "properties": {"name": {"type": "string"}, "require": {"const": "ed25519-public-valid-as-x25519"}}}]}}, "config": {"type": "object", "additionalProperties": {"type": "object", "additionalProperties": false, "properties": {"deferral_residence_ms": {"type": "integer", "minimum": 1}}}}, "steps": {"type": "array", "minItems": 1, "items": {"type": "object", "required": ["op"], "properties": {"op": {"enum": ["invite", "accept", "complete", "pair", "craft-response", "forge-message", "seal", "receive", "reprocess", "deferred", "revoke", "relationships", "invitation", "cancel", "clock-unreliable", "clock-ack", "advance", "wall", "mono", "restart"]}, "expect": {"type": "object", "additionalProperties": false, "properties": {"ok": {"type": "boolean"}, "category": {"type": "array", "items": {"type": "string"}}, "outcome": {"enum": ["ACCEPTED", "DUPLICATE", "PERMANENT_REJECT", "PAIRING_DEFERRED", "TRANSIENT", "IDENTITY_UNAVAILABLE"]}, "stored": {"enum": ["new", "existing"]}, "outcomes": {"type": "array", "items": {"type": "string"}}, "count": {"type": "integer"}, "active_count": {"type": "integer"}, "state": {"type": "string"}, "states": {"type": "object", "additionalProperties": {"enum": ["ACTIVE", "REVOKED"]}}}}}}}}}}}},
     "hex": {"type": "string", "pattern": "^([0-9a-f]{2})*$"},
     "hex16": {"type": "string", "pattern": "^[0-9a-f]{32}$"},
     "hex32": {"type": "string", "pattern": "^[0-9a-f]{64}$"},

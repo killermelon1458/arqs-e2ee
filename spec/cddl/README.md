@@ -100,6 +100,54 @@ literal is used as a type inside an array, so `alg -8` artifacts pass under the
 workaround; (d) 3 panics (`cbor.rs:4907`) when a byte string appears where a text
 literal is expected.
 
+### Per-instance discrepancy register (Revision 5)
+
+Every instance on which a tool disagrees with the expectation, with the byte-level property of the
+instance (verified by decoding it with `cbor2`, 2026-12-01), the normative requirement it violates
+and the tool behaviour responsible. All 29 are *invalid* instances that a tool **accepted** or
+crashed on; no tool rejected a valid instance. "Corpus" names the `test-vectors/v1` negative case
+that both implementations reject in their `verify-vectors` runs (0 failures, `docs/VALIDATION.md`);
+the five `cddl-ctx-*` probes exist only for the CDDL tools, and the equivalent context cases are
+given.
+
+| # | Instance (entry point) | Tool → result | Verified property of the instance | Normative requirement violated | Tool cause | Corpus |
+|---|---|---|---|---|---|---|
+| 1 | `inv-p-version-float` (invitation-artifact) | Ruby → valid | payload `version` encoded as half-float `1.0` (`f93c00`) | §4.1: no floating-point values; integer fields use shortest integer encoding; Appendix A `version: 1` | Ruby compares the literal `1` by numeric value across CBOR kinds | `inv-p-version-float` |
+| 2 | `inv-p-version-bignum` (invitation-artifact) | Ruby → valid | payload `version` encoded as tag-2 bignum `c24101` | §4.1: no tags other than the COSE_Sign1 tag; shortest integer encoding | Ruby decodes the bignum to 1 before comparing with the literal | `inv-p-version-bignum` |
+| 3 | `cddl-ctx-129` (invitation-artifact) | Rust → valid | context of 129 ASCII characters | §4.1: context is 1–128 bytes matching `[A-Za-z0-9][A-Za-z0-9._-]{0,127}` | cddl-rs `.regexp` is not anchored (substring match) | `inv-p-ctx-129` |
+| 4 | `cddl-ctx-embedded-lf` (invitation-artifact) | Rust → valid | context `"abc\ndef"` | §4.1 context pattern (LF not allowed) | unanchored `.regexp` | `inv-p-ctx-trailing-newline` |
+| 5 | `cddl-ctx-leading-dot` (invitation-artifact) | Rust → valid | context `".abc"` | §4.1 context pattern (first character alphanumeric) | unanchored `.regexp` | `inv-p-ctx-leading-dot` |
+| 6 | `cddl-ctx-trailing-lf` (invitation-artifact) | Rust → valid | context `"abc\n"` | §4.1 context pattern | unanchored `.regexp` (a match before the final LF suffices) | `inv-p-ctx-trailing-newline` |
+| 7 | `cddl-ctx-unicode` (invitation-artifact) | Rust → valid | context `"abé"` (non-ASCII) | §4.1: ASCII only | unanchored `.regexp` | `inv-p-ctx-non-ascii` |
+| 8 | `inv-p-ctx-129` (invitation-artifact) | Rust → valid | 129-byte context | §4.1 context length | unanchored `.regexp` | itself |
+| 9 | `inv-p-ctx-leading-dash` (invitation-artifact) | Rust → valid | context `"-org"` | §4.1 context pattern (first character alphanumeric) | unanchored `.regexp` | itself |
+| 10 | `inv-p-ctx-leading-dot` (invitation-artifact) | Rust → valid | context `".org.arqs"` | §4.1 context pattern | unanchored `.regexp` | itself |
+| 11 | `inv-p-ctx-non-ascii` (invitation-artifact) | Rust → valid | context `"org.arqé"` | §4.1: ASCII only | unanchored `.regexp` | itself |
+| 12 | `inv-p-ctx-slash` (invitation-artifact) | Rust → valid | context `"org/arqs"` | §4.1 context pattern (`/` not allowed) | unanchored `.regexp` | itself |
+| 13 | `inv-p-ctx-space` (invitation-artifact) | Rust → valid | context `"org arqs"` | §4.1 context pattern (space not allowed) | unanchored `.regexp` | itself |
+| 14 | `inv-p-ctx-trailing-newline` (invitation-artifact) | Rust → valid | context with trailing LF | §4.1 context pattern | unanchored `.regexp` | itself |
+| 15 | `inv-p-ctx-trailing-nul` (invitation-artifact) | Rust → valid | context with trailing NUL | §4.1 context pattern | unanchored `.regexp` | itself |
+| 16 | `env-inner-ctx-invalid-regex--plaintext` (signed-message) | Rust → valid | inner message context `"org arqs"` | §4.1 context pattern; §7 | unanchored `.regexp` | `env-inner-ctx-invalid-regex` |
+| 17 | `inv-cose-trailing-byte` (invitation-artifact) | Rust → valid | one extra byte after the COSE_Sign1 item | §4.1/§4.2: an artifact is exactly one data item, no trailing bytes | cddl-rs ignores bytes after the top-level item | itself |
+| 18 | `inv-cose-concatenated-copy` (invitation-artifact) | Rust → valid | a complete second copy (247 bytes) after the first item | §4.1/§4.2: exactly one data item | trailing data ignored | itself |
+| 19 | `resp-trailing-byte` (response-artifact) | Rust → valid | one extra byte after the COSE_Sign1 item | §4.2 | trailing data ignored | itself |
+| 20 | `env-trailing-byte` (envelope) | Rust → valid | one extra byte after the envelope array | §8: the envelope is exactly one canonical item | trailing data ignored | itself |
+| 21 | `env-inner-trailing-byte--plaintext` (signed-message) | Rust → valid | one extra byte after the decrypted COSE_Sign1 | §4.2, §8.2.1 item 4 (no trailing bytes) | trailing data ignored | `env-inner-trailing-byte` |
+| 22 | `inv-p-payload-trailing-byte` (invitation-artifact) | Rust → valid | embedded payload (`bstr .cbor`) has one extra byte | §4.2: the embedded payload is exactly the canonical payload | trailing data inside `.cbor` ignored | itself |
+| 23 | `env-inner-payload-trailing-byte--plaintext` (signed-message) | Rust → valid | inner message payload has one extra byte | §4.2, §7 | trailing data inside `.cbor` ignored | `env-inner-payload-trailing-byte` |
+| 24 | `inv-cose-alg-eddsa-minus8` (invitation-artifact) | Rust → valid | protected header `a10127` (`{1: -8}`, generic EdDSA) | §4.2: protected bytes exactly `h'a10132'` (`{1: -19}`) | **workaround grammar**: the literal `protected = h'a10132'` had to be replaced by `bstr .size 3` because cddl-rs panics on a byte-string literal inside an array | itself |
+| 25 | `resp-alg-minus8` (response-artifact) | Rust → valid | protected header `a10127` | §4.2 | workaround grammar (as 24) | itself |
+| 26 | `env-inner-alg-minus8--plaintext` (signed-message) | Rust → valid | protected header `a10127` in the inner COSE_Sign1 | §4.2, §8.2.1 item 4 | workaround grammar (as 24) | `env-inner-alg-minus8` |
+| 27 | `inv-p-domain-bstr` (invitation-artifact) | Rust → **crash** | payload domain separator encoded as a byte string instead of text | §6.1/Appendix A: domain is the text `"arqs-e2ee.invitation"` | panic `validator/cbor.rs:4907` when a bstr meets a text literal | itself |
+| 28 | `inv-p-profiles-bstr` (invitation-artifact) | Rust → **crash** | `supported_profiles` element encoded as a byte string | §6.1: `["hpke-ed25519.v1"]` (text) | same panic | itself |
+| 29 | `env-outer-header-2` (envelope) | Rust → **crash** | outer header has 2 elements `[1, recipient_id]` (profile missing), so a bstr is where the profile text is expected | §8: outer header is exactly `[1, profile, recipient_id]` | same panic | itself |
+
+Cause totals: Ruby 2 (numeric-literal comparison, items 1–2). Rust 27: 14 unanchored `.regexp`
+(3–16), 7 ignored trailing data (17–23), 3 consequences of the required grammar workaround (24–26),
+3 panics (27–29). No instance shows a defect in the Appendix A grammar or in either implementation.
+Every requirement involved is stated normatively in the prose (§4.1, §4.2, §6.1, §7, §8), which
+both implementations enforce; the grammar is not the sole enforcement point.
+
 **Semantics confirmed with the Ruby tool**
 
 - `.regexp` is implicitly anchored (full-string match): `"abc\n"`, `"zabc"`,

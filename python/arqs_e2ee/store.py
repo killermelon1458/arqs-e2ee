@@ -41,7 +41,8 @@ from typing import Callable, Iterator, Protocol
 
 from .errors import Category, E2EEError, StorageError
 
-SCHEMA_VERSION = 1
+#: 2 (Draft Revision 5): ``deferred`` gains the monotonic anchor of first receipt (section 8.2 rule 7).
+SCHEMA_VERSION = 2
 _BUSY_TIMEOUT_MS = 5000
 
 _SCHEMA = """
@@ -90,6 +91,7 @@ CREATE TABLE IF NOT EXISTS deferred (
   lid BLOB NOT NULL, digest BLOB NOT NULL, ciphertext BLOB, size INTEGER NOT NULL,
   first_receipt_ms INTEGER NOT NULL, deadline_ms INTEGER NOT NULL,
   invitation_ids BLOB NOT NULL, terminal INTEGER NOT NULL DEFAULT 0,
+  mono_domain TEXT, mono_receipt_ns INTEGER,
   PRIMARY KEY (lid, digest));
 """
 
@@ -212,7 +214,16 @@ class _SqlStoreBase:
                 conn.execute("INSERT INTO meta VALUES ('schema_version', ?)", (str(SCHEMA_VERSION).encode(),))
                 conn.execute("INSERT INTO meta VALUES ('key_protection', ?)", (self.key_protector.name.encode(),))
             else:
-                if row[0] != str(SCHEMA_VERSION).encode():
+                if row[0] == b"1":
+                    # 1 -> 2: existing entries get no anchor (NULL); they end by wall-clock evidence
+                    # only, or at once while the wall clock is unusable (section 8.2 rule 7).
+                    cols = {r[1] for r in conn.execute("PRAGMA table_info(deferred)")}
+                    if "mono_domain" not in cols:
+                        conn.execute("ALTER TABLE deferred ADD COLUMN mono_domain TEXT")
+                    if "mono_receipt_ns" not in cols:
+                        conn.execute("ALTER TABLE deferred ADD COLUMN mono_receipt_ns INTEGER")
+                    conn.execute("UPDATE meta SET v=? WHERE k='schema_version'", (str(SCHEMA_VERSION).encode(),))
+                elif row[0] != str(SCHEMA_VERSION).encode():
                     raise E2EEError(Category.STATE_CORRUPT, "unsupported store schema version")
                 kp = conn.execute("SELECT v FROM meta WHERE k='key_protection'").fetchone()
                 if kp is None or kp[0] != self.key_protector.name.encode():

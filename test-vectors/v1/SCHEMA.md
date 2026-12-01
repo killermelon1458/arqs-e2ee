@@ -7,7 +7,7 @@
 
 Machine-readable schema: [`fixtures.schema.json`](fixtures.schema.json) (JSON Schema
 2020-12). Generator: `test-vectors/generator/` (see its README). Specification:
-`docs/PROTOCOL_V1.md` Draft Revision 4 (no wire change from Revision 2; `key-validation.json` still cites
+`docs/PROTOCOL_V1.md` Draft Revision 5 (no wire change from Revision 2; `key-validation.json` still cites
 Revision 2 §5.1, which is unchanged); `sN` in `spec_refs` means §N (`s8.2.1` = §8.2.1), `AppA/AppB` the appendices.
 The schema identifier `arqs-e2ee-v1/fixtures/1` and every field name are unchanged.
 
@@ -30,6 +30,7 @@ The schema identifier `arqs-e2ee-v1/fixtures/1` and every field name are unchang
 | `negative-text.json` | `cases` for `decode-artifact-text`; `base_artifact` names the valid artifact the text cases derive from. |
 | `negative-envelopes.json` | `cases` for `open-envelope` (receiver B unless stated). Includes three positive references and size-boundary cases. Cases `env-predefer-*` (Revision 3) exercise the §8.2.1 pre-deferral validation for an unknown relationship ID while an invitation is pending: key-independent signature encoding (S ≥ L, small-order R, noncanonical R, sign bit with x = 0) → PERMANENT_REJECT; a well-encoded but wrong signature, or a canonical R that is not a curve point (Revision 4, SPEC-18) → PAIRING_DEFERRED; relationship ID equal to a tombstone → PERMANENT_REJECT; a revoked peer's sender ID with a fresh relationship ID → PAIRING_DEFERRED; inner payload over / at `receiver_limits.max_payload_bytes` → PERMANENT_REJECT / PAIRING_DEFERRED. |
 | `sequences.json` | Multi-step stateful cases (replay, conflicts, retries, revocation). |
+| `state-transitions.json` | Shared Revision 5 state-transition scenarios (replacement, key reuse, pairing races, clock rollback, deferral retention and clock, revocation) run by both implementations; see below. |
 | `key-validation.json` | Profile-specific X25519 / Ed25519 acceptance corpus (§5.1) with Wycheproof/speccheck cross-reference. |
 | `cddl-instances/` | Raw CBOR files + `index.json` (entry point, `expect_valid`) used by `spec/cddl/validate.py`. |
 
@@ -93,6 +94,36 @@ response's responder identity ID. `inv-edge-mixed-order-A-valid` is a deliberate
 `input_ref` (a JSON path into `valid.json`, e.g. `valid.messages[0].envelope`),
 optional `approve` (path to the identity ID being approved) and `expected`.
 Steps run in order against one persistent store initialised to `state`.
+
+## State transitions (`state-transitions.json`)
+
+Schema `arqs-e2ee-v1/state-transitions/1`. Unlike the other files it holds **no wire bytes or key
+material**: actors are fresh identities created by each run, so the scenarios test state rules, not
+encodings. Source: `test-vectors/generator/state_transitions.py`; runners: Kotlin
+`StateTransitionFixturesTest`, Python `tests/test_state_transitions.py`.
+
+`scenarios[]`: `{id, description, spec_refs, actors, config?, steps[]}`. `actors` are names or
+`{name, require}`; `config.<actor>.deferral_residence_ms` overrides the 24 h default. Each step has
+`op` and an optional `expect` (default: the operation succeeds). Expectations: `ok: false` with
+`category` (accepted names, since category names are illustrative per §8.2), `outcome`, `stored`
+(`new`/`existing` custody), `outcomes` (reprocess results, compared as a sorted list), `count`
+(live deferral entries after a sweep), `states` (relationship alias → state), `active_count`, `state`
+(invitation state).
+
+| `op` | Parameters | Meaning |
+|---|---|---|
+| `invite` | `actor`, `as`, `lifetime_ms?` | create an invitation |
+| `accept` | `actor`, `invitation`, `as` (response), `rel?`, `replace?` | responder accepts, approving the inviter (optionally replacing a relationship) |
+| `complete` | `actor`, `response`, `rel?`, `replace?` | initiator completes, approving the identity in the response |
+| `pair` | `initiator`, `responder`, `as` | invite + accept + complete |
+| `craft-response` | `invitation`, `signing_key_of`, `encryption_key_of`, `key_type?` (`ed25519` uses that actor's Ed25519 public key as the X25519 key), `as` | validly self-signed response with chosen keys (key-reuse tests) |
+| `forge-message` | `from`, `to`, `as` | validly encrypted and signed message for a never-established relationship ID |
+| `seal` / `receive` | `actor`, `rel`/`message`, `as?`, `defer?` | seal; open + transactional acceptance, or custody of a deferred result |
+| `reprocess` / `deferred` | `actor` | reprocess custody (verified entries accepted and released) / count live entries |
+| `revoke`, `cancel`, `relationships`, `invitation` | `actor`, alias | state changes and queries |
+| `clock-unreliable`, `clock-ack` | `actor` | report the wall clock unreliable / acknowledge the correction |
+| `advance`, `wall`, `mono` | `ms`, `actors?` | move wall + monotonic, wall only, or monotonic only |
+| `restart` | `actor`, `domain` (string or null) | new monotonic domain (reset), engine reloaded from its store |
 
 ## `key-validation.json`
 

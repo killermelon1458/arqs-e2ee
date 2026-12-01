@@ -236,8 +236,11 @@ public class AndroidSqliteSecurityStore private constructor(
 
     public companion object {
         internal const val T = "arqs_e2ee_"
-        /** Schema version 2: commit tokens, key registry, attributes, append-only reset notices. */
-        public const val SCHEMA_VERSION: Long = 2
+        /**
+         * Schema version 3: deferral monotonic anchor (Draft Revision 5, §8.2 rule 7). Version 2 added
+         * commit tokens, key registry, attributes and append-only reset notices.
+         */
+        public const val SCHEMA_VERSION: Long = 3
         internal const val ATTR_NAMESPACE = "keystore_namespace"
         private val random = java.security.SecureRandom()
         private val openFiles = ConcurrentHashMap<String, Boolean>()
@@ -306,7 +309,10 @@ public class AndroidSqliteSecurityStore private constructor(
             return s
         }
 
-        /** The statements that create schema version 1 (idempotent). Exposed for Room migrations. */
+        /**
+         * The statements that create the current schema (idempotent; `CREATE ... IF NOT EXISTS`, so
+         * they do not alter existing tables — opening a store applies the version migrations).
+         */
         @JvmStatic
         public fun schemaStatements(): List<String> = listOf(
             "CREATE TABLE IF NOT EXISTS ${T}meta (k TEXT PRIMARY KEY NOT NULL, v INTEGER NOT NULL)",
@@ -330,7 +336,8 @@ public class AndroidSqliteSecurityStore private constructor(
             "CREATE TABLE IF NOT EXISTS ${T}replay (relationship_id BLOB NOT NULL, sender_identity_id BLOB NOT NULL, " +
                 "message_id BLOB NOT NULL, content_digest BLOB NOT NULL, PRIMARY KEY (relationship_id, sender_identity_id, message_id))",
             "CREATE TABLE IF NOT EXISTS ${T}deferral (digest BLOB PRIMARY KEY NOT NULL, ciphertext BLOB, size_bytes INTEGER NOT NULL, " +
-                "first_receipt_ms INTEGER NOT NULL, deadline_ms INTEGER NOT NULL, eligible BLOB NOT NULL, terminal INTEGER NOT NULL)",
+                "first_receipt_ms INTEGER NOT NULL, deadline_ms INTEGER NOT NULL, eligible BLOB NOT NULL, terminal INTEGER NOT NULL, " +
+                "mono_domain TEXT, mono_receipt_ns INTEGER NOT NULL DEFAULT 0)",
             // AR-01: commit tokens (one per writing transaction, deleted right after commit).
             "CREATE TABLE IF NOT EXISTS ${T}commit_token (token BLOB PRIMARY KEY NOT NULL, created_ms INTEGER NOT NULL)",
             // AR-03/AR-04: Keystore aliases this store created (PENDING -> ACTIVE -> RETIRED -> deleted).
@@ -349,7 +356,8 @@ public class AndroidSqliteSecurityStore private constructor(
             }
             when {
                 v == null -> conn.insert("INSERT INTO ${T}meta (k, v) VALUES ('schema_version', ?)", arrayOf(SCHEMA_VERSION))
-                v == 1L -> migrateFromV1(conn)
+                v == 1L -> { migrateFromV1(conn); migrateFromV2(conn) }
+                v == 2L -> migrateFromV2(conn)
                 v != SCHEMA_VERSION -> throw StoreException(StoreException.Kind.CORRUPT, "unsupported security store schema version")
             }
             // Stale tokens (a crash between commit and token deletion) are harmless; drop old ones.
@@ -383,6 +391,23 @@ public class AndroidSqliteSecurityStore private constructor(
                 val now = System.currentTimeMillis()
                 conn.update("DELETE FROM ${T}key_registry WHERE alias = ?", arrayOf(alias))
                 conn.insert("INSERT INTO ${T}key_registry (alias, state, created_ms, updated_ms) VALUES (?, 'ACTIVE', ?, ?)", arrayOf<Any?>(alias, now, now))
+            }
+            conn.update("UPDATE ${T}meta SET v = ? WHERE k = 'schema_version'", arrayOf(2L))
+        }
+
+        /**
+         * v2 -> v3: adds the deferral monotonic anchor. Existing entries get no anchor (NULL domain):
+         * they end by wall-clock evidence only, or at once while the wall clock is unusable (§8.2 rule 7).
+         */
+        private fun migrateFromV2(conn: SqlConnection) {
+            val cols = conn.query("PRAGMA table_info(${T}deferral)", emptyArray()).use { c ->
+                val names = HashSet<String>()
+                while (c.moveToNext()) names += c.getString(1)
+                names
+            }
+            if ("mono_domain" !in cols) conn.execute("ALTER TABLE ${T}deferral ADD COLUMN mono_domain TEXT", emptyArray())
+            if ("mono_receipt_ns" !in cols) {
+                conn.execute("ALTER TABLE ${T}deferral ADD COLUMN mono_receipt_ns INTEGER NOT NULL DEFAULT 0", emptyArray())
             }
             conn.update("UPDATE ${T}meta SET v = ? WHERE k = 'schema_version'", arrayOf(SCHEMA_VERSION))
         }
@@ -651,19 +676,24 @@ public class SqliteStoreTransaction internal constructor(private val conn: SqlCo
     // ---------------------------------------------------------------- deferrals
 
     override fun listDeferrals(): List<DeferralRecord> = op {
-        list("SELECT digest, ciphertext, size_bytes, first_receipt_ms, deadline_ms, eligible, terminal FROM ${t}deferral ORDER BY rowid", emptyArray()) { c ->
+        list("SELECT digest, ciphertext, size_bytes, first_receipt_ms, deadline_ms, eligible, terminal, mono_domain, mono_receipt_ns " +
+            "FROM ${t}deferral ORDER BY rowid", emptyArray()) { c ->
             DeferralRecord(c.blob(0, 32), c.blobOrNull(1), c.getLong(2), c.getLong(3), c.getLong(4),
-                AndroidSqliteSecurityStore.unpackIds(c.blob(5)), c.getLong(6) != 0L)
+                AndroidSqliteSecurityStore.unpackIds(c.blob(5)), c.getLong(6) != 0L,
+                if (c.isNull(7)) null else c.getString(7), c.getLong(8))
         }
     }
 
     override fun writeDeferral(record: DeferralRecord): Unit = op {
         wrote = true
         val v = arrayOf<Any?>(record.ciphertext, record.sizeBytes, record.firstReceiptMillis, record.deadlineMillis,
-            AndroidSqliteSecurityStore.packIds(record.eligibleInvitationIds), if (record.terminal) 1L else 0L)
-        upsert("UPDATE ${t}deferral SET ciphertext = ?, size_bytes = ?, first_receipt_ms = ?, deadline_ms = ?, eligible = ?, terminal = ? WHERE digest = ?",
+            AndroidSqliteSecurityStore.packIds(record.eligibleInvitationIds), if (record.terminal) 1L else 0L,
+            record.monotonicDomain, record.monotonicReceiptNanos)
+        upsert("UPDATE ${t}deferral SET ciphertext = ?, size_bytes = ?, first_receipt_ms = ?, deadline_ms = ?, eligible = ?, terminal = ?, " +
+            "mono_domain = ?, mono_receipt_ns = ? WHERE digest = ?",
             arrayOf(*v, record.digest),
-            "INSERT INTO ${t}deferral (digest, ciphertext, size_bytes, first_receipt_ms, deadline_ms, eligible, terminal) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO ${t}deferral (digest, ciphertext, size_bytes, first_receipt_ms, deadline_ms, eligible, terminal, mono_domain, mono_receipt_ns) " +
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
             arrayOf(record.digest, *v))
     }
 

@@ -165,8 +165,13 @@ public class ReplayRecord(
 /**
  * Deferred-envelope custody entry or terminal marker (§8.2). Keyed by SHA-256 of the exact
  * ciphertext; [ciphertext] is retained for collision-safe comparison while not terminal.
+ *
+ * [monotonicDomain]/[monotonicReceiptNanos] are the monotonic anchor sampled at first receipt
+ * (§8.2 rule 7, Draft Revision 5); a null domain means no anchor (none was available, or the record
+ * predates schema support). Like [firstReceiptMillis] and [deadlineMillis], the anchor is written
+ * once and never updated.
  */
-public class DeferralRecord(
+public class DeferralRecord @JvmOverloads constructor(
     digest: ByteArray,
     ciphertext: ByteArray?,
     public val sizeBytes: Long,
@@ -174,6 +179,8 @@ public class DeferralRecord(
     public val deadlineMillis: Long,
     eligibleInvitationIds: List<ByteArray>,
     public val terminal: Boolean,
+    public val monotonicDomain: String? = null,
+    public val monotonicReceiptNanos: Long = 0,
 ) {
     private val dg = digest.copyOf()
     private val ct = ciphertext.cp()
@@ -183,7 +190,7 @@ public class DeferralRecord(
     public val eligibleInvitationIds: List<ByteArray> get() = elig.map { it.copyOf() }
 
     public fun asTerminalMarker(): DeferralRecord =
-        DeferralRecord(dg, null, 0, firstReceiptMillis, deadlineMillis, elig, true)
+        DeferralRecord(dg, null, 0, firstReceiptMillis, deadlineMillis, elig, true, monotonicDomain, monotonicReceiptNanos)
 
     override fun toString(): String = "DeferralRecord(terminal=$terminal)"
 }

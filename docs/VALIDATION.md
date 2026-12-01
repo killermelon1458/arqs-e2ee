@@ -1,10 +1,11 @@
-# Validation record — Draft Revision 4 development preview
+# Validation record — Draft Revision 5 development preview
 
-**Status: experimental development checkpoint (`0.2.0-dev.1`, see `docs/CHECKPOINT_0.2.0-dev.1.md`). Not frozen, not audited.** Reviews below are
+**Status: experimental development checkpoint (`0.2.0-dev.2`, see `docs/CHECKPOINT_0.2.0-dev.2.md`). V1 feature scope frozen; not audited.** Reviews below are
 independent AI-assisted reviews in fresh contexts; they are not a professional security audit or a formal proof.
 
-Recorded 2026-11-30 on `main` for Draft Revision 4 including K-07 and the fixes from the independent Rev 4
-review (results below re-run after those fixes, on the commit that records this file). All results below were executed; "agent-executed" marks results
+Recorded 2026-12-01 on `main` for Draft Revision 5 (deferral clock, §8.2 rule 7; shared state-transition
+scenarios; scope freeze). Every non-emulator result below was re-run on the Revision 5 code. Previous record:
+Draft Revision 4 / `0.2.0-dev.1` (2026-11-30). All results below were executed; "agent-executed" marks results
 run by a workstream agent and not re-run by the lead. Device (emulator) results predate Revision 4: by
 instruction, disk-intensive Android device testing is deferred to a machine with enough storage; only
 non-emulator validation was rerun for Revision 4.
@@ -21,22 +22,24 @@ non-emulator validation was rerun for Revision 4.
 
 | Check | Command (from repo root unless noted) | Result |
 |---|---|---|
-| Kotlin JVM build, no Android SDK | `cd kotlin && ./gradlew clean build :e2ee-cli:installDist --rerun-tasks` | rc 0; 156 tests (core 151, cli 4, testing 1), 0 failed, 0 skipped; Java consumer ran. (477986b: 133; baseline `298b1b9`: 128 — the earlier record of 129 was off by one) |
-| Android adapter JVM (Robolectric) | `cd kotlin && ANDROID_HOME=<sdk> ./gradlew -p android :e2ee-android:testDebugUnitTest --rerun-tasks` | 65/65 (Rev 4, after review fixes) |
-| Android build artifacts | `… -p android :e2ee-android:assembleDebugAndroidTest :e2ee-android:lintDebug` | rc 0 (Rev 4 after review fixes; APK built, not run) |
-| Android instrumented, API 26 (8.0.0) | `am instrument` on emulator | agent-executed: 24/24 adapter + consumer RoomIntegrationTest 1/1 (after review fixes; **before Rev 4**, not rerun) |
+| Kotlin JVM build, no Android SDK | `cd kotlin && ./gradlew clean build :e2ee-cli:installDist --rerun-tasks` | rc 0; 197 tests (core 192 incl. 14 deferral-clock tests and 26 shared state-transition scenarios + header, cli 4, testing 1), 0 failed, 0 skipped; Java consumer ran. (Rev 4 `0.2.0-dev.1`: 156) |
+| Android adapter JVM (Robolectric) | `cd kotlin && ANDROID_HOME=<sdk> ./gradlew -p android :e2ee-android:testDebugUnitTest --rerun-tasks` | 66/66 (Rev 5; adds the schema v2 → v3 migration test; Rev 4: 65) |
+| Android build artifacts | `… -p android :e2ee-android:assembleDebugAndroidTest :e2ee-android:lintDebug` | rc 0 (Rev 5; APK built, not run) |
+| Android instrumented, API 26 (8.0.0) | `am instrument` on emulator | agent-executed: 24/24 adapter + consumer RoomIntegrationTest 1/1 (after review fixes; **before Rev 4**, not rerun on Rev 4 or Rev 5) |
 | Android instrumented, API 36.1 | `am instrument` on emulator | agent-executed **before** the AR fixes: 24/24 + corpus; not rerun after them or after Rev 4 |
 
 Raw device output: `docs/validation-evidence/android/`. Reproduction: `docs/ANDROID_TEST_ENVIRONMENT.md`.
 | On-device corpus (API 26 and 36.1) | instrumented corpus runner | agent-executed on the **Rev 3** corpus: key-validation 946/0, valid 98/0, negative envelopes/artifacts/text 105/233/28, 0 failed |
-| Python suite | `cd python && .venv/bin/python -m pytest` | 1349 passed (Rev 4 after K-07 and review fixes; 1325 at 477986b) |
-| Kotlin `verify-vectors` | spec corpus / generated/kotlin / generated/python | 973 / 95 / 89 passed, 0 failed (Rev 4 corpus, after review fixes) |
-| Python `verify-vectors` | spec corpus / generated/kotlin / generated/python | 1824 / 385 / 384 passed, 0 failed (Rev 4 corpus, after review fixes) |
-| Cross-language harness | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` | 40/40 scenarios in each direction (Kotlin→Python and Python→Kotlin), 420 CLI invocations each (after review fixes) |
+| Python suite | `cd python && .venv/bin/python -m pytest` | 1391 tests, 0 failed, 0 skipped (junit XML; Rev 5 adds 15 deferral-clock tests and 26 shared scenarios + header; Rev 4: 1349) |
+| Shared state-transition scenarios | `test-vectors/v1/state-transitions.json` via `StateTransitionFixturesTest` and `tests/test_state_transitions.py` | 26/26 scenarios (263 steps) in Kotlin and 26/26 in Python (included in the two suites above) |
+| Kotlin `verify-vectors` | spec corpus / generated/kotlin / generated/python | 973 / 95 / 89 passed, 0 failed, rc 0 (Rev 5; `state-transitions.json` is skipped here and run by the unit-test runners) |
+| Python `verify-vectors` | spec corpus / generated/kotlin / generated/python | 1824 / 385 / 384 passed, 0 failed, rc 0 (Rev 5) |
+| Cross-language harness | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` | 40/40 scenarios in each direction (Kotlin→Python and Python→Kotlin), 420 CLI invocations each, rc 0 (Rev 5) |
 | Spec corpus generator | `test-vectors/generator/gen_fixtures.py` (pinned `requirements.txt`) | reproduced the committed Rev 3 corpus byte-for-byte before the Rev 4 change |
-| Spec corpus verifier | `test-vectors/generator/verify_fixtures.py` | 415 checks, 17 unknown-relationship cases re-derived from §8.2.1, rc 0 (Rev 4 corpus) |
-| CDDL (Appendix A) | `spec/cddl/validate.py` | Ruby cddl 0.12.14: 294/296 agree; cddl-rs 0.10.7: 269/296 (27 known tool defects, 3 crashes); no grammar defect. The 2 Ruby disagreements are confirmed tool behaviour (`spec/cddl/repro/ruby_numeric_literal.py`, `spec/cddl/README.md`) |
-| Vendored vectors | `sha256sum -c` in `test-vectors/external` | OK |
+| Spec corpus verifier | `test-vectors/generator/verify_fixtures.py` | 416 checks (adds the schema check of `state-transitions.json`), 17 unknown-relationship cases re-derived from §8.2.1, rc 0 (Rev 5) |
+| Scenario source | `test-vectors/generator/state_transitions.py` | regenerates `state-transitions.json` byte-for-byte |
+| CDDL (Appendix A) | `spec/cddl/validate.py` | Rev 5 re-run, identical to Rev 4: Ruby cddl 0.12.14: 294/296 agree; cddl-rs 0.10.7: 269/296 (27 known tool defects, 3 crashes); no grammar defect. Every disagreement is listed per instance with its verified cause in the register in `spec/cddl/README.md`; the 2 Ruby disagreements are confirmed tool behaviour (`spec/cddl/repro/ruby_numeric_literal.py`) |
+| Vendored vectors | `sha256sum -c` in `test-vectors/external` and `external/derived` | OK (Rev 5) |
 
 Published vectors exercised: RFC 9180 (CFRG JSON, suite 0x20/1/2), RFC 8032 §7.1 and `sign.input`, Wycheproof
 x25519 (518) and ed25519 (210), ed25519-speccheck (12), plus the profile-specific corpus `key-validation.json`.
@@ -49,8 +52,9 @@ x25519 (518) and ed25519 (210), ed25519-speccheck (12), plus the profile-specifi
 4. Draft Revision 4 (`298b1b9..6e31ae7`), two fresh-context reviews (spec + Kotlin; Python + consistency):
    no critical/high; one medium race in each library (PR4-01 Python, PR4-08 Kotlin: an early message could be
    lost if pairing completed during classification) and low/info items, all fixed or clarified with tests
-   that fail on the reviewed code; one normative question (KR4-02/PR4-07) awaiting approval; one test gap
-   (PR4-09). Reports: `docs/reviews/`. The fixes themselves have not had a further independent review.
+   that fail on the reviewed code; one normative question (KR4-02/PR4-07) and one test gap (PR4-09), both
+   resolved in Draft Revision 5. Reports: `docs/reviews/`. Neither the Rev 4 fixes nor the Rev 5 changes
+   have had a further independent review; [REVIEW_GUIDE.md](REVIEW_GUIDE.md) prepares one.
 
 ## Not validated
 
@@ -71,6 +75,8 @@ ARQS server, and the Pumping Tracker application itself.
 6. Test on physical devices (Keystore hardware level, StrongBox) and intermediate API levels.
 7. ARQS carrier: uniform `received` ACK, durable quarantine/deferral custody, packet-size budget (256 KiB default
    server limit vs 1 MiB payload default), sender outbox and authenticated receipts.
-8. Consume published, versioned artifacts (not local development checkpoints such as `0.2.0-dev.1`).
-9. Resolve the remaining open specification decision (KR4-02/PR4-07, deadline clock for deferral entries awaiting reprocess) listed in `docs/FINDINGS.md`; K-07 is resolved.
-10. Rerun device tests (API 26 and 36.1) on the Revision 4 code and corpus.
+8. Consume published, versioned artifacts (not local development checkpoints such as `0.2.0-dev.2`).
+9. Adopt the schema migrations on upgrade: Android store schema 2 → 3 and Python store 1 → 2 run automatically when
+   the store is opened; a migrated store cannot be opened by `0.2.0-dev.1` or older (downgrade unsupported).
+10. Rerun device tests (API 26 and 36.1) on the Revision 5 code and corpus, including the v2 → v3 migration on device.
+11. Independent review of the Revision 4 fixes and Revision 5 changes (see `docs/REVIEW_GUIDE.md`).

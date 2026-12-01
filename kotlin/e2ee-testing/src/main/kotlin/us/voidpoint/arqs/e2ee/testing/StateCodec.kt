@@ -20,7 +20,9 @@ import java.io.IOException
 
 /** TEST-ONLY binary serialization of [StoreState] for [FileSecurityStore]. Not a shared format. */
 internal object StateCodec {
-    private const val MAGIC = "ARQS-E2EE-KOTLIN-TEST-STORE-1"
+    private const val MAGIC = "ARQS-E2EE-KOTLIN-TEST-STORE-2"
+    /** Format 1 lacked the deferral monotonic anchor (Draft Revision 5); still readable. */
+    private const val MAGIC_V1 = "ARQS-E2EE-KOTLIN-TEST-STORE-1"
     private const val MAX_BLOB = 64 * 1024 * 1024
 
     private fun DataOutputStream.bytes(b: ByteArray?) { if (b == null) writeInt(-1) else { writeInt(b.size); write(b) } }
@@ -66,6 +68,7 @@ internal object StateCodec {
             for (r in s.deferrals.values) {
                 bytes(r.digest); bytes(r.ciphertext); writeLong(r.sizeBytes); writeLong(r.firstReceiptMillis); writeLong(r.deadlineMillis)
                 writeInt(r.eligibleInvitationIds.size); for (e in r.eligibleInvitationIds) bytes(e); writeBoolean(r.terminal)
+                str(r.monotonicDomain); writeLong(r.monotonicReceiptNanos)
             }
             writeInt(s.app.size)
             for ((k, v) in s.app) { str(k); bytes(v) }
@@ -77,7 +80,7 @@ internal object StateCodec {
     fun decode(b: ByteArray): StoreState {
         val s = StoreState()
         DataInputStream(ByteArrayInputStream(b)).apply {
-            if (readUTF() != MAGIC) throw IOException("not a test store")
+            val v2 = when (readUTF()) { MAGIC -> true; MAGIC_V1 -> false; else -> throw IOException("not a test store") }
             if (readBoolean()) s.identity = IdentityRecord(str()!!, req(), req(), req(), readLong())
             if (readBoolean()) s.clock = ClockRecord(readLong(), readLong(), readBoolean())
             repeat(count()) {
@@ -101,7 +104,10 @@ internal object StateCodec {
             repeat(count()) {
                 val dg = req(); val ct = bytes(); val size = readLong(); val first = readLong(); val dl = readLong()
                 val ids = List(count()) { req() }
-                s.deferrals[hex(dg)] = DeferralRecord(dg, ct, size, first, dl, ids, readBoolean())
+                val terminal = readBoolean()
+                val dom = if (v2) str() else null
+                val mono = if (v2) readLong() else 0L
+                s.deferrals[hex(dg)] = DeferralRecord(dg, ct, size, first, dl, ids, terminal, dom, mono)
             }
             repeat(count()) { val k = str()!!; s.app[k] = req() }
             if (read() != -1) throw IOException("trailing data")

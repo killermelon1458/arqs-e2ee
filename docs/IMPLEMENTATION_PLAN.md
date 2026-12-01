@@ -1,7 +1,15 @@
 # ARQS E2EE V1 — Implementation and validation plan
 
-**Status:** Draft Revision 4 of the official project implementation baseline (supersedes revisions 2 and 3 once accepted); production release pending validation.  
-**Companion:** [PROTOCOL_V1.md](PROTOCOL_V1.md) (normative language-neutral contract), [ARQS_INTEGRATION.md](ARQS_INTEGRATION.md) (optional carrier).
+**Status:** Draft Revision 5 of the official project implementation baseline (supersedes revisions 2–4 once accepted); V1 feature scope frozen; production release pending validation.  
+**Companion:** [PROTOCOL_V1.md](PROTOCOL_V1.md) (normative language-neutral contract), [SCOPE.md](SCOPE.md) (library/application boundary and V1 feature freeze), [ARQS_INTEGRATION.md](ARQS_INTEGRATION.md) (optional carrier).
+
+### Revision 5 changelog (draft)
+
+| Change | Section | Finding | Kind |
+|---|---|---|---|
+| Library/application boundary and V1 feature freeze moved to [SCOPE.md](SCOPE.md), which governs scope decisions for the reference project | Scope and authority | — | editorial (user-approved scope) |
+| Required tests extended: deferral clock (forward and backward wall-clock jumps, unreliable clock, restarts, entries without anchor, duplicate delivery, temporary processing failure, no reactivation); shared Kotlin–Python state-transition scenarios (`test-vectors/v1/state-transitions.json`) | Required tests | KR4-02, PR4-07, PR4-09 | follows user-approved normative change |
+| Persisted deferral custody includes the monotonic anchor; store schema migrations (Android SQLite v3, Python SQLite 2) | JVM storage contract, Android adapter | KR4-02 | implementation |
 
 ### Revision 4 changelog (draft)
 
@@ -21,7 +29,7 @@
 
 This plan governs the reference project, not independent implementations of the protocol. The protocol controls wire formats and security behavior. The platform profiles below are required for the reference JVM/Android deliverables; project structure and method names are illustrative. Do not resolve discrepancies by changing wire bytes locally. Report a blocker, obtain specification review, and update both implementations and fixtures if a normative revision is necessary.
 
-Kotlin/JVM is the first production target, directly consumed by Pumping Tracker. Python is a real, reusable independent implementation, initially minimal; Java uses the same JVM artifact. Neither core depends on ARQS, Android, Room or consuming applications. Do not implement ratcheting, private-key migration, one-scan pairing, transport queues, or application logic in the core. No paid human audit is a release blocker. Independent AI-assisted clean-room work and adversarial review are valuable but must not be described as a professional audit.
+Kotlin/JVM is the first production target, directly consumed by Pumping Tracker. Python is a real, reusable independent implementation, initially minimal; Java uses the same JVM artifact. Neither core depends on ARQS, Android, Room or consuming applications. Do not implement ratcheting, private-key migration, one-scan pairing, transport queues, or application logic in the core. The definitive library/application boundary and the frozen V1 feature list are in [SCOPE.md](SCOPE.md). No paid human audit is a release blocker. Independent AI-assisted clean-room work and adversarial review are valuable but must not be described as a professional audit.
 
 ## Provider feasibility gates (perform first)
 
@@ -121,6 +129,8 @@ No full cryptographic fixture is asserted by this draft. Publish one complete va
 | Replay | Same envelope twice; same signed message in different ciphertext/transport; same ID with different signed content; same ID in different relationships; delayed unseen message; concurrent acceptance, pending pairing deferral, expiry and quota limits, revoked deferred ciphertext, unknown sender remains unverified; §8.2 bookkeeping rules 1–5 (entries kept through pairing completion, deadline never extended, TRANSIENT keeps ciphertext, still-unverifiable entry rejected once no own invitation is pending, clock rollback does not discard entries awaiting reprocess) |
 | Durability | Crashes before and after commit, ACK loss, failed insert, app write rollback, restart, state corruption and detected state rollback, storage exhaustion |
 | Revocation | Pending verified object after revoke; no new acceptance; old messages after re-pair; no reactivation on artifact retry |
+| Deferral clock (Rev 5) | Forward and backward wall-clock jumps; wall clock reported unreliable; restart with and without a usable wall clock; entries without a monotonic anchor; duplicate delivery and unrelated invitations never extend the holding period; temporary processing failure keeps custody within the original period; ended entries never reactivate |
+| Shared state transitions (Rev 5) | Both implementations run `test-vectors/v1/state-transitions.json` (replacement, key reuse, pairing races, clock rollback, deferral retention and clock, revocation) |
 | Android | Keystore protection, wrapping tamper, key invalidation, restart, backup/restore exclusions and reinstall; background use under chosen storage policy |
 | Java | Compile and run a Java consumer with the published JVM artifact |
 | Applications | Pumping Tracker sync replay and transaction integration, offline/LAN/ARQS delivery, route cleanup, packet size limits, queue head-of-line blocking, durable quarantine and custody ACK crash boundaries; every completed disposition acknowledged only with `received` and TRANSIENT left unacknowledged; no raw plaintext or secrets in transport logs |

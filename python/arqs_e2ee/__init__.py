@@ -10,7 +10,7 @@ from .limits import Limits
 from .store import AesGcmKeyProtector, InMemoryTestStore, InsecurePlaintextKeys, KeyProtector, SqliteStore
 from .text import decode_artifact, encode_artifact
 
-__version__ = "0.2.0.dev1"
+__version__ = "0.2.0.dev2"
 __all__ = [
     "AcceptResult", "AesGcmKeyProtector", "Category", "DeferralResult", "E2EE", "E2EEError", "InMemoryTestStore",
     "InsecurePlaintextKeys", "InspectResult", "KeyProtector", "Limits", "ManualClock", "OpenResult", "Outcome",

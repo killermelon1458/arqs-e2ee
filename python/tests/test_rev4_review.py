@@ -150,19 +150,19 @@ def test_pr4_06_cancel_removes_unassociated_ciphertext(mk):
 
 # --- PR4-07 (characterization, spec question): known-unreliable clock vs rule-2 retention -----------
 
-def test_pr4_07_reported_unreliable_forward_clock_drops_rule2_entry_before_reprocess(mk, clock):
-    """Documents CURRENT behaviour (also Kotlin's by inspection): after the application reports the
-    clock unreliable because it jumped forward, the rule-2 entry (invitation CONSUMED, never
-    reprocessed) is dropped by the deadline test evaluated with that unreliable clock, so the early
-    message from the newly paired peer is never surfaced. See review PR4-07."""
+def test_pr4_07_reported_unreliable_forward_clock_keeps_rule2_entry_for_reprocess(mk, clock):
+    """PR4-07, resolved in Draft Revision 5 (section 8.2 rule 7): after the application reports the
+    clock unreliable because it jumped forward, the unusable wall deadline is ignored and same-domain
+    monotonic time governs, so the early message from the newly paired peer is still surfaced. (On the
+    Revision 4 code the rule-2 entry was dropped here.)"""
     b, c, _inv, resp, rel = setup(mk)
     env = c.seal(rel, b"early").envelope
     assert b.defer(env, b.open(env)).newly_stored
     b.complete_pairing(resp, c.identity_id)
     clock.advance(3 * 86_400_000, monotonic=False)
     b.report_clock_unreliable()
-    assert b.reprocess_deferred() == []
-    assert b.deferred_entries() == []
+    (item,) = b.reprocess_deferred()
+    assert item.result.verified is not None and item.result.verified.payload == b"early"
 
 
 # --- Passing regression checks for reviewed Rev 4 behaviour -----------------------------------------

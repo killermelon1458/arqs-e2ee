@@ -679,7 +679,7 @@ public class E2ee private constructor(
      * exhausted quota rejects). Runs inside the lookup transaction.
      */
     private fun deferralDecision(t: StoreTransaction, envelope: ByteArray): OpenResult {
-        val a = deferredEnvelopes().admit(t, envelope, Wire.sha256(envelope), clock.wallMillis())
+        val a = deferredEnvelopes().admit(t, envelope, Wire.sha256(envelope))
         return when (a.decision) {
             DeferredEnvelopes.Decision.STORED, DeferredEnvelopes.Decision.ALREADY_STORED ->
                 OpenResult.deferred(a.eligible.map(::InvitationId))
@@ -697,10 +697,21 @@ public class E2ee private constructor(
      * the receive/deferral paths: compares against the high-water mark but never advances it.
      */
     @JvmSynthetic
-    internal fun pendingInvitationIds(t: StoreTransaction): List<ByteArray>? {
+    internal fun pendingInvitationIds(t: StoreTransaction): List<ByteArray>? = deferralTime(t).pending
+
+    /**
+     * One clock sample for deferral bookkeeping (§8.2 rule 7), taken inside [t]: [wallUsable] is
+     * true only if the wall clock is reported reliable, no clock failure awaits acknowledgment and
+     * the wall time is not below the high-water mark (§6.1); [pending] is the PENDING unexpired
+     * invitation IDs, or null when the wall clock is not usable.
+     */
+    internal class DeferralTime(val wallUsable: Boolean, val now: Long, val mono: MonotonicTime?, val pending: List<ByteArray>?)
+
+    @JvmSynthetic
+    internal fun deferralTime(t: StoreTransaction): DeferralTime {
         val ck = checkClock(t, advance = false)
-        if (!ck.ok) return null
-        return refreshPending(t, ck.now, ck.mono).map { it.invitationId }
+        val pending = if (ck.ok) refreshPending(t, ck.now, ck.mono).map { it.invitationId } else null
+        return DeferralTime(ck.ok, ck.now, ck.mono, pending)
     }
 
     @JvmSynthetic

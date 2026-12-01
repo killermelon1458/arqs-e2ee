@@ -281,14 +281,13 @@ class Rev4ReviewTest {
     }
 
     /**
-     * KR4-02 characterisation (spec gap, passes on reviewed code): an entry kept under rule 2/4
-     * (CONSUMED invitation, TRANSIENT reprocess) is bounded only by a wall-clock deadline. If the wall
-     * clock was wrong-ahead at first receipt and is later corrected (rollback, detected), the entry stays
-     * in custody, counting against the quota, far beyond the configured residence time of local elapsed
-     * time. Rev 4 explicitly exempts these entries from clock-uncertainty expiry.
+     * KR4-02 (resolved in Draft Revision 5, §8.2 rule 7): an entry kept under rule 2/4 (CONSUMED
+     * invitation, TRANSIENT reprocess) whose wall clock was wrong-ahead at first receipt and later
+     * corrected no longer outlives its residence time: same-domain monotonic time ends it. (On the
+     * Revision 4 code this entry stayed in custody, holding its quota slot.)
      */
     @Test
-    fun kr4_02_custodyEntryOutlivesResidenceAfterWallClockCorrection() {
+    fun kr4_02_custodyEntryEndsByMonotonicTimeAfterWallClockCorrection() {
         val clock = TestClock()
         val a = Party(clock, config = E2eeConfig.builder().maxDeferredEntries(1).build())
         clock.wall += 365 * day // wrong-ahead wall clock (not flagged by the platform)
@@ -301,8 +300,8 @@ class Rev4ReviewTest {
         clock.wall -= 365 * day // corrected; detected as rollback by the next invitation operation
         expectError(ErrorCategory.CLOCK_UNRELIABLE) { a.e.createInvitation() }
         clock.advance(10 * a.config.maxDeferralMillis) // ten residence periods of real elapsed time
-        assertEquals(1, d.entries().size) // still in custody; quota (1) still consumed
-        assertEquals(1, d.quotaUsage())
+        assertEquals(0, d.entries().size)
+        assertEquals(0, d.quotaUsage())
     }
 
     /**

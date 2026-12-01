@@ -508,7 +508,7 @@ class E2EE:
             if st == PENDING:
                 t.x("UPDATE invitation SET state='CANCELLED', reason='cancelled' WHERE lid=? AND invitation_id=?",
                     (self._lid, invitation_id))
-                self._gc_deferred(t, now)  # section 8.2 rule 3: early removal (PR4-06)
+                self._gc_deferred(t)  # section 8.2 rule 3: early removal (PR4-06)
                 return CANCELLED
             if st == CANCELLED:
                 raise _Deferred(E2EEError(Category.PAIRING_CANCELLED, "invitation already cancelled"))
@@ -890,7 +890,7 @@ class E2EE:
                                      (self._lid,))]
         if not pending:
             raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship"))
-        self._gc_deferred(t, now)
+        self._gc_deferred(t)
         ex = t.one("SELECT ciphertext, terminal, invitation_ids FROM deferred WHERE lid=? AND digest=?",
                    (self._lid, digest))
         if ex is not None:
@@ -1080,29 +1080,60 @@ class E2EE:
         """Apply deadlines and invitation-state changes to deferral custody now (section 8.2 rule 3)."""
         with self._store.transaction() as t:
             self._require_current(t)
-            now, _mono = self._now_locked(t)
-            self._gc_deferred(t, now)
+            self._gc_deferred(t)
 
-    def _gc_deferred(self, t: Txn, now: int) -> None:
+    def _deferral_time(self, t: Txn) -> tuple[int, tuple[str, int] | None, bool]:
+        """One clock sample for deferral bookkeeping (section 8.2 rule 7), inside ``t``: (wall ms,
+        monotonic reading, wall clock usable). Usable means not reported unreliable, no clock failure
+        awaiting acknowledgment and not below the high-water mark (section 6.1). When usable, newly
+        observed invitation expiry is persisted first (as Kotlin ``deferralTime``)."""
+        now, mono = self._now_locked(t)
+        usable = self._clock_gate(t, now, mono, advance=False) is None
+        if usable:
+            self._sweep_expired(t, now, mono)
+        return now, mono, usable
+
+    @staticmethod
+    def _residence_ended(first: int, deadline: int, dom: str | None, ns: int | None, now: int,
+                         mono: tuple[str, int] | None, usable: bool) -> bool:
+        """Section 8.2 rule 7: end of residence for a live entry. The holding period is the entry's
+        own (deadline - first receipt). Same-domain monotonic evidence, or a usable wall clock at or
+        after the first receipt reaching the deadline, ends it; an unusable wall clock is ignored;
+        readings from another monotonic domain (a restart) are never compared; with neither kind of
+        evidence the remaining lifetime is unknown and the entry ends at once (bounded recovery)."""
+        period_ns = max(deadline - first, 0) * 1_000_000
+        same = dom is not None and ns is not None and mono is not None and mono[0] == dom and mono[1] >= ns
+        if same and mono[1] - ns >= period_ns:
+            return True
+        wall_ok = usable and now >= first
+        if wall_ok and now >= deadline:
+            return True
+        return not same and not wall_ok
+
+    def _gc_deferred(self, t: Txn) -> None:
         """Expire/drop custody entries.
 
-        * no associated invitation PENDING or CONSUMED -> rejected, dropped;
-        * deadline passed (or clock went backwards) -> terminal marker;
+        * no associated invitation PENDING or CONSUMED -> rejected, dropped (rule 3);
+        * residence ended (rule 7) -> terminal marker; for entries not awaiting reprocess also on
+          clock uncertainty or a wall clock below the first receipt;
         * terminal marker with no associated PENDING invitation -> dropped.
-        Entries associated with a CONSUMED invitation are kept (until deadline) so that they are
-        reprocessed from the start after pairing completion before being dropped.
+        Entries associated with a CONSUMED invitation are kept (until their residence ends) so that
+        they are reprocessed from the start after pairing completion before being dropped.
         """
+        now, mono, usable = self._deferral_time(t)
         pending, consumed = self._invitation_sets(t)
-        for digest, ids, deadline, first, terminal in t.q(
-            "SELECT digest, invitation_ids, deadline_ms, first_receipt_ms, terminal FROM deferred WHERE lid=?",
+        for digest, ids, deadline, first, terminal, dom, ns in t.q(
+            "SELECT digest, invitation_ids, deadline_ms, first_receipt_ms, terminal, mono_domain, mono_receipt_ns "
+            "FROM deferred WHERE lid=?",
             (self._lid,)
         ):
             assoc = self._split_ids(ids)
             live_pending = bool(assoc & pending)
-            # Entries tied to a CONSUMED invitation await reprocessing and end only at their deadline
-            # (Rev 4 section 8.2 rule 2); clock going backwards expires only the others.
+            # Entries tied to a CONSUMED invitation await reprocessing and end only when their residence
+            # ends (section 8.2 rules 2 and 7); clock uncertainty alone expires only the others.
             awaiting_reprocess = bool(assoc & consumed)
-            if not terminal and (now >= deadline or (now < first and not awaiting_reprocess)):
+            ended = self._residence_ended(first, deadline, dom, ns, now, mono, usable)
+            if not terminal and (ended or (not awaiting_reprocess and (not usable or now < first))):
                 terminal = 1
                 self._mark_terminal(t, digest)
             if (terminal and not live_pending) or not (assoc & (pending | consumed)):
@@ -1144,10 +1175,12 @@ class E2EE:
                 pending, existing = self._admission_in_txn(t, env, digest)
                 if existing:
                     return DeferralResult(Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, False)
-                now, _mono = self._now_locked(t)
+                now, mono = self._now_locked(t)
                 deadline = min(now + lim.deferral_residence_ms, I63_MAX)
-                t.x("INSERT INTO deferred VALUES (?,?,?,?,?,?,?,0)",
-                    (self._lid, digest, env, len(env), now, deadline, b"".join(sorted(pending))))
+                t.x("INSERT INTO deferred (lid, digest, ciphertext, size, first_receipt_ms, deadline_ms, invitation_ids, "
+                    "terminal, mono_domain, mono_receipt_ns) VALUES (?,?,?,?,?,?,?,0,?,?)",
+                    (self._lid, digest, env, len(env), now, deadline, b"".join(sorted(pending)),
+                     None if mono is None else mono[0], None if mono is None else mono[1]))
                 self._store.fault("defer")
             return DeferralResult(Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, True)
         except E2EEError as e:
@@ -1167,8 +1200,7 @@ class E2EE:
         """
         with self._store.transaction() as t:
             self._require_current(t)
-            now, _mono = self._now_locked(t)
-            self._gc_deferred(t, now)
+            self._gc_deferred(t)
             live = t.q("SELECT digest, ciphertext, invitation_ids, first_receipt_ms FROM deferred "
                        "WHERE lid=? AND terminal=0 "
                        "ORDER BY first_receipt_ms",
@@ -1202,7 +1234,7 @@ class E2EE:
                     else:
                         decision = "reject"
                         self._mark_terminal(t, digest)
-                        self._gc_deferred(t, self._now_locked(t)[0])
+                        self._gc_deferred(t)
                 if decision == "retry":
                     continue
                 if decision == "reject" and r.outcome is Outcome.PAIRING_DEFERRED:

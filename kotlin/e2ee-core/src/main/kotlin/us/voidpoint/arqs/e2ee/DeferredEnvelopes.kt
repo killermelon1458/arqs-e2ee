@@ -19,6 +19,12 @@ import us.voidpoint.arqs.e2ee.store.StoreTransaction
  *    never resets the first-receipt deadline;
  *  - each entry remembers the PENDING invitations eligible at first receipt; later invitations do
  *    not extend it; the deadline is first receipt + [E2eeConfig.maxDeferralMillis];
+ *  - deferral clock (§8.2 rule 7, Draft Revision 5): each entry stores a monotonic anchor at first
+ *    receipt. Its residence ends when same-domain monotonic time shows the original holding period
+ *    has elapsed, or when the wall clock is usable (reported reliable, no unacknowledged clock
+ *    failure, not below the high-water mark or the first receipt) and has reached the deadline. An
+ *    unusable wall clock is ignored; monotonic readings from another domain (a restart) are never
+ *    compared; with neither kind of evidence the entry ends at once (bounded recovery);
  *  - entries become terminal markers at the deadline, on clock uncertainty, or once none of their
  *    invitations is pending; a marker blocks re-deferral of the same ciphertext until its last
  *    associated invitation ends, after which it is removed;
@@ -81,19 +87,21 @@ public class DeferredEnvelopes private constructor(
         val digest = Wire.sha256(bytes)
         if (!engine.isIssuedDeferral(openResult, digest)) return Decision.NOT_DEFERRABLE
         return tx { t ->
-            val now = clock.wallMillis()
-            val a = admit(t, bytes, digest, now)
+            val a = admit(t, bytes, digest)
             if (a.decision == Decision.STORED) {
                 // Conflict point: concurrent admissions cannot both pass the quota check (snapshot isolation).
                 t.bumpVersion(E2ee.deferralVersionKey())
+                val now = a.time!!.now
+                val mono = a.time.mono
                 val deadline = try { Math.addExact(now, config.maxDeferralMillis) } catch (e: ArithmeticException) { Long.MAX_VALUE }
-                t.writeDeferral(DeferralRecord(digest, bytes, bytes.size.toLong(), now, deadline, a.eligible, false))
+                t.writeDeferral(DeferralRecord(digest, bytes, bytes.size.toLong(), now, deadline, a.eligible, false,
+                    mono?.domain, mono?.nanos ?: 0L))
             }
             a.decision
         }
     }
 
-    internal class Admission(val decision: Decision, val eligible: List<ByteArray>)
+    internal class Admission(val decision: Decision, val eligible: List<ByteArray>, val time: E2ee.DeferralTime? = null)
 
     /**
      * Admission decision for [bytes] inside transaction [t], after applying deadlines and
@@ -103,10 +111,10 @@ public class DeferredEnvelopes private constructor(
      * [offer] and by [E2ee.open] (Rev 3: bounded capacity is checked before reporting deferral).
      */
     @JvmSynthetic
-    internal fun admit(t: StoreTransaction, bytes: ByteArray, digest: ByteArray, now: Long): Admission {
-        sweepInTx(t, now, emptySet())
+    internal fun admit(t: StoreTransaction, bytes: ByteArray, digest: ByteArray): Admission {
+        val time = sweepInTx(t, emptySet()).second
         val all = t.listDeferrals()
-        val pending = engine.pendingInvitationIds(t) ?: return Admission(Decision.REJECTED_EXPIRED, emptyList())
+        val pending = time.pending ?: return Admission(Decision.REJECTED_EXPIRED, emptyList())
         val existing = all.firstOrNull { it.digest.contentEquals(digest) }
         if (existing != null) {
             return when {
@@ -123,13 +131,13 @@ public class DeferredEnvelopes private constructor(
         if (all.size >= config.maxDeferredEntries) return Admission(Decision.REJECTED_QUOTA, emptyList())
         val used = all.sumOf { it.sizeBytes }
         if (used + bytes.size > config.maxDeferredBytes) return Admission(Decision.REJECTED_QUOTA, emptyList())
-        return Admission(Decision.STORED, pending)
+        return Admission(Decision.STORED, pending, time)
     }
 
     /** Non-terminal stored entries (after applying deadlines and invitation-state changes). */
     @Throws(E2eeException::class)
     public fun entries(): List<Entry> = tx { t ->
-        sweepInTx(t, clock.wallMillis(), emptySet())
+        sweepInTx(t, emptySet())
         t.listDeferrals().filter { !it.terminal }.map(::Entry)
     }
 
@@ -139,7 +147,7 @@ public class DeferredEnvelopes private constructor(
 
     /** Applies deadlines/terminal transitions; returns the number of records changed or removed. */
     @Throws(E2eeException::class)
-    public fun sweep(): Int = tx { t -> sweepInTx(t, clock.wallMillis(), emptySet()) }
+    public fun sweep(): Int = tx { t -> sweepInTx(t, emptySet()).first }
 
     /**
      * Re-opens every stored entry from the beginning (call after pairing completion or another
@@ -152,7 +160,8 @@ public class DeferredEnvelopes private constructor(
      */
     @Throws(E2eeException::class)
     public fun reprocess(handler: AcceptanceHandler): List<Reprocessed> {
-        val list = tx { t -> t.listDeferrals().filter { !it.terminal } }
+        // Apply residence ends first: an entry whose holding period is over is never re-opened (rule 7).
+        val list = tx { t -> sweepInTx(t, emptySet()); t.listDeferrals().filter { !it.terminal } }
         val out = ArrayList<Reprocessed>()
         val retained = HashSet<Digest32>()
         for (r in list) {
@@ -207,19 +216,41 @@ public class DeferredEnvelopes private constructor(
                 break
             }
         }
-        tx { t -> sweepInTx(t, clock.wallMillis(), retained) }
+        tx { t -> sweepInTx(t, retained) }
         return out
     }
 
     /**
-     * Applies deadlines and invitation-state changes. A non-terminal entry tied to a CONSUMED
-     * invitation is awaiting reprocess, and an entry in [retained] (reprocessed in this call to a
-     * non-terminal outcome) still needs custody: both are removed only at their deadline, never
-     * because of invitation or clock state. Other entries expire at the deadline, on clock
-     * uncertainty, or once none of their invitations is pending.
+     * End of residence under §8.2 rule 7 for a non-terminal entry, given one clock sample. The
+     * holding period is the entry's own (deadline − first receipt), so configuration changes never
+     * extend it.
      */
-    private fun sweepInTx(t: StoreTransaction, now: Long, retained: Set<Digest32>): Int {
-        val pendingIds = engine.pendingInvitationIds(t)?.map { Digest32(it) }?.toSet()
+    private fun residenceEnded(r: DeferralRecord, time: E2ee.DeferralTime): Boolean {
+        val periodMillis = r.deadlineMillis - r.firstReceiptMillis
+        val periodNanos = if (periodMillis < 0) 0L
+        else try { Math.multiplyExact(periodMillis, 1_000_000L) } catch (e: ArithmeticException) { Long.MAX_VALUE }
+        val mono = time.mono
+        val sameDomain = r.monotonicDomain != null && mono != null && mono.domain == r.monotonicDomain &&
+            mono.nanos >= r.monotonicReceiptNanos
+        if (sameDomain && mono!!.nanos - r.monotonicReceiptNanos >= periodNanos) return true
+        val wallUsable = time.wallUsable && time.now >= r.firstReceiptMillis
+        if (wallUsable && time.now >= r.deadlineMillis) return true
+        // Neither clock can establish the remaining lifetime: bounded recovery, discard now.
+        return !sameDomain && !wallUsable
+    }
+
+    /**
+     * Applies residence ends (§8.2 rule 7) and invitation-state changes; returns (records changed,
+     * the clock sample used). A non-terminal entry tied to a CONSUMED invitation is awaiting
+     * reprocess, and an entry in [retained] (reprocessed in this call to a non-terminal outcome)
+     * still needs custody: both end only when their residence ends, never because of invitation
+     * state or of clock uncertainty alone. Other entries also end on clock uncertainty (including a
+     * wall clock below their first receipt) or once none of their invitations is pending.
+     */
+    private fun sweepInTx(t: StoreTransaction, retained: Set<Digest32>): Pair<Int, E2ee.DeferralTime> {
+        val time = engine.deferralTime(t)
+        val now = time.now
+        val pendingIds = time.pending?.map { Digest32(it) }?.toSet()
         val consumed = t.listInvitations().filter { it.state == InvitationState.CONSUMED }.map { Digest32(it.invitationId) }.toSet()
         var changed = 0
         for (r in t.listDeferrals()) {
@@ -227,8 +258,8 @@ public class DeferredEnvelopes private constructor(
             val anyPending = pendingIds != null && ids.any { it in pendingIds }
             if (!r.terminal) {
                 val custodyNeeded = Digest32(r.digest) in retained || ids.any { it in consumed }
-                val expire = if (custodyNeeded) now >= r.deadlineMillis
-                else pendingIds == null || now >= r.deadlineMillis || now < r.firstReceiptMillis || !anyPending
+                val expire = residenceEnded(r, time) ||
+                    (!custodyNeeded && (pendingIds == null || now < r.firstReceiptMillis || !anyPending))
                 if (expire) {
                     if (anyPending) t.writeDeferral(r.asTerminalMarker()) else t.deleteDeferral(r.digest)
                     changed++
@@ -239,7 +270,7 @@ public class DeferredEnvelopes private constructor(
             }
         }
         if (changed > 0) t.bumpVersion(E2ee.deferralVersionKey())
-        return changed
+        return changed to time
     }
 
     internal companion object {
