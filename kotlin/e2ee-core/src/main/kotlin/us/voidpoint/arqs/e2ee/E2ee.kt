@@ -294,7 +294,10 @@ public class E2ee private constructor(
     @Throws(E2eeException::class)
     public fun listInvitations(): List<InvitationInfo> = tx { t ->
         requireSameIdentity(t)
-        refreshPending(t, clock.wallMillis(), clock.monotonic())
+        // Rev 4 §6.1 (KR4-01): never record EXPIRED from a wall clock that is reported unreliable or
+        // rolled back; checkClock retires PENDING invitations by monotonic evidence only in that case.
+        val ck = checkClock(t, advance = false)
+        if (ck.ok) refreshPending(t, ck.now, ck.mono)
         R.Ok(t.listInvitations().map {
             InvitationInfo(InvitationId(it.invitationId), it.state, it.terminalReason, it.createdAtMillis,
                 it.expiresAtMillis, it.relationshipId?.let(::RelationshipId))
@@ -702,6 +705,22 @@ public class E2ee private constructor(
 
     @JvmSynthetic
     internal fun verifyIdentityInTx(t: StoreTransaction) = requireSameIdentity(t)
+
+    /**
+     * The inner relationship ID of an envelope addressed to this identity, or null if it does not
+     * decrypt and parse. Used only by deferral bookkeeping to detect, inside its own transaction, a
+     * relationship established after [open] classified the envelope (PR4-08).
+     */
+    @JvmSynthetic
+    internal fun innerRelationshipId(envelope: ByteArray): ByteArray? = try {
+        val env = Wire.decodeEnvelope(envelope, config.maxEnvelopeBytes)
+        if (!env.recipientId.contentEquals(localId) || !X25519Policy.isAcceptable(env.encAndCt.copyOfRange(0, 32))) null
+        else keys.hpkeOpen(env.encAndCt, Wire.hpkeInfo(localId))?.let { signed ->
+            Wire.decodeMessagePayload(Wire.decodeCoseSign1(signed, config.maxEnvelopeBytes).payload, config.maxPayloadBytes).relationshipId
+        }
+    } catch (e: Exception) {
+        null // undecodable or keys unavailable: no stale-classification retry; open() decides
+    }
 
     /** True iff [result] is a PAIRING_DEFERRED result issued by this engine's [open] for exactly [envelopeDigest]. */
     @JvmSynthetic

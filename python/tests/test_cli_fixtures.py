@@ -225,7 +225,8 @@ def test_cli_acknowledge_clock(tmp_path):
     assert j(cli("--store", A, "invite", env=later, check=2))["category"] == "CLOCK_UNRELIABLE"  # until ack
     assert j(cli("--store", A, "acknowledge-clock", env=back, check=0)) == {"ok": True, "retired_invitations": 0}
     assert cli("--store", A, "invite", env=back, check=0).stdout.startswith("e2ee1:")
-    assert j(cli("--store", A, "acknowledge-clock", env=back, check=0)) == {"ok": True, "retired_invitations": 1}
+    # no clock failure since the last acknowledgment: nothing retired (section 6.1; PR4-04, as Kotlin)
+    assert j(cli("--store", A, "acknowledge-clock", env=back, check=0)) == {"ok": True, "retired_invitations": 0}
 
 
 def test_cli_store_relocatable_and_open_no_custody(tmp_path):

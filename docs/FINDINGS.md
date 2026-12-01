@@ -51,7 +51,38 @@ follows the approved retention rule.
 
 ## Awaiting approval (user decision needed)
 
-None. K-07 was approved and applied (above).
+| ID | Sev | Question | Proposed resolution | Alternatives |
+|---|---|---|---|---|
+| KR4-02 / PR4-07 | low | §8.2: which clock bounds entries kept under rule 2 (tied to a CONSUMED invitation, awaiting reprocess, possibly after a rule-4 temporary failure) when the wall clock is wrong? Today both implementations judge the deadline by wall time only, so (a) a clock that is far ahead at receipt and later corrected keeps such an entry, and its quota slot, for longer than the residence time (KR4-02), and (b) a forward jump that the application reports as unreliable drops such an entry before it is reprocessed (PR4-07) | End such an entry when *either* the wall-clock deadline passes while the clock is reliable *or* same-boot-domain monotonic time shows the residence time has elapsed since first receipt; while the wall clock is flagged unreliable, do not apply the wall-clock deadline to these entries (they still end after a complete reprocess and remain counted against the quota). Local bookkeeping only; no wire change | Keep the current wall-clock-only rule and document both effects as accepted limitations (impact: deferral capacity only, bounded by quota; early message lost only if the application itself reports the clock unreliable before reprocessing) |
+
+## Adversarial review of Draft Revision 4 (2026-11-30, AI-assisted, not an audit)
+
+Two fresh-context reviews of `298b1b9..6e31ae7`: spec + Kotlin ([report](reviews/REV4_REVIEW_KOTLIN_SPEC.md),
+PoC tests `review/Rev4ReviewTest.kt`) and Python + cross-implementation consistency
+([report](reviews/REV4_REVIEW_PYTHON.md), PoC tests `python/tests/test_rev4_review.py`). No critical or
+high finding. No bypass of the Rev 4 key-reuse, replacement or clock rules was found.
+
+| ID | Sev | Class | Finding | Resolution | Evidence |
+|---|---|---|---|---|---|
+| PR4-01 | medium | implementation (Python) | Relationship lookup outside the deferral write transaction: a pairing completion committing in between made `open` PERMANENT_REJECT a legitimate early message, and `reprocess_deferred` delete it (violates §8.2 rules 2/5) | fixed: lookup re-checked under the write lock (`_pre_deferral`); reprocess decides and records in one transaction, re-opening once if the relationship appeared | `test_pr4_01_*` (2) failed before, pass now |
+| PR4-08 | medium (was plausible) | implementation (Kotlin) | Same class in `DeferredEnvelopes.reprocess`: rule-5 decision in a separate transaction after `open()` | fixed: one decision transaction re-reads the entry, retries `open` once if the relationship now exists (`E2ee.innerRelationshipId`) | `RevocationDeferralTest.pairingCompletedDuringReprocessDoesNotLoseEarlyMessage` failed before, passes now |
+| KR4-04 | info | implementation (Kotlin) | Reprocess wrote the terminal marker from a stale snapshot (could overwrite a concurrent new period) | fixed with PR4-08 (entry must be unchanged; otherwise skipped) | code; same test class |
+| PR4-02 | low | implementation (Python) | Terminal markers kept the rejected ciphertext and its byte quota | fixed: `_mark_terminal` clears ciphertext and size (as Kotlin); markers checked before digest-collision comparison | `test_pr4_02_*` (2) |
+| PR4-03 | low | divergence (Python) | Redelivery of a live entry reported PAIRING_DEFERRED under an unrelated later invitation | fixed: eligibility of an existing entry is limited to its own invitations (as Kotlin) | `test_pr4_03_*` |
+| PR4-04 | low | divergence (Python) | `acknowledge_clock_correction` cancelled PENDING invitations without any clock failure | fixed: retires only when a failure is flagged or the clock is still below the mark, by the PY-F06b rule (as Kotlin); CLI test expectation updated | `test_pr4_04_*`, `test_cli_acknowledge_clock` |
+| KR4-01 | low | implementation (Kotlin) | `listInvitations()` recorded EXPIRED from a wall clock reported unreliable | fixed: clock gate first; expiry refresh only with a reliable clock | `Rev4ReviewTest.kr4_01_*` failed before, passes now |
+| PR4-05 | info | implementation (Python) | Retry of a committed replacement returns no `replaced_relationship_id` | resolved by documentation: §6.4 rule 4 now says a retry returns the committed relationship; API doc | `test_pr4_05_*` (asserts documented behaviour) |
+| PR4-06 | low | implementation (both) | §8.2 rule 3 early removal ran lazily | Python: applied on `cancel_invitation`, new `sweep_deferred()`; spec: removal no later than the next admission/reprocess/sweep, SHOULD at the transition (Kotlin: lazy via `sweep()`/admission/reprocess, conforming) | `test_pr4_06_*` |
+| KR4-03 | low | editorial (spec) | §8.2 rule 3 vs rule 4 and the clock sentence conflicted | clarified: rule 3 takes precedence; rule 4 subject to rule 3; clock sentence refers to rule-2 entries (both implementations already behaved this way) | `Rev4ReviewTest.kr4_03_*` |
+| KR4-05 | info | editorial (spec) | Responder-side replacement is irreversible if the initiator never completes | stated in §6.4 rule 7; approval warning SHOULD say so | `Rev4ReviewTest.kr4_05_*` |
+| KR4-06 | info | editorial (spec) | Rule 1 unclear whether metadata may suggest a replacement candidate | stated: metadata may only present candidates; the exact old relationship is confirmed with its fingerprint | spec |
+| KR4-02, PR4-07 | low / info | normative (spec) | Which clock bounds rule-2 entries when the wall clock is wrong | **awaiting approval** (table above) | `Rev4ReviewTest.kr4_02_*`, `test_pr4_07_*` (characterisation) |
+| KR4-07 | info | implementation (both, pre-existing) | Deferral deadline saturates at the maximum time value for huge configured residence times | accepted limitation: the residence time is local configuration; deployments use finite values (default 24 h). Not changed | code reading |
+| KR4-08 | info (plausible) | implementation (Kotlin) | Receive-path clock retirement does not bump the pairing conflict point (snapshot-isolation stores) | accepted limitation: a racing PENDING invitation cannot complete while acknowledgment is awaited and is retired by the next gated operation | code reading |
+| PR4-09 | low | test gap | No shared cross-implementation sequence fixtures for the Rev 4 state rules (KR-R8, K-07, PY-F06b, §8.2 rules 1–6); whitespace boundary cases with HT/CR/LF | open: covered by per-implementation tests in both libraries; shared fixtures need new sequence operations (replacement designation, clock control, deferral custody) in the generator, schema and both runners | — |
+
+Error-category names still differ between the implementations (Kotlin KEY_REUSE / STATE_CHANGED vs Python
+PAIRING_CONFLICT / APPROVAL_MISMATCH); categories are illustrative (§8.2), outcomes are normative.
 
 ## Adversarial review round 1 (2026-11-30, AI-assisted, not an audit)
 
@@ -171,7 +202,7 @@ first observation. AR-06/07/08 low. No core changes.
 ### Pending decisions
 
 SPEC-18, SPEC-06 part b, PY-F06 part b, PY-F08, KR-R8 and K-07 were resolved in Draft Revision 4
-(see the tables near the top). None remain.
+(see the tables near the top). Remaining: KR4-02 / PR4-07 (deadline clock for entries awaiting reprocess), from the Rev 4 review.
 
 ## Revision 4 corpus
 

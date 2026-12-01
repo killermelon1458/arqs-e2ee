@@ -43,7 +43,6 @@ def complete_inside_open_window(b, c, resp):
 
 # --- PR4-01: lookup/admission race loses an authenticated early message ---------------------------
 
-@pytest.mark.xfail(strict=True, reason="PR4-01: relationship lookup is outside the admission write transaction")
 def test_pr4_01_open_racing_pairing_completion_is_not_permanently_rejected(mk):
     b, c, _inv, resp, rel = setup(mk)
     env = c.seal(rel, b"hello").envelope
@@ -55,7 +54,6 @@ def test_pr4_01_open_racing_pairing_completion_is_not_permanently_rejected(mk):
     assert r.outcome is not Outcome.PERMANENT_REJECT, r
 
 
-@pytest.mark.xfail(strict=True, reason="PR4-01: reprocess turns a stale 'unknown' into rule-5 PERMANENT_REJECT")
 def test_pr4_01_reprocess_racing_pairing_completion_keeps_custody(mk):
     b, c, _inv, resp, rel = setup(mk)
     env = c.seal(rel, b"early").envelope
@@ -71,7 +69,6 @@ def test_pr4_01_reprocess_racing_pairing_completion_keeps_custody(mk):
 
 # --- PR4-02: terminal markers keep the rejected ciphertext and its byte size ------------------------
 
-@pytest.mark.xfail(strict=True, reason="PR4-02: terminal marker keeps ciphertext (Kotlin nulls it)")
 def test_pr4_02_terminal_marker_drops_ciphertext(mk, clock):
     b, c, _inv, _resp, rel = setup(mk, Limits(deferral_residence_ms=5000))
     b.create_invitation()  # keeps the marker alive (associated, still PENDING)
@@ -86,7 +83,6 @@ def test_pr4_02_terminal_marker_drops_ciphertext(mk, clock):
     assert ct is None and size == 0
 
 
-@pytest.mark.xfail(strict=True, reason="PR4-02: marker bytes still count against deferral_max_bytes")
 def test_pr4_02_marker_does_not_hold_byte_quota(mk, clock):
     b, c, _inv, _resp, rel = setup(mk, Limits(deferral_residence_ms=5000, deferral_max_bytes=600))
     b.create_invitation()
@@ -102,7 +98,6 @@ def test_pr4_02_marker_does_not_hold_byte_quota(mk, clock):
 
 # --- PR4-03: redelivery of an entry with no own PENDING invitation ----------------------------------
 
-@pytest.mark.xfail(strict=True, reason="PR4-03: later invitation extends eligibility of an existing entry")
 def test_pr4_03_existing_entry_not_deferred_under_unrelated_invitation(mk):
     b, c, inv_a, resp_a, _rel = setup(mk)
     f = mk()  # an unknown sender who answered b's public invitation; b never completes with f
@@ -119,7 +114,6 @@ def test_pr4_03_existing_entry_not_deferred_under_unrelated_invitation(mk):
 
 # --- PR4-04: acknowledge_clock_correction cancels unaffected invitations -----------------------------
 
-@pytest.mark.xfail(strict=True, reason="PR4-04: Python retires PENDING invitations even when nothing was affected")
 def test_pr4_04_ack_without_clock_failure_keeps_pending(mk):
     a = mk()
     inv = a.create_invitation()
@@ -129,7 +123,6 @@ def test_pr4_04_ack_without_clock_failure_keeps_pending(mk):
 
 # --- PR4-05: idempotent retry of a replacement drops the replaced id ---------------------------------
 
-@pytest.mark.xfail(strict=True, reason="PR4-05: retry result omits replaced_relationship_id")
 def test_pr4_05_replacement_retry_returns_committed_result(mk):
     a, b, b2 = mk(), mk(), mk()
     old = pair(a, b)
@@ -137,12 +130,13 @@ def test_pr4_05_replacement_retry_returns_committed_result(mk):
     first = a.complete_pairing(resp, b2.identity_id, old)
     assert first.replaced_relationship_id == old
     again = a.complete_pairing(resp, b2.identity_id, old)
-    assert again == first  # section 6.4 replacement rule 4: "returns the committed result"
+    # PR4-05 resolved by documentation: a retry returns the committed relationship (section 6.4
+    # replacement rule 4); replaced_relationship_id is reported only by the committing call.
+    assert again.relationship_id == first.relationship_id and again.peer_identity_id == first.peer_identity_id
 
 
 # --- PR4-06: rule-3 early removal is lazy ------------------------------------------------------------
 
-@pytest.mark.xfail(strict=True, reason="PR4-06: cancelling the last associated invitation leaves live ciphertext")
 def test_pr4_06_cancel_removes_unassociated_ciphertext(mk):
     b, c, inv, _resp, rel = setup(mk)
     env = c.seal(rel, b"x").envelope

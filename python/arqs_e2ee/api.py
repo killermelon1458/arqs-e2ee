@@ -422,13 +422,14 @@ class E2EE:
             t.x("UPDATE clock_state SET high_water_ms=? WHERE lid=?", (now, self._lid))
         return None
 
-    def _retire_pending_for_clock_failure(self, t: Txn, mono: tuple[str, int] | None, reason: str) -> None:
+    def _retire_pending_for_clock_failure(self, t: Txn, mono: tuple[str, int] | None, reason: str) -> int:
         """Retire every PENDING invitation after clock failure (section 6.1, PY-F06b).
 
         The wall clock (and the high-water mark derived from it) is the unreliable input, so
         only monotonic evidence from the same time domain may record EXPIRED; everything else
-        becomes CANCELLED with the clock-failure ``reason``.
+        becomes CANCELLED with the clock-failure ``reason``. Returns the number retired.
         """
+        n = 0
         for inv_id, lt, dom, ns in t.q(
             "SELECT invitation_id,lifetime_ms,mono_domain,mono_created_ns FROM invitation "
             "WHERE lid=? AND state='PENDING'", (self._lid,)
@@ -437,6 +438,8 @@ class E2EE:
                       and mono[1] - ns >= lt * 1_000_000)
             t.x("UPDATE invitation SET state=?, reason=? WHERE lid=? AND invitation_id=?",
                 (EXPIRED, "expired", self._lid, inv_id) if proven else (CANCELLED, reason, self._lid, inv_id))
+            n += 1
+        return n
 
     def report_clock_unreliable(self) -> None:
         """Application signal that local time is known unreliable (section 6.1)."""
@@ -449,14 +452,16 @@ class E2EE:
     def acknowledge_clock_correction(self) -> int:
         """Explicit local acknowledgment of a corrected clock: start a new high-water epoch.
 
-        Any invitation still PENDING is retired first (CANCELLED/clock-epoch). Returns the
-        number of invitations retired by this call.
+        If a clock failure was detected or reported (and not yet acknowledged), or the wall clock is
+        still below the high-water mark, every PENDING invitation is retired first: EXPIRED only with
+        monotonic evidence, otherwise CANCELLED/clock-epoch (section 6.1, as Kotlin; PR4-04). Without
+        a clock failure nothing is retired. Returns the number of invitations retired by this call.
         """
         with self._store.transaction() as t:
             self._require_current(t)
-            now, _mono = self._now_locked(t)
-            n = t.x("UPDATE invitation SET state='CANCELLED', reason='clock-epoch' WHERE lid=? AND state='PENDING'",
-                    (self._lid,))
+            now, mono = self._now_locked(t)
+            hw, unreliable = t.one("SELECT high_water_ms, unreliable FROM clock_state WHERE lid=?", (self._lid,))
+            n = self._retire_pending_for_clock_failure(t, mono, "clock-epoch") if (unreliable or now < hw) else 0
             t.x("UPDATE clock_state SET high_water_ms=?, epoch=epoch+1, unreliable=0 WHERE lid=?", (now, self._lid))
         return n
 
@@ -503,6 +508,7 @@ class E2EE:
             if st == PENDING:
                 t.x("UPDATE invitation SET state='CANCELLED', reason='cancelled' WHERE lid=? AND invitation_id=?",
                     (self._lid, invitation_id))
+                self._gc_deferred(t, now)  # section 8.2 rule 3: early removal (PR4-06)
                 return CANCELLED
             if st == CANCELLED:
                 raise _Deferred(E2EEError(Category.PAIRING_CANCELLED, "invitation already cancelled"))
@@ -526,7 +532,9 @@ class E2EE:
         ``replace_relationship_id`` explicitly designates an ACTIVE relationship to revoke atomically
         with the new one's creation (section 6.4 "Explicit relationship replacement"). It may belong
         to a different peer identity (device replacement, reinstall); it is never inferred, failure
-        leaves it ACTIVE, and no replay, deferral or trust state is transferred.
+        leaves it ACTIVE, and no replay, deferral or trust state is transferred. On an idempotent
+        retry of an already committed completion the result carries the committed relationship ID;
+        ``replaced_relationship_id`` is reported only by the committing call (PR4-05).
         """
         _check_id(approve_identity_id, 32, "approve_identity_id")
         if replace_relationship_id is not None:
@@ -852,7 +860,15 @@ class E2EE:
             raise E2EEError(Category.INVALID_SIGNATURE, "signature encoding invalid")
         with self._tx_deferred_errors() as t:
             self._require_current(t)
-            ids, _existing = self._admission_in_txn(t, envelope, crypto.sha256(envelope))
+            # PR4-01: the relationship lookup in _open ran in an earlier read transaction. Re-check it
+            # under the write lock; if pairing completed in between, the classification is stale and
+            # the known-relationship path applies (relationships are never deleted, so this recurses once).
+            known = t.one("SELECT 1 FROM relationship WHERE lid=? AND relationship_id=?",
+                          (self._lid, inner.relationship_id)) is not None
+            if not known:
+                ids, _existing = self._admission_in_txn(t, envelope, crypto.sha256(envelope))
+        if known:
+            return self._open(envelope)
         return OpenResult(None, Outcome.PAIRING_DEFERRED, Category.UNKNOWN_PEER, frozenset(ids))
 
     def _admission_in_txn(self, t: Txn, envelope: bytes, digest: bytes) -> tuple[list[bytes], bool]:
@@ -875,13 +891,18 @@ class E2EE:
         if not pending:
             raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship"))
         self._gc_deferred(t, now)
-        ex = t.one("SELECT ciphertext, terminal FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
+        ex = t.one("SELECT ciphertext, terminal, invitation_ids FROM deferred WHERE lid=? AND digest=?",
+                   (self._lid, digest))
         if ex is not None:
+            if ex[1]:  # terminal marker (ciphertext already removed)
+                raise _Deferred(E2EEError(Category.PAIRING_EXPIRED, "deferral expired"))
             if ex[0] != envelope:
                 raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral digest collision"))
-            if ex[1]:
-                raise _Deferred(E2EEError(Category.PAIRING_EXPIRED, "deferral expired"))
-            return pending, True
+            # Later invitations never extend an existing entry's eligibility (section 8.2; PR4-03).
+            own = [p for p in pending if p in self._split_ids(ex[2])]
+            if not own:
+                raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "no own pending invitation for deferred entry"))
+            return own, True
         n, total = t.one("SELECT COUNT(*), COALESCE(SUM(size),0) FROM deferred WHERE lid=?", (self._lid,))
         if n + 1 > lim.deferral_max_entries or total + len(envelope) > lim.deferral_max_bytes:
             raise _Deferred(E2EEError(Category.LIMIT_EXCEEDED, "deferral capacity exhausted"))
@@ -1048,7 +1069,19 @@ class E2EE:
         _pending, consumed = self._invitation_sets(t)
         for digest, ids in t.q("SELECT digest, invitation_ids FROM deferred WHERE lid=? AND terminal=0", (self._lid,)):
             if not (self._split_ids(ids) & consumed):
-                t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
+                self._mark_terminal(t, digest)
+
+    def _mark_terminal(self, t: Txn, digest: bytes) -> None:
+        """Turn an entry into a terminal marker: rejected ciphertext is removed and holds no byte
+        quota (section 8.2 rule 5; PR4-02, as Kotlin ``asTerminalMarker``)."""
+        t.x("UPDATE deferred SET terminal=1, ciphertext=NULL, size=0 WHERE lid=? AND digest=?", (self._lid, digest))
+
+    def sweep_deferred(self) -> None:
+        """Apply deadlines and invitation-state changes to deferral custody now (section 8.2 rule 3)."""
+        with self._store.transaction() as t:
+            self._require_current(t)
+            now, _mono = self._now_locked(t)
+            self._gc_deferred(t, now)
 
     def _gc_deferred(self, t: Txn, now: int) -> None:
         """Expire/drop custody entries.
@@ -1071,7 +1104,7 @@ class E2EE:
             awaiting_reprocess = bool(assoc & consumed)
             if not terminal and (now >= deadline or (now < first and not awaiting_reprocess)):
                 terminal = 1
-                t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
+                self._mark_terminal(t, digest)
             if (terminal and not live_pending) or not (assoc & (pending | consumed)):
                 t.x("DELETE FROM deferred WHERE lid=? AND digest=?", (self._lid, digest))
 
@@ -1136,21 +1169,45 @@ class E2EE:
             self._require_current(t)
             now, _mono = self._now_locked(t)
             self._gc_deferred(t, now)
-            live = t.q("SELECT digest, ciphertext, invitation_ids FROM deferred WHERE lid=? AND terminal=0 "
+            live = t.q("SELECT digest, ciphertext, invitation_ids, first_receipt_ms FROM deferred "
+                       "WHERE lid=? AND terminal=0 "
                        "ORDER BY first_receipt_ms",
                        (self._lid,))
         out = []
-        for digest, ct, ids in live:
-            r = self.open(ct)
-            if r.outcome is Outcome.PAIRING_DEFERRED and not (r.eligible_invitation_ids & self._split_ids(ids)):
-                # still unverifiable and none of its own invitations remains pending
-                r = OpenResult(None, Outcome.PERMANENT_REJECT, Category.UNKNOWN_PEER)
-            # Only a PERMANENT_REJECT retires the entry; TRANSIENT / IDENTITY_UNAVAILABLE leave
-            # the custody copy untouched for a later attempt (R7).
-            if r.outcome is Outcome.PERMANENT_REJECT:
+        for digest, ct, ids, first in live:
+            try:
+                rel_id = self._decrypt(ct)[0].relationship_id
+            except E2EEError:
+                rel_id = None
+            for attempt in (0, 1):
+                r = self.open(ct)
+                if r.outcome not in (Outcome.PAIRING_DEFERRED, Outcome.PERMANENT_REJECT):
+                    break  # verified, or TRANSIENT / IDENTITY_UNAVAILABLE: custody kept (rule 4, R7)
+                # Decide and record in ONE write transaction against current state (PR4-01): the entry
+                # must be unchanged; a relationship established since open() makes the result stale
+                # (re-open once); a still-unverifiable entry stays only while one of ITS OWN
+                # invitations is PENDING (rule 5).
                 with self._store.transaction() as t:
-                    t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
-                    self._gc_deferred(t, self._now_locked(t)[0])
+                    cur = t.one("SELECT terminal, first_receipt_ms FROM deferred WHERE lid=? AND digest=?",
+                                (self._lid, digest))
+                    if cur is None or cur[0] or cur[1] != first:
+                        decision = "skip"
+                    elif attempt == 0 and rel_id is not None and t.one(
+                            "SELECT 1 FROM relationship WHERE lid=? AND relationship_id=?",
+                            (self._lid, rel_id)) is not None:
+                        decision = "retry"
+                    elif (r.outcome is Outcome.PAIRING_DEFERRED
+                          and self._invitation_sets(t)[0] & self._split_ids(ids)):
+                        decision = "keep"
+                    else:
+                        decision = "reject"
+                        self._mark_terminal(t, digest)
+                        self._gc_deferred(t, self._now_locked(t)[0])
+                if decision == "retry":
+                    continue
+                if decision == "reject" and r.outcome is Outcome.PAIRING_DEFERRED:
+                    r = OpenResult(None, Outcome.PERMANENT_REJECT, Category.UNKNOWN_PEER)
+                break
             out.append(ReprocessItem(digest, ct, r))
         return out
 

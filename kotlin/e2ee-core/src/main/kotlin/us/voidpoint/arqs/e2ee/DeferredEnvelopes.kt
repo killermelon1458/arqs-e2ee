@@ -42,6 +42,8 @@ public class DeferredEnvelopes private constructor(
 ) {
     public enum class Decision { STORED, ALREADY_STORED, REJECTED_EXPIRED, REJECTED_QUOTA, NOT_DEFERRABLE }
 
+    private enum class Decision2 { SKIP, RETRY, KEEP, REJECTED }
+
     /** Read-only view of a stored (non-terminal) deferred envelope. */
     public class Entry internal constructor(r: DeferralRecord) {
         private val bytes: ByteArray = r.ciphertext ?: ByteArray(0)
@@ -155,37 +157,55 @@ public class DeferredEnvelopes private constructor(
         val retained = HashSet<Digest32>()
         for (r in list) {
             val bytes = r.ciphertext ?: continue
-            val opened = engine.open(bytes)
-            var (outcome, category) = when (opened.status) {
-                OpenResult.Status.VERIFIED -> {
-                    val a = engine.acceptVerified(opened.verifiedMessage!!, handler)
-                    a.outcome to a.category
+            val relId = engine.innerRelationshipId(bytes)
+            var attempt = 0
+            while (true) {
+                val opened = engine.open(bytes)
+                var (outcome, category) = when (opened.status) {
+                    OpenResult.Status.VERIFIED -> {
+                        val a = engine.acceptVerified(opened.verifiedMessage!!, handler)
+                        a.outcome to a.category
+                    }
+                    else -> opened.outcome!! to opened.category
                 }
-                else -> opened.outcome!! to opened.category
+                if (outcome == ReceiveOutcome.ACCEPTED || outcome == ReceiveOutcome.DUPLICATE) {
+                    tx { t -> t.bumpVersion(E2ee.deferralVersionKey()); t.deleteDeferral(r.digest) }
+                } else if (outcome == ReceiveOutcome.PAIRING_DEFERRED || outcome == ReceiveOutcome.PERMANENT_REJECT) {
+                    // Decide and record in ONE transaction, against current state (PR4-08, KR4-04):
+                    //  - the entry must still be the one snapshotted (a concurrent new period under
+                    //    §8.2 rule 6, or a release, is never overwritten);
+                    //  - if the envelope's relationship was established after open() classified it,
+                    //    the classification is stale: re-open once instead of rejecting;
+                    //  - a still-unverifiable entry stays only while one of ITS OWN invitations is
+                    //    PENDING; an unrelated pending invitation never extends it (§8.2 rule 5).
+                    val stillDeferred = outcome == ReceiveOutcome.PAIRING_DEFERRED
+                    val d = tx { t ->
+                        val cur = t.listDeferrals().firstOrNull { it.digest.contentEquals(r.digest) }
+                        when {
+                            cur == null || cur.terminal || cur.firstReceiptMillis != r.firstReceiptMillis -> Decision2.SKIP
+                            attempt == 0 && relId != null && t.readRelationship(relId) != null -> Decision2.RETRY
+                            stillDeferred && engine.pendingInvitationIds(t)
+                                ?.any { p -> r.eligibleInvitationIds.any { it.contentEquals(p) } } == true -> Decision2.KEEP
+                            else -> {
+                                t.bumpVersion(E2ee.deferralVersionKey()); t.writeDeferral(r.asTerminalMarker())
+                                Decision2.REJECTED
+                            }
+                        }
+                    }
+                    when (d) {
+                        Decision2.RETRY -> { attempt++; continue }
+                        Decision2.KEEP -> retained += Digest32(r.digest)
+                        Decision2.REJECTED -> if (stillDeferred) {
+                            outcome = ReceiveOutcome.PERMANENT_REJECT; category = ErrorCategory.UNKNOWN_PEER
+                        }
+                        Decision2.SKIP -> Unit
+                    }
+                } else {
+                    retained += Digest32(r.digest)
+                }
+                out += Reprocessed(Digest32(r.digest), outcome, category)
+                break
             }
-            if (outcome == ReceiveOutcome.PAIRING_DEFERRED) {
-                // Still unverifiable after a complete, non-transient revalidation. It stays in custody
-                // only while one of ITS OWN invitations is still pending; an unrelated pending
-                // invitation never extends it (Rev 4 §8.2, PY-F08 case 3).
-                val ownPending = tx { t ->
-                    val p = engine.pendingInvitationIds(t)
-                    p != null && r.eligibleInvitationIds.any { e -> p.any { it.contentEquals(e) } }
-                }
-                if (!ownPending) {
-                    outcome = ReceiveOutcome.PERMANENT_REJECT
-                    category = ErrorCategory.UNKNOWN_PEER
-                }
-            }
-            when (outcome) {
-                ReceiveOutcome.ACCEPTED, ReceiveOutcome.DUPLICATE -> tx { t ->
-                    t.bumpVersion(E2ee.deferralVersionKey()); t.deleteDeferral(r.digest)
-                }
-                ReceiveOutcome.PERMANENT_REJECT -> tx { t ->
-                    t.bumpVersion(E2ee.deferralVersionKey()); t.writeDeferral(r.asTerminalMarker())
-                }
-                else -> retained += Digest32(r.digest)
-            }
-            out += Reprocessed(Digest32(r.digest), outcome, category)
         }
         tx { t -> sweepInTx(t, clock.wallMillis(), retained) }
         return out

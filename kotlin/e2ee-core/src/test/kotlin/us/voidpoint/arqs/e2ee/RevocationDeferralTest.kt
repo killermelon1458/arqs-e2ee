@@ -184,6 +184,38 @@ class RevocationDeferralTest {
         assertEquals(DeferredEnvelopes.Decision.NOT_DEFERRABLE, d.offer(other, r))
     }
 
+    /** Runs [hook] once, just before the [n]-th transaction after [arm]; used to interleave operations. */
+    private class InterleavingStore(val inner: us.voidpoint.arqs.e2ee.store.SecurityStore) : us.voidpoint.arqs.e2ee.store.SecurityStore {
+        private var countdown = -1
+        private var hook: (() -> Unit)? = null
+        fun arm(n: Int, h: () -> Unit) { countdown = n; hook = h }
+        override fun <T> inTransaction(body: us.voidpoint.arqs.e2ee.store.TransactionBody<T>): T {
+            if (countdown > 0 && --countdown == 0) { val h = hook!!; hook = null; h() }
+            return inner.inTransaction(body)
+        }
+    }
+
+    /**
+     * PR4-08: pairing completion committing between reprocess's open() (which still sees an unknown
+     * relationship) and its rule-5 decision must not turn the legitimate early message into a
+     * terminal marker; the stale classification is re-opened and the message accepted (§8.2 rule 2).
+     */
+    @Test
+    fun pairingCompletedDuringReprocessDoesNotLoseEarlyMessage() {
+        val st = InterleavingStore(InMemorySecurityStore())
+        val a = Party(store = st); val b = Party()
+        val inv = a.e.createInvitation()
+        val acc = b.e.acceptInvitation(b.e.inspect(inv.text()) as InspectedInvitation, PairingApproval.of(a.id))
+        val env = b.e.seal(acc.relationshipId, "early".toByteArray()).envelopeBytes()
+        val d = a.e.deferredEnvelopes()
+        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(env, a.e.open(env)))
+        // reprocess: tx1 = snapshot, tx2 = open()'s lookup; complete pairing just before tx3 (the decision)
+        st.arm(3) { a.e.completePairing(a.e.inspect(acc.responseText()) as InspectedResponse, PairingApproval.of(b.id)) }
+        val out = d.reprocess(TestInbox())
+        assertEquals(ReceiveOutcome.ACCEPTED, out.single().outcome, out.toString())
+        assertEquals(0, d.quotaUsage())
+    }
+
     /** An entry whose own other invitation is still pending stays, with its original deadline. */
     @Test
     fun stillUnverifiableEntryKeptWhileOwnInvitationPendingWithOriginalDeadline() {

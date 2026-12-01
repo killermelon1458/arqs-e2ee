@@ -59,7 +59,6 @@ class Rev4ReviewTest {
      * EXPIRED_WALL_CLOCK (instead of CANCELLED/CLOCK_FAILURE, which createInvitation/completePairing record).
      */
     @Test
-    @Disabled("KR4-01: fails on reviewed code (records EXPIRED/EXPIRED_WALL_CLOCK)")
     fun kr4_01_listInvitationsUnderKnownUnreliableClockMustNotUseWallClockAsExpiryEvidence() {
         val a = Party()
         val inv = a.e.createInvitation()
