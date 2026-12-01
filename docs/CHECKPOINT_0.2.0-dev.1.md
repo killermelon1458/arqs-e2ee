@@ -51,8 +51,8 @@ timestamps and file order.
 ## Validation at this checkpoint
 
 See `docs/VALIDATION.md` (all non-emulator checks re-run after the Revision 4 review fixes): Kotlin JVM
-156/0, Python 1349 passed, shared vectors in both implementations with 0 failures, interop harness 40/40 in
-each direction, Robolectric 65/65, androidTest APK assembly and lint rc 0, independent fixture verifier 415
+156/0, Python 1349 passed, shared vectors in both implementations with 0 failures, interop harness 20/20
+scenarios in each direction (40/40 scenario executions, 420 CLI invocations in total), Robolectric 65/65, androidTest APK assembly and lint rc 0, independent fixture verifier 415
 checks, CDDL validation (2 confirmed Ruby tool disagreements). **Not re-run on Revision 4: Android
 instrumented/device tests (API 26 and 36.1)**; they are deferred until enough disk space or another
 machine is available.

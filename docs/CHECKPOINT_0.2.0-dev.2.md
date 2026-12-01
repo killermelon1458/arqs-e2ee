@@ -61,7 +61,7 @@ All non-emulator checks, executed on the Revision 5 code (details: `docs/VALIDAT
 | Python suite | 1391 tests, 0 failed, 0 skipped |
 | Shared state-transition scenarios | 26/26 in Kotlin and in Python (263 steps) |
 | `verify-vectors` spec / gen-kotlin / gen-python | Kotlin 973 / 95 / 89, Python 1824 / 385 / 384, 0 failed |
-| Interop harness | 40/40 scenarios in each direction, 420 CLI invocations each |
+| Interop harness | 20/20 scenarios in each direction (40/40 scenario executions, 420 CLI invocations in total) |
 | Android Robolectric | 66/66; androidTest APK assembly and lint rc 0 |
 | Fixture verifier | 416 checks, rc 0 |
 | CDDL | Ruby 294/296, Rust 269/296 (all 29 disagreements explained per instance in `spec/cddl/README.md`) |

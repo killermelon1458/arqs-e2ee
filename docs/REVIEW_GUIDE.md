@@ -55,7 +55,7 @@ cd python && python3 -m venv .venv && .venv/bin/pip install -e '.[test]' && .ven
 | Shared wire fixtures | Both implementations check `test-vectors/v1` and each other's generated sets | `kotlin/e2ee-cli/build/install/e2ee-cli/bin/e2ee-cli verify-vectors test-vectors/v1`, `python/.venv/bin/arqs-e2ee-test-cli verify-vectors test-vectors/v1` (also `.../generated/kotlin`, `.../generated/python`) |
 | Shared state scenarios | Rev 4/5 state rules, run by both | `test-vectors/v1/state-transitions.json`; `StateTransitionFixturesTest`, `python/tests/test_state_transitions.py` |
 | Fixture verifier | Schema + independent re-derivation of the spec corpus | `test-vectors/generator/verify_fixtures.py` (pinned `requirements.txt`) |
-| Interop harness | Kotlin CLI ↔ Python CLI, 40 scenarios each direction | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` ([INTEROP_CLI.md](INTEROP_CLI.md)) |
+| Interop harness | Kotlin CLI ↔ Python CLI, 20 scenarios in each direction (40 scenario executions) | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` ([INTEROP_CLI.md](INTEROP_CLI.md)) |
 | CDDL | Appendix A grammar with two tools; known tool discrepancies | `python3 -I spec/cddl/validate.py` ([spec/cddl/README.md](../spec/cddl/README.md)) |
 | External vectors | RFC 9180, RFC 8032, Wycheproof, speccheck, checksummed | `cd test-vectors/external && sha256sum -c SHA256SUMS` |
 | Device tests | Android instrumented tests (deferred on the current host) | [ANDROID_TEST_ENVIRONMENT.md](ANDROID_TEST_ENVIRONMENT.md) |

@@ -34,7 +34,7 @@ Raw device output: `docs/validation-evidence/android/`. Reproduction: `docs/ANDR
 | Shared state-transition scenarios | `test-vectors/v1/state-transitions.json` via `StateTransitionFixturesTest` and `tests/test_state_transitions.py` | 26/26 scenarios (263 steps) in Kotlin and 26/26 in Python (included in the two suites above) |
 | Kotlin `verify-vectors` | spec corpus / generated/kotlin / generated/python | 973 / 95 / 89 passed, 0 failed, rc 0 (Rev 5; `state-transitions.json` is skipped here and run by the unit-test runners) |
 | Python `verify-vectors` | spec corpus / generated/kotlin / generated/python | 1824 / 385 / 384 passed, 0 failed, rc 0 (Rev 5) |
-| Cross-language harness | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` | 40/40 scenarios in each direction (Kotlin→Python and Python→Kotlin), 420 CLI invocations each, rc 0 (Rev 5) |
+| Cross-language harness | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` | 20/20 scenarios in each direction (Kotlin→Python and Python→Kotlin), 40/40 scenario executions and 420 CLI invocations in total, rc 0 (Rev 5) |
 | Spec corpus generator | `test-vectors/generator/gen_fixtures.py` (pinned `requirements.txt`) | reproduced the committed Rev 3 corpus byte-for-byte before the Rev 4 change |
 | Spec corpus verifier | `test-vectors/generator/verify_fixtures.py` | 416 checks (adds the schema check of `state-transitions.json`), 17 unknown-relationship cases re-derived from §8.2.1, rc 0 (Rev 5) |
 | Scenario source | `test-vectors/generator/state_transitions.py` | regenerates `state-transitions.json` byte-for-byte |
