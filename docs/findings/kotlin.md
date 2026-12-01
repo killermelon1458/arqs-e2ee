@@ -13,7 +13,7 @@ Spec revision affected: V1 draft revision 2 unless stated.
 | K-04 | medium | impl | Tink provider selection differs JVM vs Android (Conscrypt) | resolved for Ed25519; HPKE covered by prevalidation; JVM run with Conscrypt done (K-16); on-device run pending |
 | K-05 | low | spec | §4.3 exterior-whitespace bound wording ambiguous | open (Kotlin enforces the stricter reading) |
 | K-06 | low | spec | §6.1 behaviour between rollback detection and acknowledgment unspecified | open (Kotlin blocks create/complete until acknowledged) |
-| K-07 | low | spec | §6.4 replacement: may the named old relationship belong to a different peer identity? | open (Kotlin: yes, any ACTIVE relationship) |
+| K-07 | low | spec | §6.4 replacement: may the named old relationship belong to a different peer identity? | approved and applied, Rev 4 (no code change) |
 | K-08 | low | spec | `open` may persist invitation EXPIRED / clock state (§6.1) while §9 forbids acceptance mutation | open (clarify wording) |
 | K-09 | low | spec | PAIRING_DEFERRED tombstone check keyed by relationship ID only | resolved (draft Rev 3 §8.2.1 item 8) |
 | K-10 | low | spec | INTEROP_CLI.md leaves several outputs/exit codes unspecified | resolved (INTEROP_CLI rev 2; Kotlin CLI conforms) |
@@ -84,6 +84,9 @@ ID) needs to name a relationship with a *different* peer ID.
 **Kotlin:** any ACTIVE relationship may be named; if an ACTIVE relationship with the same peer
 identity exists it must be the one named, otherwise PAIRING_CONFLICT (none named) / STATE_CHANGED
 (other or stale one named). **Proposal:** confirm in §6.4.
+**Resolution (Rev 4, user-approved 2026-11-30):** confirmed with explicit-designation, atomicity,
+no-transfer and failure-rollback rules (§6.4 "Explicit relationship replacement"). No code change;
+regression tests `ReplacementTest` (8).
 
 ### K-08 — mutations performed by `open` (low, spec)
 **Evidence:** §9 "`open` … MUST NOT permanently mutate replay records or apply application data";

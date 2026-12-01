@@ -1,7 +1,7 @@
 # Appendix A CDDL — machine validation record
 
 `arqs-e2ee-v1.cddl` is Appendix A of `docs/PROTOCOL_V1.md` (Revision 2; Appendix A is
-unchanged in Draft Revision 3, same SHA-256) extracted
+unchanged in Draft Revisions 3 and 4, same SHA-256, re-checked for Revision 4) extracted
 **verbatim** with:
 
 ```sh
@@ -43,18 +43,53 @@ canonical encoding, signatures and state).
   tool defect, not a grammar defect. With that change `compile-cddl` reports
   "conformant".
 
-**Instance validation** (re-run 2026-11-30 for the Revision 3 corpus) — 294 instances (184 expected structurally valid, 110 invalid),
+**Instance validation** (re-run 2026-11-30 for the Revision 4 corpus) — 296 instances,
 covering all five entry points plus `signed-message` checks of the HPKE
 plaintexts inside envelope fixtures:
 
 | Tool | Agree with expectation | Disagree | Crashed |
 |---|---|---|---|
-| Ruby 0.12.14 (verbatim grammar) | 292 | 2 | 0 |
-| Rust 0.10.7 (workaround grammar, see below) | 267 | 27 | 3 |
+| Ruby 0.12.14 (verbatim grammar) | 294 | 2 | 0 |
+| Rust 0.10.7 (workaround grammar, see below) | 269 | 27 | 3 |
 
-Ruby disagreements (tool laxity, both lead to *acceptance* of invalid input):
+Ruby disagreements (both lead to *acceptance* of invalid input):
 `inv-p-version-float` (1.0 as half-float matched literal `1`) and
-`inv-p-version-bignum` (tag-2 bignum 1 matched literal `1`).
+`inv-p-version-bignum` (tag-2 bignum 1 matched literal `1`). Cddl-rs rejects both.
+
+**Confirmation of the two Ruby disagreements (2026-11-30, Revision 4).** Reproduced
+independently of the ARQS grammar with `python3 -I spec/cddl/repro/ruby_numeric_literal.py`,
+which validates one-line grammars against single CBOR items with both tools:
+
+| Grammar | Item | Ruby 0.12.14 | cddl-rs 0.10.7 |
+|---|---|---|---|
+| `start = 1` | `01` (int 1) | valid | valid |
+| `start = 1` | `f93c00` / `fa3f800000` / `fb3ff0000000000000` (1.0 half/single/double) | **valid** | reject |
+| `start = 1` | `c24101` / `c2420001` (tag-2 bignum 1, also with a leading zero byte) | **valid** | reject |
+| `start = 1` | `02`, `f94000`, `c34101` | reject | reject |
+| `start = int` / `uint` | 1.0 in any float width | reject | reject |
+| `start = int` / `uint` | `c24101` (tag-2 bignum) | valid | valid |
+| `start = [1, bstr]` | `[1.0, h'']`, `[2(h'01'), h'']` | **valid** | reject |
+
+Conclusions:
+
+1. The Ruby tool compares a numeric literal by value across CBOR kinds (1 == 1.0, and a
+   tag-2 bignum is decoded to the integer it denotes). This is tool behaviour, not a
+   property of Appendix A: the same grammar rejects these items in cddl-rs, and the
+   grammar's `version` field is the literal `1` in both entry points.
+2. Both tools accept a tag-2 bignum where `int`/`uint` is required, i.e. both treat
+   bignums as integers. So Appendix A alone cannot be relied on, with these tools, to
+   exclude bignum encodings of integer fields. (cddl-rs additionally accepts the negative
+   bignum `c34101` as `uint`, a further cddl-rs defect.)
+3. Exclusion is normative elsewhere and enforced: §4.1 forbids floating-point values, all
+   tags other than the COSE tag and non-shortest integer encodings, and Appendix A's prose
+   says canonical encoding and the other prose rules are additional requirements. Both
+   implementations reject both instances (`negative-artifacts.json` cases
+   `inv-p-version-float` and `inv-p-version-bignum`, part of the `verify-vectors` runs
+   recorded in `docs/VALIDATION.md`). Draft Revision 4 adds an editorial sentence to
+   Appendix A making this explicit; the grammar is unchanged.
+
+Status: both disagreements are confirmed, explained and accepted as known tool behaviour.
+They do not indicate a grammar or implementation defect.
 
 Rust disagreements, all tool defects: (a) `.regexp` is **not anchored** — `"zabc"`,
 `"abc\n"`, `".abc"`, 129-char and non-ASCII contexts validate; (b) trailing bytes

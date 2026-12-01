@@ -2,8 +2,8 @@
 
 **Status 2026-11-30: all seven decisions below were reviewed by the user and applied in Draft Revision 4**
 (PROTOCOL_V1.md Revision 4 changelog; implementation and test evidence in FINDINGS.md). The explanations
-below are kept as the rationale record; they describe Revision 3 behaviour. One remaining open question,
-K-07, was not part of this handoff (FINDINGS.md "Awaiting approval").
+below are kept as the rationale record; they describe Revision 3 behaviour. K-07 (replacement target), which
+was not part of this handoff, was approved separately and applied in Draft Revision 4 (FINDINGS.md).
 
 | Finding | Authorized resolution | Differs from the recommendation below? |
 |---|---|---|

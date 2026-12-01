@@ -521,7 +521,13 @@ class E2EE:
 
     def complete_pairing(self, text: str | bytes, approve_identity_id: bytes,
                          replace_relationship_id: bytes | None = None) -> PairingResult:
-        """Initiator: explicitly approve the responder identity and consume the invitation."""
+        """Initiator: explicitly approve the responder identity and consume the invitation.
+
+        ``replace_relationship_id`` explicitly designates an ACTIVE relationship to revoke atomically
+        with the new one's creation (section 6.4 "Explicit relationship replacement"). It may belong
+        to a different peer identity (device replacement, reinstall); it is never inferred, failure
+        leaves it ACTIVE, and no replay, deferral or trust state is transferred.
+        """
         _check_id(approve_identity_id, 32, "approve_identity_id")
         if replace_relationship_id is not None:
             _check_id(replace_relationship_id, 32, "replace_relationship_id")
@@ -581,7 +587,11 @@ class E2EE:
     # ---- pairing: responder ------------------------------------------------------------
     def accept_invitation(self, text: str | bytes, approve_identity_id: bytes,
                           replace_relationship_id: bytes | None = None) -> str:
-        """Responder: explicitly approve the initiator identity; returns response text."""
+        """Responder: explicitly approve the initiator identity; returns response text.
+
+        ``replace_relationship_id`` has the same explicit-replacement semantics as in
+        ``complete_pairing``; the designated relationship is revoked in the accepting transaction.
+        """
         _check_id(approve_identity_id, 32, "approve_identity_id")
         if replace_relationship_id is not None:
             _check_id(replace_relationship_id, 32, "replace_relationship_id")

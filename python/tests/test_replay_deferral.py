@@ -265,6 +265,33 @@ def test_still_unverifiable_after_reprocess_rejected_despite_unrelated_invitatio
     del unrelated
 
 
+def test_new_receipt_after_rejection_is_new_period_bounded_by_quota(mk, clock):
+    """Approved Rev 4 (section 8.2 rule 6): previously rejected ciphertext received anew during a later
+    PENDING invitation starts a new deferral period; retries never extend it; quotas still apply."""
+    b, c = mk(limits=Limits(deferral_max_entries=1)), mk()
+    inv = b.create_invitation()
+    resp = c.accept_invitation(inv, b.identity_id)
+    spoof = _unrelated_sender(mk, b, inv)
+    assert b.defer(spoof, b.open(spoof)).newly_stored
+    conn = b._store._connection()
+    first_deadline = conn.execute("SELECT deadline_ms FROM deferred").fetchone()[0]
+    b.create_invitation()
+    b.complete_pairing(resp, c.identity_id)
+    assert [i.result.outcome for i in b.reprocess_deferred()] == [Outcome.PERMANENT_REJECT]
+    assert conn.execute("SELECT COUNT(*) FROM deferred").fetchone()[0] == 0
+    clock.advance(5000)
+    assert b.defer(spoof, b.open(spoof)).newly_stored
+    deadline = conn.execute("SELECT deadline_ms FROM deferred").fetchone()[0]
+    assert deadline == clock.now_ms() + b.limits.deferral_residence_ms and deadline > first_deadline
+    clock.advance(5000)
+    assert not b.defer(spoof, b.open(spoof)).newly_stored
+    assert conn.execute("SELECT deadline_ms FROM deferred").fetchone()[0] == deadline
+    other = _unrelated_sender(mk, b, b.create_invitation())
+    r = b.open(other)
+    assert r.outcome is Outcome.PERMANENT_REJECT  # deferral capacity is a section 8.2.1 check
+    assert not b.defer(other, r).newly_stored
+
+
 def test_entry_kept_while_own_invitation_pending_with_original_deadline(mk, clock):
     b, c = mk(), mk()
     inv = b.create_invitation()

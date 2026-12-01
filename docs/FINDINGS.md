@@ -33,6 +33,14 @@ normative text: PROTOCOL_V1.md Revision 4 changelog.
 | PY-F06 part b | §6.1: on clock failure, EXPIRED only with reliable independent (monotonic, same domain) evidence; otherwise CANCELLED (clock failure); the high-water mark is not evidence | no change (already) | `_retire_pending_for_clock_failure` replaces the "expires ≤ mark → EXPIRED" rule, also for `report_clock_unreliable` | Python `test_rollback_records_expired_only_with_monotonic_evidence`, `test_report_clock_unreliable_uses_monotonic_evidence` (both fail on the Rev 3 code) |
 | PY-F08 (1)–(3) | §8.2 bookkeeping rules 1–5: keep entries tied to CONSUMED invitations until complete reprocessing or deadline; deadline = first receipt + residence, never extended; TRANSIENT keeps ciphertext; still-unverifiable entry with no own PENDING invitation rejected at once after complete revalidation; clock uncertainty expires only entries depending on a PENDING invitation | explicit own-invitation check in `DeferredEnvelopes.reprocess` (defence in depth; see correction below); doc comment corrected | clock failure and backwards clock no longer mark entries awaiting reprocess terminal (`_expire_deferrals_for_clock_failure`, `_gc_deferred`) | Kotlin `RevocationDeferralTest` (+3); Python `test_replay_deferral.py` (+4); Python clock-rollback test fails on the Rev 3 code |
 
+### Second authorization (2026-11-30, after review of commit 477986b)
+
+| ID | Resolution (as authorized) | Kotlin | Python | Evidence |
+|---|---|---|---|---|
+| K-07 (PY-F29) | §6.4 "Explicit relationship replacement": an explicitly designated ACTIVE relationship may be replaced by a newly paired, *different* identity; never inferred from names/transport/unauthenticated metadata; full pairing; atomic revoke-and-create at local completion; failure leaves the old relationship ACTIVE; terminal tombstone; no transfer of replay/trust/security state; continuity is an application concern | no change (already; API doc added) | no change (already; API doc added) | Kotlin `ReplacementTest` (8), Python `test_replacement.py` (11): initiator/responder replacement, no inference, stale/unknown/revoked designation, storage-fault rollback at both roles, rejected completion (expiry, key reuse) leaves old ACTIVE, replaced peer keys, same-identity re-pairing. All pass on the Revision 4 code |
+| Rev 4 cross-type key reuse | Approved, provided same-identity re-pairing works and no permanent encryption-key poisoning is reintroduced. §6.4 now says re-pairing the same identity is never key reuse | covered | covered | `ReplacementTest.sameIdentityRepairingUnaffectedByCrossTypeChecks`, `replacedPeerKeysAfterReplacement`; Python equivalents; KR-R8 tests |
+| Rev 4 re-deferral | Previously rejected ciphertext, received anew after its terminal marker ended, may start a new deferral period under a later PENDING invitation; retries never extend deadlines; all §8.2.1 checks and quotas apply. Stated as §8.2 rule 6 | no change (already) | no change (already) | Kotlin `RevocationDeferralTest.newReceiptAfterRejectionIsNewPeriodBoundedByQuota`, Python `test_new_receipt_after_rejection_is_new_period_bounded_by_quota` |
+
 **Correction to the handoff (PY-F08 case 3).** PENDING_DECISIONS.md said Kotlin kept a still-unverifiable
 entry until its deadline. That was taken from a Kotlin doc comment and is wrong: Kotlin's `open()` admission
 check already returned PERMANENT_REJECT for an existing entry with no own PENDING invitation, so reprocessing
@@ -43,12 +51,7 @@ follows the approved retention rule.
 
 ## Awaiting approval (user decision needed)
 
-| ID | Sev | Question | Proposed resolution | Alternatives |
-|---|---|---|---|---|
-| K-07 | low | §6.4 replacement: may the named old relationship belong to a different peer identity (identity replacement after peer reinstall)? | Yes; if an ACTIVE relationship with the same peer exists, it must be the one named (Kotlin's decision) | Restrict replacement to the same peer ID (identity replacement then needs explicit revoke + new pairing); Python behaviour not documented |
-
-K-07 was not part of the PENDING_DECISIONS.md handoff. It affects only which relationship an explicit
-replacement may name (local state; no wire effect).
+None. K-07 was approved and applied (above).
 
 ## Adversarial review round 1 (2026-11-30, AI-assisted, not an audit)
 
@@ -98,7 +101,7 @@ first observation. AR-06/07/08 low. No core changes.
 | K-04 | medium | implementation | open | Tink provider path differs JVM vs Android (Conscrypt); Android run pending | [kotlin](findings/kotlin.md#k-04--platform-dependent-provider-paths-in-tink-medium-impl) |
 | K-05 | low | editorial | resolved (editorial, Rev 3) | Exterior-whitespace bound wording (SPEC-06 part a; Kotlin and Python agree) | [kotlin](findings/kotlin.md#k-05--exterior-whitespace-bound-low-spec) |
 | K-06 | low | editorial | resolved (editorial, Rev 3) | State between rollback detection and acknowledgment (same as SPEC-08) | [kotlin](findings/kotlin.md#k-06--state-between-clock-rollback-detection-and-acknowledgment-low-spec) |
-| K-07 | low | normative | awaiting-approval | Replacement may name a relationship with a different peer identity? | [kotlin](findings/kotlin.md#k-07--replacement-target-low-spec) |
+| K-07 | low | normative | approved-and-applied-rev4 | Replacement may name a relationship with a different peer identity (explicit designation only) | [kotlin](findings/kotlin.md#k-07--replacement-target-low-spec) |
 | K-08 | low | editorial | resolved (editorial, Rev 3) | `open` may persist EXPIRED / clock state, never replay or application state (§9) | [kotlin](findings/kotlin.md#k-08--mutations-performed-by-open-low-spec) |
 | K-09 | low | normative | approved-and-applied-rev3 | Tombstone match by inner relationship ID only (part of SPEC-03) | [kotlin](findings/kotlin.md#k-09--tombstone-match-for-deferral-low-spec) |
 | K-10 | low | tooling | resolved | INTEROP_CLI outputs/exit codes; resolved by contract revision 2 | [kotlin](findings/kotlin.md#k-10--interop-cli-details-low-project-tooling) |
@@ -167,11 +170,8 @@ first observation. AR-06/07/08 low. No core changes.
 
 ### Pending decisions
 
-SPEC-18, SPEC-06 part b, PY-F06 part b, PY-F08 and KR-R8 were resolved in Draft Revision 4 (see the table
-near the top). Remaining:
-
-- **K-07.** Evidence: Kotlin `resolveReplacement` accepts any ACTIVE relationship; Python's behaviour is
-  not documented.
+SPEC-18, SPEC-06 part b, PY-F06 part b, PY-F08, KR-R8 and K-07 were resolved in Draft Revision 4
+(see the tables near the top). None remain.
 
 ## Revision 4 corpus
 

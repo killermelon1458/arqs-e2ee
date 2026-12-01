@@ -152,6 +152,38 @@ class RevocationDeferralTest {
         assertEquals(listOf(unrelated.invitationId), d.entries().single().eligibleInvitations)
     }
 
+    /**
+     * Approved Rev 4 behaviour (§8.2 rule 6): previously rejected ciphertext received anew during a later
+     * PENDING invitation starts a new deferral period with its own deadline; retries never extend that
+     * deadline, and quotas still apply.
+     */
+    @Test
+    fun newReceiptAfterRejectionIsNewPeriodBoundedByQuota() {
+        val clock = TestClock()
+        val x = early(clock, E2eeConfig.builder().maxDeferredEntries(1).build())
+        val spoof = spoofFor(x)
+        val d = x.a.e.deferredEnvelopes()
+        d.offer(spoof, x.a.e.open(spoof))
+        val firstDeadline = d.entries().single().deadlineMillis
+        x.a.e.createInvitation()
+        x.a.e.completePairing(x.a.e.inspect(x.acc.responseText()) as InspectedResponse, PairingApproval.of(x.b.id))
+        assertEquals(ReceiveOutcome.PERMANENT_REJECT, d.reprocess(TestInbox()).single().outcome)
+        assertEquals(0, d.quotaUsage())
+        clock.advance(5_000)
+        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(spoof, x.a.e.open(spoof)))
+        val newDeadline = d.entries().single().deadlineMillis
+        assertEquals(clock.wall + x.a.config.maxDeferralMillis, newDeadline)
+        assertTrue(newDeadline > firstDeadline)
+        clock.advance(5_000)
+        assertEquals(DeferredEnvelopes.Decision.ALREADY_STORED, d.offer(spoof, x.a.e.open(spoof)))
+        assertEquals(newDeadline, d.entries().single().deadlineMillis)
+        val other = spoofFor(x)
+        // deferral capacity is a §8.2.1 check: open() already rejects, and offer() refuses to store
+        val r = x.a.e.open(other)
+        assertEquals(OpenResult.Status.PERMANENT_REJECT, r.status)
+        assertEquals(DeferredEnvelopes.Decision.NOT_DEFERRABLE, d.offer(other, r))
+    }
+
     /** An entry whose own other invitation is still pending stays, with its original deadline. */
     @Test
     fun stillUnverifiableEntryKeptWhileOwnInvitationPendingWithOriginalDeadline() {

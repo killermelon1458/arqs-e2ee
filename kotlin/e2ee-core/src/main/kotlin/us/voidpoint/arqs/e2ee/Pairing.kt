@@ -44,6 +44,14 @@ public class InspectedResponse internal constructor(
  * Explicit user approval of a peer, modelling the externally authenticated comparison. It must name
  * the full peer identity ID, and — when an existing ACTIVE relationship is to be replaced — the exact
  * relationship ID being revoked (§6.4). If the state no longer matches, the operation is rejected.
+ *
+ * [replacing] may designate a relationship with a *different* peer identity (device replacement,
+ * reinstall, identity loss; §6.4 "Explicit relationship replacement"). The library never infers a
+ * replacement: the designation must come from an explicit application/user decision, never from
+ * display names, routing addresses or other unauthenticated metadata. The new identity goes through
+ * the full pairing checks; the designated relationship is revoked in the same transaction that
+ * creates the new one, and stays ACTIVE if completion fails. No replay, deferral or trust state is
+ * carried over; contact continuity and history association are application concerns.
  */
 public class PairingApproval private constructor(
     public val approvedPeerIdentityId: IdentityId,

@@ -40,7 +40,7 @@ No critical or high finding. No wire-format deviation was introduced.
 | PY-F26 | info | tool | verify-vectors' strict-inspection check must be operation-aware (artifact kind) | resolved |
 | PY-F27 | info | impl | INTEROP_CLI rev 2 conformance changes (cancel non-idempotent, no custody in `open`, exit codes, relocatable stores) | resolved |
 | PY-F28 | low | impl | Rev 3 §8.2.1 pre-deferral implementation; `open` checks capacity, `defer` passes rejections through | resolved |
-| PY-F29 | low | spec | K-07: replacement may name an ACTIVE relationship with a different peer identity | decided (same as Kotlin) |
+| PY-F29 | low | spec | K-07: replacement may name an ACTIVE relationship with a different peer identity | approved and applied, Rev 4 (no code change) |
 | PY-F30 | info | tool | Cross-tool checks of `generated/python`; harness name collision; Kotlin verify-vectors not yet SCHEMA-based | info |
 
 ## Entries
@@ -309,6 +309,8 @@ ACTIVE relationship with the same peer identity exists it must be exactly the on
 APPROVAL_MISMATCH (Kotlin: STATE_CHANGED). With no `replace` and an ACTIVE same-peer relationship →
 PAIRING_CONFLICT. Naming a REVOKED/unknown relationship → APPROVAL_MISMATCH. The named relationship is
 revoked atomically with the new one's creation. Proposed: confirm in §6.4.
+**Resolution (Rev 4, user-approved 2026-11-30):** confirmed in §6.4 "Explicit relationship replacement".
+No code change; regression tests `tests/test_replacement.py` (11).
 
 ### PY-F30 — cross-tool observations (info, tool)
 (1) `test-vectors/generator/verify_fixtures.py` (spec's independent cbor2/OpenSSL re-derivation and JSON

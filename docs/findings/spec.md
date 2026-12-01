@@ -269,6 +269,14 @@ tool checks deterministic encoding (32 noncanonical/indefinite instances validat
 Appendix A already warns. **No grammar defect.** Recommendation: use the Ruby tool as the
 reference validator; never use a generic CDDL validator as an acceptance check.
 
+**Revision 4 confirmation (2026-11-30).** Re-run on the Revision 4 corpus: Ruby 294/296, cddl-rs
+269/296 (same disagreements). The two Ruby disagreements were reproduced with one-line grammars
+(`spec/cddl/repro/ruby_numeric_literal.py`, results in `spec/cddl/README.md`): Ruby matches the
+literal `1` against 1.0 (any float width) and against tag-2 bignum 1, where cddl-rs rejects both.
+Both tools accept a tag-2 bignum as `int`/`uint`, so the grammar alone does not exclude bignum
+integer encodings with these tools; §4.1 does, and both implementations reject both instances.
+Editorial sentence added to the Appendix A prose (grammar and its SHA-256 unchanged).
+
 ## SPEC-12 — Size arithmetic (info)
 
 4,096 bytes → ⌈4096·4/3⌉ = 5,462 unpadded Base64URL characters (4096 = 3·1365 + 1 →
