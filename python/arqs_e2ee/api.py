@@ -392,7 +392,8 @@ class E2EE:
         del t  # the parameter documents (and forces call sites to show) the lock requirement
         return _now_checked(self._clock), self._clock.monotonic()
 
-    def _clock_gate(self, t: Txn, now: int, *, advance: bool = True) -> E2EEError | None:
+    def _clock_gate(self, t: Txn, now: int, mono: tuple[str, int] | None, *,
+                    advance: bool = True) -> E2EEError | None:
         """Evaluate the wall clock against the persistent high-water mark.
 
         ``now`` must come from ``_now_locked`` in this transaction. ``advance=False`` (the
@@ -400,8 +401,9 @@ class E2EE:
         moves it forward, so a briefly-ahead clock plus an unknown-relationship envelope
         cannot ratchet the mark into the future; invitation operations advance it.
 
-        On rollback: retire every pending invitation (EXPIRED if the mark already proves
-        expiry, otherwise CANCELLED/clock-rollback), expire deferrals, and mark the clock
+        On rollback: retire every pending invitation (EXPIRED only if monotonic evidence
+        independently proves expiry, otherwise CANCELLED/clock-rollback; Rev 4 §6.1, PY-F06b:
+        the high-water mark itself may be the bogus time), expire deferrals, and mark the clock
         unreliable until ``acknowledge_clock_correction``. Returns the error to raise
         after commit, or None (mark advanced).
         """
@@ -412,24 +414,36 @@ class E2EE:
         if unreliable:
             return E2EEError(Category.CLOCK_UNRELIABLE, "clock rollback detected; acknowledgment required")
         if now < hw:
-            t.x("UPDATE invitation SET state='EXPIRED', reason='expired' WHERE lid=? AND state='PENDING' AND expires_ms<=?",
-                (self._lid, hw))
-            t.x("UPDATE invitation SET state='CANCELLED', reason='clock-rollback' WHERE lid=? AND state='PENDING'",
-                (self._lid,))
-            t.x("UPDATE deferred SET terminal=1 WHERE lid=?", (self._lid,))
+            self._retire_pending_for_clock_failure(t, mono, "clock-rollback")
+            self._expire_deferrals_for_clock_failure(t)
             t.x("UPDATE clock_state SET unreliable=1 WHERE lid=?", (self._lid,))
             return E2EEError(Category.CLOCK_UNRELIABLE, "clock rollback detected")
         if advance and now > hw:
             t.x("UPDATE clock_state SET high_water_ms=? WHERE lid=?", (now, self._lid))
         return None
 
+    def _retire_pending_for_clock_failure(self, t: Txn, mono: tuple[str, int] | None, reason: str) -> None:
+        """Retire every PENDING invitation after clock failure (section 6.1, PY-F06b).
+
+        The wall clock (and the high-water mark derived from it) is the unreliable input, so
+        only monotonic evidence from the same time domain may record EXPIRED; everything else
+        becomes CANCELLED with the clock-failure ``reason``.
+        """
+        for inv_id, lt, dom, ns in t.q(
+            "SELECT invitation_id,lifetime_ms,mono_domain,mono_created_ns FROM invitation "
+            "WHERE lid=? AND state='PENDING'", (self._lid,)
+        ):
+            proven = (mono is not None and dom is not None and ns is not None and mono[0] == dom
+                      and mono[1] - ns >= lt * 1_000_000)
+            t.x("UPDATE invitation SET state=?, reason=? WHERE lid=? AND invitation_id=?",
+                (EXPIRED, "expired", self._lid, inv_id) if proven else (CANCELLED, reason, self._lid, inv_id))
+
     def report_clock_unreliable(self) -> None:
         """Application signal that local time is known unreliable (section 6.1)."""
         with self._store.transaction() as t:
             self._require_current(t)
-            t.x("UPDATE invitation SET state='CANCELLED', reason='clock-unreliable' WHERE lid=? AND state='PENDING'",
-                (self._lid,))
-            t.x("UPDATE deferred SET terminal=1 WHERE lid=?", (self._lid,))
+            self._retire_pending_for_clock_failure(t, self._clock.monotonic(), "clock-unreliable")
+            self._expire_deferrals_for_clock_failure(t)
             t.x("UPDATE clock_state SET unreliable=1 WHERE lid=?", (self._lid,))
 
     def acknowledge_clock_correction(self) -> int:
@@ -456,7 +470,7 @@ class E2EE:
             now, mono = self._now_locked(t)
             if now + lifetime > I63_MAX:
                 raise E2EEError(Category.INVALID_ARGUMENT, "expiry overflow")  # rolls back
-            err = self._clock_gate(t, now)
+            err = self._clock_gate(t, now, mono)
             if err:
                 raise _Deferred(err)
             self._sweep_expired(t, now, mono)
@@ -544,7 +558,7 @@ class E2EE:
                 raise E2EEError(Category.PAIRING_CANCELLED, "invitation cancelled")
             if st == EXPIRED:
                 raise E2EEError(Category.PAIRING_EXPIRED, "invitation expired")
-            err = self._clock_gate(t, now)
+            err = self._clock_gate(t, now, mono)
             if err:
                 raise _Deferred(err)
             if self._is_expired((exp, lt, dom, ns), now, mono):
@@ -630,11 +644,20 @@ class E2EE:
             raise E2EEError(Category.PAIRING_CONFLICT, "self-pairing or reuse of a local public key")
 
     def _check_key_reuse(self, t: Txn, peer: wire.Identity) -> None:
+        """Cross-peer key reuse (section 6.4, Rev 4 / KR-R8).
+
+        A key is reused when its 32 bytes equal either public key of another known peer
+        identity (ACTIVE or REVOKED relationship of this local identity). A known peer's
+        signing key was proven by self-signature, so matching it is rejected regardless of
+        relationship state. A known peer's encryption key was never proven, so matching it is
+        rejected only while that peer has an ACTIVE relationship: a revoked peer that embedded
+        someone else's encryption key cannot block that key's owner from pairing later.
+        """
         pid = peer.identity_id
+        keys = (peer.x25519_public, peer.ed25519_public)
         row = t.one("SELECT 1 FROM relationship WHERE lid=? AND peer_identity_id<>? AND "
-                    "(peer_x25519 IN (?,?) OR peer_ed25519 IN (?,?)) LIMIT 1",
-                    (self._lid, pid, peer.x25519_public, peer.ed25519_public,
-                     peer.x25519_public, peer.ed25519_public))
+                    "(peer_ed25519 IN (?,?) OR (state='ACTIVE' AND peer_x25519 IN (?,?))) LIMIT 1",
+                    (self._lid, pid, *keys, *keys))
         if row is not None:
             raise E2EEError(Category.PAIRING_CONFLICT, "peer key already used by a different identity")
 
@@ -834,7 +857,7 @@ class E2EE:
         """
         lim = self._limits
         now, mono = self._now_locked(t)
-        if self._clock_gate(t, now, advance=False) is not None:
+        if self._clock_gate(t, now, mono, advance=False) is not None:
             raise _Deferred(E2EEError(Category.UNKNOWN_PEER, "unknown relationship; clock unreliable"))
         self._sweep_expired(t, now, mono)
         pending = [r[0] for r in t.q("SELECT invitation_id FROM invitation WHERE lid=? AND state='PENDING'",
@@ -1009,6 +1032,14 @@ class E2EE:
                    (self._lid,))
         return {r[0] for r in rows if r[1] == PENDING}, {r[0] for r in rows if r[1] == CONSUMED}
 
+    def _expire_deferrals_for_clock_failure(self, t: Txn) -> None:
+        """Clock uncertainty expires deferrals that depend on a PENDING invitation; entries tied to
+        a CONSUMED invitation are awaiting reprocessing and are kept (Rev 4 section 8.2 rule 2)."""
+        _pending, consumed = self._invitation_sets(t)
+        for digest, ids in t.q("SELECT digest, invitation_ids FROM deferred WHERE lid=? AND terminal=0", (self._lid,)):
+            if not (self._split_ids(ids) & consumed):
+                t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
+
     def _gc_deferred(self, t: Txn, now: int) -> None:
         """Expire/drop custody entries.
 
@@ -1025,7 +1056,10 @@ class E2EE:
         ):
             assoc = self._split_ids(ids)
             live_pending = bool(assoc & pending)
-            if not terminal and (now >= deadline or now < first):
+            # Entries tied to a CONSUMED invitation await reprocessing and end only at their deadline
+            # (Rev 4 section 8.2 rule 2); clock going backwards expires only the others.
+            awaiting_reprocess = bool(assoc & consumed)
+            if not terminal and (now >= deadline or (now < first and not awaiting_reprocess)):
                 terminal = 1
                 t.x("UPDATE deferred SET terminal=1 WHERE lid=? AND digest=?", (self._lid, digest))
             if (terminal and not live_pending) or not (assoc & (pending | consumed)):

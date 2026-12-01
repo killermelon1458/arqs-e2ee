@@ -172,6 +172,65 @@ def test_key_reuse_across_distinct_peers_rejected(mk):
     assert cat(a.accept_invitation, encode_artifact(inv), ident.identity_id) == Category.PAIRING_CONFLICT
 
 
+def _squatter_completes(a, x_public, sig):
+    """Pair `a` (initiator) with a responder identity carrying an arbitrary encryption key."""
+    ident = wire.Identity(x_public, sig.public)
+    pi = wire.parse_pairing_artifact(decode_artifact(a.create_invitation()))
+    resp = wire.sign1(wire.response_payload(pi.invitation_id, pi.invitation_hash, CTX, ident), sig)
+    return ident, encode_artifact(resp)
+
+
+def test_kr_r8_encryption_key_squatter_blocks_only_while_active(mk):
+    """KR-R8 (Rev 4 section 6.4): encryption-key reuse is rejected against ACTIVE peers only."""
+    from arqs_e2ee import crypto
+    a, b = mk(), mk()
+    eve_ident, eve_resp = _squatter_completes(a, b._ident.x25519_public, crypto.SigningKey.generate())
+    eve_rel = a.complete_pairing(eve_resp, eve_ident.identity_id).relationship_id
+    inv = a.create_invitation()
+    resp_b = b.accept_invitation(inv, a.identity_id)
+    assert cat(a.complete_pairing, resp_b, b.identity_id) == Category.PAIRING_CONFLICT  # Eve ACTIVE
+    a.revoke_relationship(eve_rel)
+    assert a.complete_pairing(resp_b, b.identity_id).peer_identity_id == b.identity_id  # now allowed
+    # and the reverse direction: a fresh squatter of b's (now ACTIVE) key is rejected again
+    mallory_ident, mallory_resp = _squatter_completes(a, b._ident.x25519_public, crypto.SigningKey.generate())
+    assert cat(a.complete_pairing, mallory_resp, mallory_ident.identity_id) == Category.PAIRING_CONFLICT
+
+
+def _peer_with_x25519_valid_signing_key(mk):
+    """Cross-type reuse needs signing-key bytes that also pass strict X25519 validation (~50%)."""
+    from arqs_e2ee import crypto
+    while True:
+        b = mk()
+        if crypto.x25519_public_ok(b._ident.ed25519_public):
+            return b
+
+
+def test_kr_r8_cross_type_squat_of_signing_key_blocks_only_while_active(mk):
+    """A revoked peer whose unproven encryption key equals b's signing key does not block b."""
+    from arqs_e2ee import crypto
+    a, b = mk(), _peer_with_x25519_valid_signing_key(mk)
+    eve_ident, eve_resp = _squatter_completes(a, b._ident.ed25519_public, crypto.SigningKey.generate())
+    eve_rel = a.complete_pairing(eve_resp, eve_ident.identity_id).relationship_id
+    inv = a.create_invitation()
+    resp_b = b.accept_invitation(inv, a.identity_id)
+    assert cat(a.complete_pairing, resp_b, b.identity_id) == Category.PAIRING_CONFLICT
+    a.revoke_relationship(eve_rel)
+    assert a.complete_pairing(resp_b, b.identity_id).peer_identity_id == b.identity_id
+
+
+def test_kr_r8_historical_signing_key_reuse_still_rejected(mk):
+    """A revoked peer's proven signing key stays reserved for that identity (both roles)."""
+    from arqs_e2ee import crypto
+    a, b = mk(), _peer_with_x25519_valid_signing_key(mk)
+    rel = pair(a, b)
+    a.revoke_relationship(rel)
+    new_ident, new_resp = _squatter_completes(a, crypto.KemPrivateKey.generate().public, b._sig)
+    assert cat(a.complete_pairing, new_resp, new_ident.identity_id) == Category.PAIRING_CONFLICT
+    # signing key of the revoked peer presented as a new peer's encryption key: also rejected
+    other_ident, other_resp = _squatter_completes(a, b._ident.ed25519_public, crypto.SigningKey.generate())
+    assert cat(a.complete_pairing, other_resp, other_ident.identity_id) == Category.PAIRING_CONFLICT
+
+
 def test_responder_collision_index(mk):
     a, b = mk(), mk()
     inv1 = a.create_invitation()
@@ -283,6 +342,41 @@ def test_clock_rollback_before_observed_expiry_and_recovery(mk, clock):
     assert a.complete_pairing(resp3, b.identity_id).peer_identity_id == b.identity_id
     assert cat(a.complete_pairing, resp1, b.identity_id) == Category.PAIRING_CANCELLED  # no reopening
     del inv2
+
+
+def inspect_id(text):
+    return wire.parse_pairing_artifact(decode_artifact(text)).invitation_id
+
+
+def test_rollback_records_expired_only_with_monotonic_evidence(mk, clock):
+    """PY-F06b (Rev 4 section 6.1): the high-water mark may itself be a bogus future time, so
+    a rollback marks a pending invitation EXPIRED only when monotonic time proves expiry."""
+    a, b = mk(), mk()
+    short = a.create_invitation(lifetime_ms=5000)  # wall expiry T0+5000; monotonic created at 0
+    clock.advance(1000)
+    proven = a.create_invitation(lifetime_ms=2000)  # wall expiry T0+3000; monotonic created at 1000 ms
+    long_inv = a.create_invitation(lifetime_ms=DAY)
+    resp = b.accept_invitation(long_inv, a.identity_id)
+    clock.advance(9000, monotonic=False)  # wall clock jumps ahead; monotonic time does not
+    clock.advance_monotonic(2100)  # real elapsed time: 3100 ms for "short", 2100 ms for "proven"
+    a.complete_pairing(resp, b.identity_id)  # advances the mark to T0+10000; sweeps nothing else
+    clock.set(T0 + 2000)  # rollback; the mark says both expired, the wall clock says neither
+    assert cat(a.create_invitation) == Category.CLOCK_UNRELIABLE
+    st = {i.invitation_id: (i.state, i.reason) for i in a.list_invitations()}
+    assert st[inspect_id(short)] == ("CANCELLED", "clock-rollback")  # Rev 3 Python recorded EXPIRED
+    assert st[inspect_id(proven)] == ("EXPIRED", "expired")
+    assert st[inspect_id(long_inv)][0] == "CONSUMED"
+
+
+def test_report_clock_unreliable_uses_monotonic_evidence(mk, clock):
+    a = mk()
+    a.create_invitation(lifetime_ms=100)
+    keep = a.create_invitation(lifetime_ms=DAY)
+    clock.advance_monotonic(200)
+    a.report_clock_unreliable()
+    st = {i.invitation_id: (i.state, i.reason) for i in a.list_invitations()}
+    assert st.pop(inspect_id(keep)) == ("CANCELLED", "clock-unreliable")
+    assert list(st.values()) == [("EXPIRED", "expired")]
 
 
 def test_high_water_survives_restart(sqlite_path, clock):

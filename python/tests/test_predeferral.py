@@ -86,7 +86,7 @@ def test_well_encoded_but_invalid_signature_is_deferred_then_rejected(mk):
 
 
 def test_canonical_R_not_on_curve_is_deferred_then_rejected(mk):
-    """SPEC-18 (draft): R decodability is not a pre-deferral check."""
+    """SPEC-18 (Rev 4 section 8.2.1 item 7): R decodability is not a pre-deferral check."""
     b, c, resp, rel = setup(mk)
     k = first_not_decodable()
     env = craft(c, b, rel, sig=lambda s: k.to_bytes(32, "little") + s[32:])

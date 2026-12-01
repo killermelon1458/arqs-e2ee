@@ -1,7 +1,7 @@
 {
  "schema": "arqs-e2ee-v1/fixtures/1",
  "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
- "spec": "PROTOCOL_V1.md Draft Revision 3",
+ "spec": "PROTOCOL_V1.md Draft Revision 4",
  "generator": {
   "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
   "versions": {
@@ -3160,6 +3160,41 @@
     "entry": "signed-message",
     "expect_valid": true,
     "instance": "cddl-instances/env-predefer-R-sign-bit-x-zero--plaintext.cbor"
+   }
+  },
+  {
+   "id": "env-predefer-R-not-on-curve",
+   "description": "unknown relationship, pending invitation: R is a canonical y < p (sign bit clear) with no curve point (x^2 has no square root)",
+   "operation": "open-envelope",
+   "receiver": "B",
+   "state": "B-unpaired-pending",
+   "input_hex": "8283016f68706b652d656432353531392e76315820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e05901362da8b33058ee78201c0ea0837cc4f47c29e6bf7af68624dec2e40068fc8e8272d916e08ee16aadfba8fc449db78848f0b02d9656a980e6b149b2b97f2a1d1b8dc0b1121ceefe58aec8e0ab14421e6aa1fb09d8abddac48315722b53f2ba4c801fb913733e2d1f5aa410c0afa01201f607fd451972c78977d3fecbd1f803ae806a7339a85343bd61b9d1c8810dde91fae2394cbead5c06fba29821cd1ab48398fd6339b29d9b9511c3982293f69ddfb9c1eab2b62519eeaf52b9591737e44e3d4773765dff7b746ecd22c82693235272c3bd4fb19549a6897c34f491b7b2b5775289d0a15d172edcba9f8d512f3264fa09538b83930d5503c856da019892a53d9a50bf6657e305d37025f84d9fb478bc6b699c9028f030302b83cc60415e918db05c3db384988db2bff11cdff235df6ae7b9bd24dcdf9",
+   "outer_cbor_canonical": true,
+   "hpke_plaintext_hex": "d28443a10132a058bb8971617271732d653265652e6d657373616765016f68706b652d656432353531392e7631781a6f72672e617271732e653265652e746573742d766563746f727358201bb789b35bd1ce84e6f86ace65f44fc08ba16143f378b01f2daac53d6420d2d55820fb15672a4d66cb94f4b782708ecf1d27466ea8c95a18f9d1af6c48acfd0877a35820d2327c94df91edc8619ceabf0ebc4382f41d1a32bdefc61cfbf53aa719f9e9e050c204834a0241215f38261ba8a20a73ab436e656758400200000000000000000000000000000000000000000000000000000000000000560d82444fabdf3a379690896ba610da54d333de734b25b4070419df550e4d08",
+   "expected": {
+    "outcome": "PAIRING_DEFERRED",
+    "category_hint": [],
+    "stage": "trust"
+   },
+   "defects": [
+    "unverifiable signature"
+   ],
+   "spec_refs": [
+    "s5.1",
+    "s8.2",
+    "s8.2.1"
+   ],
+   "signature_valid": false,
+   "cddl": {
+    "entry": "envelope",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-R-not-on-curve.cbor"
+   },
+   "notes": "Rev 4 s8.2.1 item 7 (SPEC-18): curve-point decodability of R is not a pre-deferral check; the input is deferred and the s8.1 rerun after pairing rejects it (INVALID_SIGNATURE). y = 2. Oracle (s5.1) reasons: R_not_on_curve.",
+   "cddl_plaintext": {
+    "entry": "signed-message",
+    "expect_valid": true,
+    "instance": "cddl-instances/env-predefer-R-not-on-curve--plaintext.cbor"
    }
   },
   {

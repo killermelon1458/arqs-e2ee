@@ -1,10 +1,13 @@
-# Validation record — Draft Revision 3 development preview
+# Validation record — Draft Revision 4 development preview
 
 **Status: experimental development preview (`0.1.0-dev`). Not frozen, not audited.** Reviews below are
 independent AI-assisted reviews in fresh contexts; they are not a professional security audit or a formal proof.
 
-Recorded 2026-11-30 on `main` after merge `0d01ad6` (Android review fixes). All results below were executed;
-"agent-executed" marks results run by a workstream agent and not re-run by the lead.
+Recorded 2026-11-30 on `main` for Draft Revision 4 (user-approved resolutions of KR-R8, SPEC-18, SPEC-06b,
+PY-F06b, PY-F08; commit following `298b1b9`). All results below were executed; "agent-executed" marks results
+run by a workstream agent and not re-run by the lead. Device (emulator) results predate Revision 4: by
+instruction, disk-intensive Android device testing is deferred to a machine with enough storage; only
+non-emulator validation was rerun for Revision 4.
 
 ## Providers (pinned)
 
@@ -18,19 +21,21 @@ Recorded 2026-11-30 on `main` after merge `0d01ad6` (Android review fixes). All 
 
 | Check | Command (from repo root unless noted) | Result |
 |---|---|---|
-| Kotlin JVM build, no Android SDK | `cd kotlin && env -u ANDROID_HOME ./gradlew clean build --rerun-tasks --offline` | rc 0; 129 tests, 0 failed, 0 skipped; Java consumer ran |
-| Android adapter JVM (Robolectric) | `cd kotlin && ANDROID_HOME=<sdk> ./gradlew -p android --offline :e2ee-android:testDebugUnitTest --rerun-tasks` | 65/65 |
-| Android instrumented, API 26 (8.0.0) | `am instrument` on emulator | agent-executed: 24/24 adapter + consumer RoomIntegrationTest 1/1 (after review fixes) |
-| Android instrumented, API 36.1 | `am instrument` on emulator | agent-executed **before** the AR fixes: 24/24 + corpus; not rerun after them |
+| Kotlin JVM build, no Android SDK | `cd kotlin && ./gradlew clean build :e2ee-cli:installDist --rerun-tasks` | rc 0; 133 tests (core 128, cli 4, testing 1), 0 failed, 0 skipped; Java consumer ran. Baseline at `298b1b9` re-measured: 128 (the earlier record of 129 was off by one) |
+| Android adapter JVM (Robolectric) | `cd kotlin && ANDROID_HOME=<sdk> ./gradlew -p android :e2ee-android:testDebugUnitTest --rerun-tasks` | 65/65 (Rev 4) |
+| Android build artifacts | `… -p android :e2ee-android:assembleDebugAndroidTest :e2ee-android:lintDebug` | rc 0 (Rev 4; APK built, not run) |
+| Android instrumented, API 26 (8.0.0) | `am instrument` on emulator | agent-executed: 24/24 adapter + consumer RoomIntegrationTest 1/1 (after review fixes; **before Rev 4**, not rerun) |
+| Android instrumented, API 36.1 | `am instrument` on emulator | agent-executed **before** the AR fixes: 24/24 + corpus; not rerun after them or after Rev 4 |
 
 Raw device output: `docs/validation-evidence/android/`. Reproduction: `docs/ANDROID_TEST_ENVIRONMENT.md`.
-| On-device corpus (API 26 and 36.1) | instrumented corpus runner | agent-executed: key-validation 946/0, valid 98/0, negative envelopes/artifacts/text 105/233/28, 0 failed |
-| Python suite | `cd python && .venv/bin/python -m pytest` | 1316 passed |
-| Kotlin `verify-vectors` | spec corpus / generated/kotlin / generated/python | 972 / 95 / 89 passed, 0 failed |
-| Python `verify-vectors` | spec corpus / generated/kotlin / generated/python | 1823 / 385 / 384 passed, 0 failed |
-| Cross-language harness | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` | 40/40 scenarios both directions, 420 CLI invocations |
-| Spec corpus verifier | `test-vectors/generator/verify_fixtures.py` | 413 checks, rc 0 (Rev 3 corpus) |
-| CDDL (Appendix A) | `spec/cddl/validate.py` | Ruby cddl 0.12.14: 292/294 (2 known tool leniencies); no grammar defect |
+| On-device corpus (API 26 and 36.1) | instrumented corpus runner | agent-executed on the **Rev 3** corpus: key-validation 946/0, valid 98/0, negative envelopes/artifacts/text 105/233/28, 0 failed |
+| Python suite | `cd python && .venv/bin/python -m pytest` | 1325 passed (Rev 4; +9 regression tests) |
+| Kotlin `verify-vectors` | spec corpus / generated/kotlin / generated/python | 973 / 95 / 89 passed, 0 failed (Rev 4 corpus) |
+| Python `verify-vectors` | spec corpus / generated/kotlin / generated/python | 1824 / 385 / 384 passed, 0 failed (Rev 4 corpus) |
+| Cross-language harness | `python3 interop/harness.py --a <kotlin cli> --b <python cli>` | 40/40 scenarios both directions, 420 CLI invocations (Rev 4) |
+| Spec corpus generator | `test-vectors/generator/gen_fixtures.py` (pinned `requirements.txt`) | reproduced the committed Rev 3 corpus byte-for-byte before the Rev 4 change |
+| Spec corpus verifier | `test-vectors/generator/verify_fixtures.py` | 415 checks, 17 unknown-relationship cases re-derived from §8.2.1, rc 0 (Rev 4 corpus) |
+| CDDL (Appendix A) | `spec/cddl/validate.py` | Ruby cddl 0.12.14: 294/296 agree (same 2 known tool leniencies; both new instances agree); no grammar defect |
 | Vendored vectors | `sha256sum -c` in `test-vectors/external` | OK |
 
 Published vectors exercised: RFC 9180 (CFRG JSON, suite 0x20/1/2), RFC 8032 §7.1 and `sign.input`, Wycheproof
@@ -38,7 +43,9 @@ x25519 (518) and ed25519 (210), ed25519-speccheck (12), plus the profile-specifi
 
 ## Reviews
 
-1. Spec + Kotlin core (round 1): no critical/high; KR-R1..R7 fixed (K-19..K-27); KR-R8 normative, awaiting approval.
+1. Spec + Kotlin core (round 1): no critical/high; KR-R1..R7 fixed (K-19..K-27); KR-R8 normative, resolved in Draft Revision 4.
+
+Revision 4 changes were not given a separate fresh-context review.
 2. Python (round 1): no critical/high; PYR-F1..F8 fixed (PY-F31..F41).
 3. Android adapter (round 2): no critical/high; AR-01..AR-08 fixed (AND-14..AND-21).
 
@@ -62,4 +69,5 @@ ARQS server, and the Pumping Tracker application itself.
 7. ARQS carrier: uniform `received` ACK, durable quarantine/deferral custody, packet-size budget (256 KiB default
    server limit vs 1 MiB payload default), sender outbox and authenticated receipts.
 8. Consume published, versioned artifacts (not `0.1.0-dev` local builds).
-9. Resolve the open specification decisions listed at the top of `docs/FINDINGS.md`.
+9. Resolve the remaining open specification decision (K-07, replacement target) listed in `docs/FINDINGS.md`.
+10. Rerun device tests (API 26 and 36.1) on the Revision 4 code and corpus.

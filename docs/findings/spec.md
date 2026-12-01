@@ -22,7 +22,7 @@ security-relevant ambiguity), **N-ed** = normative but editorial/clarifying,
 | SPEC-03 | medium | N | Checks required before PAIRING_DEFERRED (key-independent signature checks, tombstone "match") are underspecified → wire-observable divergence | approved-and-applied-rev3 |
 | SPEC-04 | medium | I | OpenSSL HPKE decrypts an envelope whose `enc` has bit 255 set; explicit `enc` canonical checks are mandatory | resolved (both implementations: K-01, PY-F02) |
 | SPEC-05 | low | N | Receive-side enforcement of the application-payload limit is implicit; envelope bound alone admits payloads up to ~max+550 | approved-and-applied-rev3 |
-| SPEC-06 | low | N | §4.3 exterior-whitespace handling (MAY trim; "at most 256 bytes") permits divergent acceptance of pasted text | bound wording applied (editorial); MUST-trim awaiting-approval |
+| SPEC-06 | low | N | §4.3 exterior-whitespace handling (MAY trim; "at most 256 bytes") permits divergent acceptance of pasted text | bound wording applied (editorial, Rev 3); MUST trim applied in Rev 4 (user-approved) |
 | SPEC-07 | low | N | Key-reuse rule ("distinct known peer identities") does not say whether revoked peers count; inspect vs accept responsibility for local-state checks unclear | resolved (editorial, Rev 3 §6.4) |
 | SPEC-08 | low | N-ed | Clock-rollback recovery: whether `invite` is blocked until acknowledgment, and which operations update the high-water mark | resolved (editorial, Rev 3 §6.1; INTEROP_CLI rev 2) |
 | SPEC-09 | low | N-ed | Deferral quota can be exhausted by anyone holding the receiver's public artifacts while an invitation is pending | resolved (informative note, Rev 3 §8.2) |
@@ -34,7 +34,7 @@ security-relevant ambiguity), **N-ed** = normative but editorial/clarifying,
 | SPEC-15 | info | I | Wycheproof `acceptable` does not map to V1; use `key-validation.json` expectations | resolved |
 | SPEC-16 | info | Info | Non-committing AES-GCM: multi-recipient ciphertexts are possible for a malicious sender but neutralised by outer recipient check + inner binding | accepted-limitation |
 | SPEC-17 | info | Info | Low-order X25519 and small-order Ed25519 encoding sets enumerated and shown complete (14 each) | resolved |
-| SPEC-18 | low | N | Rev 3 §8.2.1: whether R must be shown to decode to a curve point (x exists) before deferral is not decided | awaiting-approval |
+| SPEC-18 | low | N | Rev 3 §8.2.1: whether R must be shown to decode to a curve point (x exists) before deferral is not decided | resolved (Rev 4, user-approved: not a pre-deferral check) |
 
 ---
 
@@ -189,6 +189,10 @@ whitespace > 256, trimmed > 5,468 (K-05, PY-F12), so the bound wording was appli
 and `text-exterior-whitespace-257` is now `reject` (a non-trimming implementation rejects it too);
 boundary case `text-exterior-whitespace-256` added. MAY → MUST trim remains awaiting approval.
 
+**Rev 4 (user-approved 2026-11-30).** §4.3 now requires trimming exactly ASCII SP, HT, CR and LF within the
+existing bounds; `text-exterior-whitespace` and `text-exterior-whitespace-256` are required `accept` with the
+decoded bytes checked. No implementation change was needed.
+
 ## SPEC-07 — Key-reuse and local-state checks (low, N)
 
 **Analysis.** §6.4: "reject reuse of either key across distinct known peer identities". It is
@@ -327,7 +331,7 @@ provider blacklists.
 
 ---
 
-## SPEC-18 — R decodability before deferral (low, N; awaiting approval)
+## SPEC-18 — R decodability before deferral (low, N; resolved Rev 4)
 
 **Affected.** PROTOCOL_V1 Draft Rev 3 §8.2.1 item 7.
 
@@ -346,6 +350,13 @@ divergence in local outcome (carrier-visible only through timing, since the ACK 
 is decided by the full §8.1 rerun after pairing), giving deterministic PAIRING_DEFERRED; add fixture
 `env-predefer-R-not-on-curve` → PAIRING_DEFERRED. **Alternative:** require it (MUST reject), which needs
 a provider decode API or a vetted supplementary routine in both implementations.
+
+**Resolution (Draft Revision 4, user-approved 2026-11-30).** The proposed clarification was adopted
+(§8.2.1 item 7): curve-point decodability of R, which needs full signature verification, is not a
+pre-deferral check; no custom curve arithmetic is introduced. Fixture `env-predefer-R-not-on-curve`
+(R = canonical y = 2, which has no x) → PAIRING_DEFERRED was added; `verify_fixtures.py` re-derives it
+from the byte/integer checks only, and both implementations' unit tests confirm rejection
+(INVALID_SIGNATURE) by the full rerun after pairing.
 
 ## Non-findings checked (no issue)
 

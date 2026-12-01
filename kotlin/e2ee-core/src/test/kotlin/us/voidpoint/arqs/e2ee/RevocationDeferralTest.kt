@@ -127,6 +127,66 @@ class RevocationDeferralTest {
         assertEquals(OpenResult.Status.PERMANENT_REJECT, x.a.e.open(spoof).status)
     }
 
+    private fun spoofFor(x: Early): ByteArray {
+        val mallory = Party()
+        val inner = Wire.encodeMessagePayload(CTX, ByteArray(32) { 1 }, mallory.id.raw(), x.a.id.raw(), ByteArray(16), "spoof".toByteArray())
+        return encryptTo(x.a.e.publicIdentity, mallory.signInner(inner))
+    }
+
+    /** PY-F08 case 3 (Rev 4 §8.2): an unrelated later invitation never keeps an entry alive. */
+    @Test
+    fun stillUnverifiableAfterReprocessIsRejectedDespiteUnrelatedPendingInvitation() {
+        val x = early()
+        val spoof = spoofFor(x)
+        val d = x.a.e.deferredEnvelopes()
+        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(spoof, x.a.e.open(spoof)))
+        val unrelated = x.a.e.createInvitation() // created after first receipt: not associated with the entry
+        x.a.e.completePairing(x.a.e.inspect(x.acc.responseText()) as InspectedResponse, PairingApproval.of(x.b.id))
+        val out = d.reprocess(TestInbox())
+        assertEquals(ReceiveOutcome.PERMANENT_REJECT, out.single().outcome) // Rev 3 Kotlin kept it to the deadline
+        assertEquals(ErrorCategory.UNKNOWN_PEER, out.single().category)
+        assertEquals(0, d.entries().size)
+        // Its own invitation set has ended, so the marker is gone; a re-send is a new bounded deferral
+        // opportunity tied only to the later invitation (§8.2), not a continuation of the old entry.
+        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(spoof, x.a.e.open(spoof)))
+        assertEquals(listOf(unrelated.invitationId), d.entries().single().eligibleInvitations)
+    }
+
+    /** An entry whose own other invitation is still pending stays, with its original deadline. */
+    @Test
+    fun stillUnverifiableEntryKeptWhileOwnInvitationPendingWithOriginalDeadline() {
+        val clock = TestClock()
+        val x = early(clock)
+        val other = x.a.e.createInvitation() // pending at first receipt: associated with the entry
+        val spoof = spoofFor(x)
+        val d = x.a.e.deferredEnvelopes()
+        d.offer(spoof, x.a.e.open(spoof))
+        val deadline = d.entries().single().deadlineMillis
+        assertEquals(setOf(x.inv.invitationId, other.invitationId), d.entries().single().eligibleInvitations.toSet())
+        clock.advance(1000)
+        assertEquals(DeferredEnvelopes.Decision.ALREADY_STORED, d.offer(spoof, x.a.e.open(spoof))) // retry
+        x.a.e.completePairing(x.a.e.inspect(x.acc.responseText()) as InspectedResponse, PairingApproval.of(x.b.id))
+        assertEquals(ReceiveOutcome.PAIRING_DEFERRED, d.reprocess(TestInbox()).single().outcome)
+        assertEquals(deadline, d.entries().single().deadlineMillis) // never extended by retries
+        x.a.e.cancelInvitation(other.invitationId)
+        assertEquals(ReceiveOutcome.PERMANENT_REJECT, d.reprocess(TestInbox()).single().outcome)
+        assertEquals(0, d.entries().size)
+    }
+
+    /** Rev 4 §8.2 rule 2: a clock rollback does not discard ciphertext awaiting reprocess. */
+    @Test
+    fun clockRollbackKeepsEntriesAwaitingReprocess() {
+        val clock = TestClock()
+        val x = early(clock)
+        clock.advance(10_000)
+        val d = x.a.e.deferredEnvelopes()
+        assertEquals(DeferredEnvelopes.Decision.STORED, d.offer(x.env, x.a.e.open(x.env)))
+        x.a.e.completePairing(x.a.e.inspect(x.acc.responseText()) as InspectedResponse, PairingApproval.of(x.b.id))
+        clock.wall -= 10_000 // wall-clock rollback below the high-water mark
+        expectError(ErrorCategory.CLOCK_UNRELIABLE) { x.a.e.createInvitation() }
+        assertEquals(ReceiveOutcome.ACCEPTED, d.reprocess(TestInbox()).single().outcome)
+    }
+
     @Test
     fun deferralExpiryQuotaAndTerminalMarkers() {
         val clock = TestClock()

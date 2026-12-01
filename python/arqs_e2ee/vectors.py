@@ -250,6 +250,8 @@ def _text_case(run: _Run, corpus: Corpus, c: dict) -> None:
             run.notes.append(f"{cid}: implementation-defined, accepted")
     else:
         run.check(cid, got == want, expected=want, actual=got, category=cat)
+        if want == "accept" and got == "accept" and "if_accept_bytes_hex" in exp:
+            run.check(f"{cid}:accepted-bytes", data == _b(exp["if_accept_bytes_hex"]))
     if got == "reject":
         run.hint(cid, exp.get("category_hint"), cat)
 

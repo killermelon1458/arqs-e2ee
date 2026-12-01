@@ -1,7 +1,7 @@
 {
  "schema": "arqs-e2ee-v1/fixtures/1",
  "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
- "spec": "PROTOCOL_V1.md Draft Revision 3",
+ "spec": "PROTOCOL_V1.md Draft Revision 4",
  "generator": {
   "command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py",
   "versions": {
@@ -427,15 +427,9 @@
    "state": "B-fresh",
    "input_text": " \t\r\ne2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg\r\n",
    "expected": {
-    "result": "implementation-defined",
-    "allowed": [
-     "accept",
-     "reject"
-    ],
+    "result": "accept",
     "if_accept_bytes_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
-    "category_hint": [
-     "INVALID_ARTIFACT"
-    ]
+    "category_hint": []
    },
    "defects": [
     "exterior whitespace"
@@ -444,7 +438,7 @@
     "s4.3"
    ],
    "signature_valid": null,
-   "notes": "s4.3: the library MAY trim. If accepted, the decoded artifact must equal the valid invitation."
+   "notes": "Rev 4 s4.3 (SPEC-06b): the library MUST trim exactly ASCII space, tab, CR and LF around the text; the decoded artifact must equal the valid invitation."
   },
   {
    "id": "text-exterior-nbsp",
@@ -533,7 +527,7 @@
     "s4.3"
    ],
    "signature_valid": null,
-   "notes": "Rev 3 s4.3: more than 256 bytes of trimmed exterior whitespace is rejected even within the 5,724-byte raw bound (SPEC-06). A non-trimming implementation rejects any exterior whitespace, so the result is reject either way."
+   "notes": "s4.3: more than 256 bytes of trimmed exterior whitespace is rejected even within the 5,724-byte raw bound (SPEC-06)."
   },
   {
    "id": "text-exterior-whitespace-256",
@@ -543,15 +537,9 @@
    "state": "B-fresh",
    "input_text": "                                                                                                                                e2ee1:0oRDoQEyoFishnRhcnFzLWUyZWUuaW52aXRhdGlvbgFYIEoq17PV_bSoDuxi9QcAsV7jZtYSIq7aNkiPTOYDb1kSeBpvcmcuYXJxcy5lMmVlLnRlc3QtdmVjdG9yc4MBWCCsRp85VaW-2aBEy6RgWV0Ka0AeZH3T1s0EqV06H7-bBVggqkfEYZislIgtfJme5W2hq-JwkWqx3pz4KzLl2rEi68mBb2hwa2UtZWQyNTUxOS52MVhAp32f-mewQGWfjSlm8u0Ro7oP3K88zbMBcYyQe2jrgfyVAEXBymuO6IUF6sI_dcfhJqxfH1iNtCIcrNJVOWriDg                                                                                                                                ",
    "expected": {
-    "result": "implementation-defined",
-    "allowed": [
-     "accept",
-     "reject"
-    ],
+    "result": "accept",
     "if_accept_bytes_hex": "d28443a10132a058ac8674617271732d653265652e696e7669746174696f6e0158204a2ad7b3d5fdb4a80eec62f50700b15ee366d61222aeda36488f4ce6036f5912781a6f72672e617271732e653265652e746573742d766563746f727383015820ac469f3955a5bed9a044cba460595d0a6b401e647dd3d6cd04a95d3a1fbf9b055820aa47c46198ac94882d7c999ee56da1abe270916ab1de9cf82b32e5dab122ebc9816f68706b652d656432353531392e76315840a77d9ffa67b040659f8d2966f2ed11a3ba0fdcaf3ccdb301718c907b68eb81fc950045c1ca6b8ee88505eac23f75c7e126ac5f1f588db4221cacd255396ae20e",
-    "category_hint": [
-     "INVALID_ARTIFACT"
-    ]
+    "category_hint": []
    },
    "defects": [
     "exterior whitespace"
@@ -560,7 +548,7 @@
     "s4.3"
    ],
    "signature_valid": null,
-   "notes": "Boundary of the 256-byte total: a trimming implementation MUST accept; a non-trimming one rejects (s4.3 MAY trim; MUST-trim is awaiting approval, SPEC-06)."
+   "notes": "Boundary of the 256-byte total: MUST accept (Rev 4 s4.3 MUST trim, SPEC-06b)."
   },
   {
    "id": "text-raw-over-5724",

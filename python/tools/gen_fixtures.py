@@ -34,7 +34,7 @@ from arqs_e2ee.text import encode_artifact  # noqa: E402
 SCHEMA = "arqs-e2ee-v1/fixtures/1"
 NOTICE = ("ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM "
           "FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.")
-SPEC = "PROTOCOL_V1.md Revision 2 (+ approved Rev 3 pre-deferral rule for pd-* envelope cases)"
+SPEC = "PROTOCOL_V1.md Draft Revision 4"
 CONTEXT = "org.arqs.e2ee.test-vectors"
 P, L = crypto.P, crypto.L
 SUITE = pyhpke.CipherSuite.new(pyhpke.KEMId.DHKEM_X25519_HKDF_SHA256, pyhpke.KDFId.HKDF_SHA256,
@@ -364,7 +364,8 @@ class Gen:
     def tcase(self, cid, desc, text, result, defects, **extra) -> None:  # noqa: ANN001
         self.text_cases.append({"id": cid, "description": desc, "operation": "decode-artifact-text", "receiver": "B",
                                 "state": "B-fresh", "input_text": text,
-                                "expected": {"result": result, "category_hint": ["INVALID_ARTIFACT"],
+                                "expected": {"result": result,
+                                             "category_hint": [] if result == "accept" else ["INVALID_ARTIFACT"],
                                              "stage": "text", **extra},
                                 "defects": defects, "spec_refs": ["s4.3"], "signature_valid": None})
 
@@ -380,9 +381,9 @@ class Gen:
         std = base64.b64encode(signed).rstrip(b"=").decode()
         assert std != body, "fixture invitation must exercise the URL-safe alphabet"
         self.tcase("py-text-standard-alphabet", "standard Base64 alphabet", "e2ee1:" + std, "reject", ["alphabet"])
+        # Rev 4 section 4.3 (SPEC-06b): trimming exactly SP/HT/CR/LF is mandatory.
         self.tcase("py-text-exterior-whitespace", "leading/trailing ASCII whitespace", "\n " + good + " \r\n",
-                   "implementation-defined", ["exterior whitespace"], allowed=["accept", "reject"],
-                   if_accept_bytes_hex=hx(signed))
+                   "accept", ["exterior whitespace"], if_accept_bytes_hex=hx(signed))
 
 
 def sequences() -> list[dict]:

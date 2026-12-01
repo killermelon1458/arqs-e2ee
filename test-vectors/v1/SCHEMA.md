@@ -7,7 +7,7 @@
 
 Machine-readable schema: [`fixtures.schema.json`](fixtures.schema.json) (JSON Schema
 2020-12). Generator: `test-vectors/generator/` (see its README). Specification:
-`docs/PROTOCOL_V1.md` Draft Revision 3 (no wire change from Revision 2; `key-validation.json` still cites
+`docs/PROTOCOL_V1.md` Draft Revision 4 (no wire change from Revision 2; `key-validation.json` still cites
 Revision 2 §5.1, which is unchanged); `sN` in `spec_refs` means §N (`s8.2.1` = §8.2.1), `AppA/AppB` the appendices.
 The schema identifier `arqs-e2ee-v1/fixtures/1` and every field name are unchanged.
 
@@ -28,7 +28,7 @@ The schema identifier `arqs-e2ee-v1/fixtures/1` and every field name are unchang
 | `valid.json` | One complete valid set (below). |
 | `negative-artifacts.json` | `cases` for `accept-invitation` (receiver B) and `complete-pairing` (receiver A). |
 | `negative-text.json` | `cases` for `decode-artifact-text`; `base_artifact` names the valid artifact the text cases derive from. |
-| `negative-envelopes.json` | `cases` for `open-envelope` (receiver B unless stated). Includes three positive references and size-boundary cases. Cases `env-predefer-*` (Revision 3) exercise the §8.2.1 pre-deferral validation for an unknown relationship ID while an invitation is pending: key-independent signature encoding (S ≥ L, small-order R, noncanonical R, sign bit with x = 0) → PERMANENT_REJECT; a well-encoded but wrong signature → PAIRING_DEFERRED; relationship ID equal to a tombstone → PERMANENT_REJECT; a revoked peer's sender ID with a fresh relationship ID → PAIRING_DEFERRED; inner payload over / at `receiver_limits.max_payload_bytes` → PERMANENT_REJECT / PAIRING_DEFERRED. |
+| `negative-envelopes.json` | `cases` for `open-envelope` (receiver B unless stated). Includes three positive references and size-boundary cases. Cases `env-predefer-*` (Revision 3) exercise the §8.2.1 pre-deferral validation for an unknown relationship ID while an invitation is pending: key-independent signature encoding (S ≥ L, small-order R, noncanonical R, sign bit with x = 0) → PERMANENT_REJECT; a well-encoded but wrong signature, or a canonical R that is not a curve point (Revision 4, SPEC-18) → PAIRING_DEFERRED; relationship ID equal to a tombstone → PERMANENT_REJECT; a revoked peer's sender ID with a fresh relationship ID → PAIRING_DEFERRED; inner payload over / at `receiver_limits.max_payload_bytes` → PERMANENT_REJECT / PAIRING_DEFERRED. |
 | `sequences.json` | Multi-step stateful cases (replay, conflicts, retries, revocation). |
 | `key-validation.json` | Profile-specific X25519 / Ed25519 acceptance corpus (§5.1) with Wycheproof/speccheck cross-reference. |
 | `cddl-instances/` | Raw CBOR files + `index.json` (entry point, `expect_valid`) used by `spec/cddl/validate.py`. |
@@ -74,7 +74,7 @@ Decrypting `envelope` with the recipient's `x25519_private`, `info` and empty AA
 | `expected.category_hint` | Suggested local category names (IMPLEMENTATION_PLAN). **Informative only**; precise category for multiply-invalid input is implementation-defined. |
 | `expected.stage` | Earliest layer at which the defect is detectable (`text`, `size`, `structure`, `outer`, `hpke`, `inner`, `identity`, `crypto`, `signature`, `context`, `pairing`, `trust`). Informative. |
 | `expected.rejected_by` | When present, only these operations are required to reject (e.g. context/self-pairing checks need local state, so a read-only `inspect` may succeed). Otherwise the input must also fail strict inspection. |
-| `expected.allowed`, `if_accept_bytes_hex` | For `implementation-defined` results: permitted results and, if accepted, the required decoded artifact. |
+| `expected.allowed`, `if_accept_bytes_hex` | For `implementation-defined` results: permitted results. `if_accept_bytes_hex`: for `accept` or an accepted `implementation-defined` result, the required decoded artifact. Revision 4 has no `implementation-defined` text cases (exterior trimming is mandatory). |
 | `defects`, `spec_refs`, `notes` | Labels, sections, rationale. |
 | `signature_valid` | `true`: the signature verifies over the transmitted protected+payload bytes (the defect is elsewhere); `false`: it does not under V1 (it may under a lax verifier, see notes); `null`: no signature present/applicable. |
 | `outer_cbor_canonical` | Whether the outermost CBOR item (artifact or envelope) round-trips under deterministic encoding. Defects inside the embedded payload/protected/plaintext bytes are not reflected here. |

@@ -8,9 +8,11 @@ negative-envelopes,sequences}.json and test-vectors/v1/cddl-instances/*.cbor.
 Deterministic: all keys, IDs and HPKE ephemeral keys are derived from fixed
 public labels (see vecgen/common.py); running twice yields identical bytes.
 
-Expected outcomes are taken from PROTOCOL_V1.md Draft Revision 3 (section refs
-in each case; Revision 3 adds the s8.2.1 pre-deferral validation, the inner
-payload limit and the s4.3 exterior-whitespace bound). Where the specification leaves behaviour open, the case says
+Expected outcomes are taken from PROTOCOL_V1.md Draft Revision 4 (section refs
+in each case; Revision 3 added the s8.2.1 pre-deferral validation, the inner
+payload limit and the s4.3 exterior-whitespace bound; Revision 4 makes exterior
+trimming mandatory and states that R curve-point decodability is not a
+pre-deferral check). Where the specification leaves behaviour open, the case says
 `implementation-defined` and cites the finding in docs/findings/spec.md.
 """
 
@@ -659,23 +661,21 @@ def text_negatives():
     add("text-truncated", "body truncated by 4 characters (decodes, but CBOR incomplete)", good[:-4], rej("structure", R), ["truncated"], ["s4.3", "s4.1"])
     ws_ok = " \t\r\n" + good + "\r\n"
     cases.append(case("text-exterior-whitespace", OP, RX, ST, "leading/trailing ASCII space, tab, CR, LF around a valid artifact",
-                      text=ws_ok, expected={"result": "implementation-defined", "allowed": ["accept", "reject"],
-                                            "if_accept_bytes_hex": hx(art), "category_hint": R},
+                      text=ws_ok, expected={"result": "accept", "if_accept_bytes_hex": hx(art), "category_hint": []},
                       defects=["exterior whitespace"], refs=["s4.3"],
-                      notes="s4.3: the library MAY trim. If accepted, the decoded artifact must equal the valid %s." % name))
+                      notes="Rev 4 s4.3 (SPEC-06b): the library MUST trim exactly ASCII space, tab, CR and LF around the text; "
+                            "the decoded artifact must equal the valid %s." % name))
     add("text-exterior-nbsp", "leading U+00A0 (not in the permitted trim set)", " " + good, rej("text", R), ["exterior whitespace"], ["s4.3"])
     add("text-exterior-vertical-tab", "leading VT (0x0B, not in the permitted trim set)", "\x0b" + good, rej("text", R), ["exterior whitespace"], ["s4.3"])
     add("text-exterior-bom", "leading UTF-8 BOM U+FEFF", "﻿" + good, rej("text", R), ["exterior whitespace"], ["s4.3"])
     add("text-exterior-whitespace-257", "257 leading spaces around a short valid artifact (raw length < 5,724)",
         " " * 257 + good, rej("text", R), ["exterior whitespace"], ["s4.3"],
-        notes="Rev 3 s4.3: more than 256 bytes of trimmed exterior whitespace is rejected even within the 5,724-byte raw bound "
-              "(SPEC-06). A non-trimming implementation rejects any exterior whitespace, so the result is reject either way.")
+        notes="s4.3: more than 256 bytes of trimmed exterior whitespace is rejected even within the 5,724-byte raw bound "
+              "(SPEC-06).")
     add("text-exterior-whitespace-256", "128 leading + 128 trailing ASCII spaces (exactly 256) around a valid artifact",
-        " " * 128 + good + " " * 128, {"result": "implementation-defined", "allowed": ["accept", "reject"],
-                                       "if_accept_bytes_hex": hx(art), "category_hint": R},
+        " " * 128 + good + " " * 128, {"result": "accept", "if_accept_bytes_hex": hx(art), "category_hint": []},
         ["exterior whitespace"], ["s4.3"],
-        notes="Boundary of the 256-byte total: a trimming implementation MUST accept; a non-trimming one rejects (s4.3 MAY trim; "
-              "MUST-trim is awaiting approval, SPEC-06).")
+        notes="Boundary of the 256-byte total: MUST accept (Rev 4 s4.3 MUST trim, SPEC-06b).")
     add("text-raw-over-5724", "valid artifact followed by whitespace so raw length = 5,725 bytes", good + " " * (5725 - len(good)),
         rej("size", R + ["PAYLOAD_TOO_LARGE"]), ["oversize"], ["s4.3"])
     junk4097 = seed("junk 4097", 4097)
@@ -976,7 +976,9 @@ def envelope_negatives():
     def predefer(cid, desc, sig, exp, expect_reason, notes=None, state="B-unpaired-pending"):
         ok, reasons, _ = oe.v1_verify(A.ed_pub, pd_ss, sig)
         assert not ok and expect_reason in reasons, (cid, reasons)
-        key_independent = [r for r in reasons if r.startswith("R_") or r.startswith("S_") or r == "signature_wrong_length"]
+        # R_not_on_curve needs curve decoding, which is not a pre-deferral check (Rev 4 s8.2.1 item 7, SPEC-18)
+        key_independent = [r for r in reasons if (r.startswith("R_") and r != "R_not_on_curve") or r.startswith("S_")
+                           or r == "signature_wrong_length"]
         assert bool(key_independent) == (exp["outcome"] == PR), (cid, reasons)
         inner_case(cid, desc, inner_signed(A, pd_inner, sig_override=sig), exp, [SIG_ENC] if key_independent else ["unverifiable signature"],
                    ["s5.1", "s8.2", "s8.2.1"], True, sigok=False, state=state,
@@ -1008,6 +1010,19 @@ def envelope_negatives():
     predefer("env-predefer-R-sign-bit-x-zero", "unknown relationship, pending invitation: R = y 1 with sign bit set (x = 0)",
              (1 | (1 << 255)).to_bytes(32, "little") + pd_sig[32:], outcome(PR, ["INVALID_SIGNATURE"], "signature"), "R_sign_bit_x_zero",
              notes="Key-independent check (s8.2.1 item 7).")
+    off_curve_R = None
+    for yr in range(2, 1000):
+        e = yr.to_bytes(32, "little")
+        i = oe.decode_info(e)
+        if i["y_canonical"] and not i["on_curve"]:
+            off_curve_R = e
+            break
+    assert off_curve_R is not None
+    predefer("env-predefer-R-not-on-curve", "unknown relationship, pending invitation: R is a canonical y < p (sign bit clear) "
+             "with no curve point (x^2 has no square root)", off_curve_R + pd_sig[32:], outcome("PAIRING_DEFERRED", [], "trust"),
+             "R_not_on_curve",
+             notes="Rev 4 s8.2.1 item 7 (SPEC-18): curve-point decodability of R is not a pre-deferral check; the input is "
+                   "deferred and the s8.1 rerun after pairing rejects it (INVALID_SIGNATURE). y = %d." % int.from_bytes(off_curve_R, "little"))
     wrong = A.sign(P.sig_structure(P.PROTECTED, enc(msg_items(rel=urel, payload=b"other content"))))
     predefer("env-predefer-wrong-signature", "unknown relationship, pending invitation: well-encoded 64-byte signature over different content",
              wrong, outcome("PAIRING_DEFERRED", [], "trust"), "cofactorless_equation_fails",
@@ -1105,7 +1120,7 @@ def main() -> int:
     # sanity of valid objects
     for b in (INV["bytes"], RESP["bytes"], M1["envelope"], M1["signed"]["bytes"], M2["envelope"], M3["envelope"]):
         assert canonical_roundtrip(b)
-    common = {"schema": SCHEMA_ID, "notice": TEST_ONLY_NOTICE, "spec": "PROTOCOL_V1.md Draft Revision 3",
+    common = {"schema": SCHEMA_ID, "notice": TEST_ONLY_NOTICE, "spec": "PROTOCOL_V1.md Draft Revision 4",
               "generator": {"command": ".venv/bin/python -I test-vectors/generator/gen_fixtures.py", "versions": tool_versions()}}
     inv_text = P.artifact_text(INV["bytes"])
     resp_text = P.artifact_text(RESP["bytes"])

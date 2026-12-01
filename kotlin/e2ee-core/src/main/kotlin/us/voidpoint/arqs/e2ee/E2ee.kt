@@ -119,10 +119,22 @@ public class E2ee private constructor(
         else -> null
     }
 
+    /**
+     * Cross-peer key reuse (§6.4, Rev 4 / KR-R8). A key is reused when its bytes equal either
+     * public key of another known peer identity (ACTIVE or REVOKED relationship). A known peer's
+     * signing key was proven by self-signature, so matching it is rejected in any state. A known
+     * peer's encryption key was never proven, so matching it is rejected only while that peer's
+     * relationship is ACTIVE: a revoked squatter cannot block the key's real owner.
+     */
     private fun keyReuse(rels: List<RelationshipRecord>, peer: PublicIdentity): R.Fail? {
+        val x = peer.xRaw()
+        val ed = peer.edRaw()
         for (r in rels) {
             if (r.peerIdentityId.contentEquals(peer.identityId.raw())) continue
-            if (r.peerX25519Public.contentEquals(peer.xRaw()) || r.peerEd25519Public.contentEquals(peer.edRaw())) {
+            val signingKeyMatch = r.peerEd25519Public.contentEquals(x) || r.peerEd25519Public.contentEquals(ed)
+            val encryptionKeyMatch = r.state == RelationshipState.ACTIVE &&
+                (r.peerX25519Public.contentEquals(x) || r.peerX25519Public.contentEquals(ed))
+            if (signingKeyMatch || encryptionKeyMatch) {
                 return R.Fail(ErrorCategory.KEY_REUSE, "peer key already belongs to a different known identity")
             }
         }

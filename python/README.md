@@ -74,18 +74,20 @@ elif r.outcome is Outcome.PAIRING_DEFERRED:
   commit/roll back themselves. There is deliberately no standalone `check_replay`.
 * **Throttling.** The core performs no rate limiting. Bound decrypt/verify work, input bytes and
   concurrency before calling `open` (§10).
-* **Deferral.** `open` returns PAIRING_DEFERRED only after every check of draft Rev 3 §8.2.1 that
+* **Deferral.** `open` returns PAIRING_DEFERRED only after every check of draft Rev 4 §8.2.1 that
   needs no sender key: canonical envelope, version/profile/recipient, strict `enc` + HPKE, canonical
   COSE/inner message, context/recipient/profile, ID lengths and payload limit, key-independent
-  signature encoding (64 bytes, S < L, canonical R, R not small order; R decodability is not checked,
-  SPEC-18), no tombstone with that relationship ID (the sender ID is never used), an eligible
+  signature encoding (64 bytes, S < L, canonical R, R not small order; R curve-point decodability is not a
+  pre-deferral check, Rev 4 / SPEC-18), no tombstone with that relationship ID (the sender ID is never used), an eligible
   pending unexpired invitation, and deferral capacity. Anything else is PERMANENT_REJECT. Carriers record custody with `defer(envelope[, result])` (32 entries /
   8 MiB / 24 h defaults, markers count against quotas), call `reprocess_deferred()` after pairing,
   accept verified items and `release_deferred()`. `defer` re-classifies the envelope bytes itself
   (the `OpenResult` is only a hint) and admits atomically; if the relationship became ACTIVE since
   `open` it stores nothing and returns TRANSIENT (open again). Receive-path checks compare against
   the clock high-water mark but never advance it. A TRANSIENT result in `reprocess_deferred()`
-  leaves the custody entry untouched.
+  leaves the custody entry untouched. Retention follows the Rev 4 §8.2 bookkeeping rules (entries tied
+  to a consumed invitation are kept until reprocessed or their original deadline, including across a
+  detected clock rollback; a still-unverifiable entry with no own pending invitation is rejected).
 * **Input types.** `open`/`defer` accept `bytes`, `bytearray` or `memoryview` (size bound applied
   before copying); any other type raises `TypeError` (a caller bug, never an outcome to ACK).
 * **Outbox / message-ID collisions.** The core keeps no outbox; retain `SealedMessage` for retries

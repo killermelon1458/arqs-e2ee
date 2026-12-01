@@ -355,7 +355,11 @@ public object SchemaVectors {
                     else -> throw CheckFailure("unknown operation $op")
                 }
                 when (val want = exp["result"]?.asString ?: throw CheckFailure("case without expected.result")) {
-                    "reject", "accept" -> ensure(got.result == want) { "result ${got.result} (category ${got.category}), expected $want" }
+                    "reject" -> ensure(got.result == want) { "result ${got.result} (category ${got.category}), expected $want" }
+                    "accept" -> {
+                        ensure(got.result == want) { "result ${got.result} (category ${got.category}), expected $want" }
+                        exp["if_accept_bytes_hex"]?.let { eqHex("accepted bytes", it.asString, got.bytes!!) }
+                    }
                     "implementation-defined" -> {
                         val allowed = exp["allowed"]?.asJsonArray?.map { it.asString } ?: listOf("accept", "reject")
                         ensure(got.result in allowed) { "result ${got.result} not in $allowed" }

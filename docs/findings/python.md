@@ -17,9 +17,9 @@ No critical or high finding. No wire-format deviation was introduced.
 | PY-F03 | medium | impl | pyca/OpenSSL Ed25519 verify does not meet §5.1 (accepts small-order A/R, noncanonical A) | resolved (libsodium + supplementary checks) |
 | PY-F04 | medium | impl | libsodium `crypto_sign_ed25519_pk_to_curve25519` rejects mixed-order keys — unusable as a §5.1 validity check | resolved (not used) |
 | PY-F05 | low | spec | §5.1 "x must exist" for a pairing identity's A cannot be checked without a provider decode | superseded by PY-F24 |
-| PY-F06 | medium | spec | Clock-rollback recovery semantics underspecified | decided, review requested |
+| PY-F06 | medium | spec | Clock-rollback recovery semantics underspecified | resolved ((a),(c) Rev 3 editorial; (b) Rev 4, code changed) |
 | PY-F07 | low | spec | Categories for self-pairing, approval mismatch, clock failure etc. not in the suggested list | decided |
-| PY-F08 | medium | spec | Deferral GC vs CONSUMED invitations; deadline vs invitation expiry | decided, review requested |
+| PY-F08 | medium | spec | Deferral GC vs CONSUMED invitations; deadline vs invitation expiry | resolved (Rev 4 §8.2 rules 1–5; clock-failure handling changed) |
 | PY-F09 | low | spec | Responder/initiator exact retry: re-approval and `--replace` on retry | decided |
 | PY-F10 | low | tool | No working CDDL validator available; pycddl/cddl-rs defects | open (gate) |
 | PY-F11 | low | impl | `initialize` could create an identity over orphaned trust state (found by test) | resolved |
@@ -36,7 +36,7 @@ No critical or high finding. No wire-format deviation was introduced.
 | PY-F22 | low | spec | Monotonic evidence and test clock | decided |
 | PY-F23 | low | corpus | 7 `complete-pairing` cases with `stage: pairing` lack `rejected_by`, although strict inspection cannot detect them | open (corpus fix proposed) |
 | PY-F24 | medium | impl | Identity import did not check Ed25519 A decodability on its own (relied on self-signature); corpus entry `ed25519-pk-not-on-curve` exposed it | resolved |
-| PY-F25 | low | spec | Pre-deferral: canonical R that does not decode (SPEC-18) | decided (follow draft: not checked; deferred, rejected on rerun) |
+| PY-F25 | low | spec | Pre-deferral: canonical R that does not decode (SPEC-18) | resolved (Rev 4: not a pre-deferral check; no code change) |
 | PY-F26 | info | tool | verify-vectors' strict-inspection check must be operation-aware (artifact kind) | resolved |
 | PY-F27 | info | impl | INTEROP_CLI rev 2 conformance changes (cancel non-idempotent, no custody in `open`, exit codes, relocatable stores) | resolved |
 | PY-F28 | low | impl | Rev 3 §8.2.1 pre-deferral implementation; `open` checks capacity, `defer` passes rejections through | resolved |
@@ -96,6 +96,13 @@ them"). Also `report_clock_unreliable()` for application-detected unreliability.
 `test_deferral_clock_rollback_expires`, CLI `test_cli_test_clock_expiry_and_cancel`.
 Proposed resolution: state (a)–(c) explicitly in §6.1.
 
+**Resolution of (b) (Draft Revision 4, user-approved 2026-11-30): Kotlin's rule.** The high-water mark
+may itself be a bogus future time, so it is not evidence of expiry. On clock failure (detected rollback
+or `report_clock_unreliable()`) a PENDING invitation is EXPIRED only if monotonic time in the same boot
+domain proves its lifetime elapsed; otherwise CANCELLED with the clock-failure reason
+(`_retire_pending_for_clock_failure`). Regression tests `test_rollback_records_expired_only_with_monotonic_evidence`
+and `test_report_clock_unreliable_uses_monotonic_evidence` fail on the Revision 3 code.
+
 ### PY-F07 — local error categories (low, spec, decided)
 Added categories beyond the suggested list: INVALID_ENCODING, INVALID_KEY, SENDER_MISMATCH,
 PAIRING_CANCELLED, UNKNOWN_INVITATION, APPROVAL_MISMATCH, CLOCK_UNRELIABLE, LIMIT_EXCEEDED,
@@ -120,6 +127,17 @@ dropped as soon as no associated invitation is pending/consumed ("shortened when
 pending invitation remains"). (3) An entry that is still unverifiable after reprocessing, and has
 no remaining pending associated invitation, is rejected. (4) A hash match with different bytes is
 rejected (collision-safe; cannot store). Proposed resolution: add (1)–(3) to §8.2.
+
+**Resolution (Draft Revision 4, user-approved 2026-11-30).** (1)–(3) codified as §8.2 deferral
+bookkeeping rules 1–5. Codifying them exposed one Python divergence: on a detected clock rollback
+(`_clock_gate`, `report_clock_unreliable`) and when the clock went below an entry's first receipt
+(`_gc_deferred`), Python marked *every* deferred entry terminal, including entries tied to a CONSUMED
+invitation awaiting reprocess, contradicting rule 2. Now only entries that depend on a PENDING invitation
+are expired (`_expire_deferrals_for_clock_failure`), as Kotlin already did. Tests (`test_replay_deferral.py`):
+`test_clock_rollback_keeps_entries_awaiting_reprocess` (fails on the Revision 3 code),
+`test_still_unverifiable_after_reprocess_rejected_despite_unrelated_invitation`,
+`test_entry_kept_while_own_invitation_pending_with_original_deadline`,
+`test_transient_reprocess_preserves_ciphertext_until_deadline`.
 
 ### PY-F09 — exact retries (low, spec, decided)
 Responder table: "Exact invitation retried with user action and relationship ACTIVE → return exact
@@ -237,7 +255,8 @@ the libsodium build lacks `crypto_core_ed25519`. Verified: all 51 ed25519_public
 
 ### PY-F25 — canonical but undecodable R before deferral (low, spec, decided)
 §8.2.1 item 7 lists byte/integer checks for R (y < p, sign bit with x = 0, small order). Whether a
-canonical R with no valid x must also be rejected before deferral is SPEC-18 (awaiting approval).
+canonical R with no valid x must also be rejected before deferral was SPEC-18, resolved in Draft
+Revision 4: it is not a pre-deferral check (corpus `env-predefer-R-not-on-curve`).
 Python briefly rejected it (decoding needs no sender key), then followed the lead's instruction and
 the draft: `crypto.ed25519_signature_encoding_ok` checks length, S < L, canonical y, x=0 sign bit and
 the small-order encodings only; such input is PAIRING_DEFERRED and rejected (INVALID_SIGNATURE) by

@@ -5,7 +5,8 @@ import threading
 
 import pytest
 
-from arqs_e2ee import Category, E2EE, Limits, Outcome, crypto, wire
+from arqs_e2ee import Category, E2EE, Limits, OpenResult, Outcome, crypto, wire
+from arqs_e2ee.text import decode_artifact
 from conftest import CTX, T0, open_sqlite, pair
 import _workers
 
@@ -236,3 +237,82 @@ def test_deferral_clock_rollback_expires(mk, clock):
     r = b.open(env)
     assert r.outcome is Outcome.PERMANENT_REJECT  # pending invitations invalidated by rollback
     assert b.reprocess_deferred() == []
+
+
+# --- Rev 4 section 8.2 (PY-F08, user-approved 2026-11-30) ---------------------------------------
+
+def _unrelated_sender(mk, b, inv):
+    """An attacker who saw b's public invitation answers it but b never completes with it."""
+    e = mk()
+    e.accept_invitation(inv, b.identity_id)
+    return e.seal(e.list_peers()[0].relationship_id, b"spoof").envelope
+
+
+def test_still_unverifiable_after_reprocess_rejected_despite_unrelated_invitation(mk):
+    b, c = mk(), mk()
+    inv = b.create_invitation()
+    resp = c.accept_invitation(inv, b.identity_id)
+    spoof = _unrelated_sender(mk, b, inv)
+    assert b.defer(spoof, b.open(spoof)).newly_stored
+    unrelated = b.create_invitation()  # created after first receipt: not associated
+    b.complete_pairing(resp, c.identity_id)
+    assert len(b.deferred_entries()) == 1  # CONSUMED invitation: kept until reprocessed (case 1)
+    items = b.reprocess_deferred()
+    assert [(i.result.outcome, i.result.category) for i in items] == [(Outcome.PERMANENT_REJECT, Category.UNKNOWN_PEER)]
+    assert b.deferred_entries() == []
+    # Its own invitation set ended, so a re-send is a new bounded opportunity under the later invitation.
+    assert b.defer(spoof, b.open(spoof)).newly_stored
+    del unrelated
+
+
+def test_entry_kept_while_own_invitation_pending_with_original_deadline(mk, clock):
+    b, c = mk(), mk()
+    inv = b.create_invitation()
+    other = b.create_invitation()  # pending at first receipt: associated
+    resp = c.accept_invitation(inv, b.identity_id)
+    spoof = _unrelated_sender(mk, b, other)
+    assert b.defer(spoof, b.open(spoof)).newly_stored
+    (digest, _t, first), = b.deferred_entries()
+    deadline = b._store._connection().execute("SELECT deadline_ms FROM deferred").fetchone()[0]
+    clock.advance(1000)
+    assert not b.defer(spoof, b.open(spoof)).newly_stored  # retry: deduplicated
+    b.complete_pairing(resp, c.identity_id)
+    items = b.reprocess_deferred()
+    assert [i.result.outcome for i in items] == [Outcome.PAIRING_DEFERRED]
+    assert b.deferred_entries() == [(digest, 0, first)]  # first receipt unchanged
+    assert b._store._connection().execute("SELECT deadline_ms FROM deferred").fetchone()[0] == deadline
+    b.cancel_invitation(wire.parse_pairing_artifact(decode_artifact(other)).invitation_id)
+    # No associated invitation is PENDING; the CONSUMED one keeps the entry only until a complete
+    # revalidation, which now rejects it promptly.
+    assert [i.result.outcome for i in b.reprocess_deferred()] == [Outcome.PERMANENT_REJECT]
+    assert b.deferred_entries() == []
+
+
+def test_transient_reprocess_preserves_ciphertext_until_deadline(mk, clock, monkeypatch):
+    b, c, resp, rel = deferral_setup(mk, Limits(deferral_residence_ms=5000))
+    env = c.seal(rel, b"early").envelope
+    assert b.defer(env, b.open(env)).newly_stored
+    b.complete_pairing(resp, c.identity_id)
+    real_open = b.open
+    monkeypatch.setattr(b, "open", lambda e: OpenResult(None, Outcome.TRANSIENT, None))
+    assert [i.result.outcome for i in b.reprocess_deferred()] == [Outcome.TRANSIENT]
+    assert len(b.deferred_entries()) == 1  # custody copy kept
+    monkeypatch.setattr(b, "open", real_open)
+    items = b.reprocess_deferred()
+    assert items[0].result.verified.payload == b"early"
+    clock.advance(5000)
+    assert b.reprocess_deferred() == []  # an unreleased entry still ends at its original deadline
+
+
+def test_clock_rollback_keeps_entries_awaiting_reprocess(mk, clock):
+    """Rev 4 section 8.2 rule 2: clock uncertainty does not discard ciphertext tied to a CONSUMED
+    invitation before its complete reprocess (Rev 3 Python marked it terminal)."""
+    b, c, resp, rel = deferral_setup(mk)
+    env = c.seal(rel, b"early").envelope
+    clock.advance(10_000)
+    assert b.defer(env, b.open(env)).newly_stored
+    b.complete_pairing(resp, c.identity_id)
+    clock.set(T0)  # rollback below the high-water mark
+    b.report_clock_unreliable()
+    items = b.reprocess_deferred()
+    assert items[0].result.verified.payload == b"early"

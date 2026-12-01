@@ -24,7 +24,7 @@ Spec revision affected: V1 draft revision 2 unless stated.
 | K-15 | low | corpus | `hpke_sk_e` representation (raw vs clamped DeriveKeyPair output) not stated in SCHEMA.md | open (doc fix proposed) |
 | K-16 | medium | impl | Conscrypt for OpenJDK has no XDH: Tink's Conscrypt X25519 path cannot run on the JVM | accepted (JVM evidence recorded; on-device check required) |
 | K-17 | low | impl | Public API/behaviour changes this phase (enc category, clock acknowledgment result, deferral capacity in `open`) | documented |
-| K-18 | low | spec | Pre-deferral R decodability (SPEC-18) | follows draft (not checked before deferral) |
+| K-18 | low | spec | Pre-deferral R decodability (SPEC-18) | resolved (Rev 4: not a pre-deferral check; no code change) |
 | K-19 | medium | impl | KR-R1/R2: store isolation contract allowed "unique replay key only"; revocation recheck, single-use invitation and one-ACTIVE-per-peer broke under it | resolved (contract + conflict points + SI test store) |
 | K-20 | medium | impl | KR-R7: TRANSIENT reprocess outcome deleted the only deferred custody copy | resolved |
 | K-21 | low | impl | KR-R5 + clock-sampling item: unauthenticated receive path advanced the clock mark | resolved (compare only; sampling inside tx verified) |
@@ -32,7 +32,7 @@ Spec revision affected: V1 draft revision 2 unless stated.
 | K-23 | low | impl | KR-R6: Java could mutate VerifiedMessage IDs via public-in-bytecode `internal` members | resolved (canonical tuple + `@JvmSynthetic` audit) |
 | K-24 | low | impl | KR-R4: missing clock record treated as fresh store | resolved (IDENTITY_UNAVAILABLE) |
 | K-25 | info | impl | Review info items: key zeroization in `load`, handler transaction view, Java tests in build | resolved / documented |
-| K-26 | medium | spec | KR-R8: X25519 key squatting (possession never proven) + tombstone key-reuse rule blocks future pairing | open (user decision; current behaviour kept and tested) |
+| K-26 | medium | spec | KR-R8: X25519 key squatting (possession never proven) + tombstone key-reuse rule blocks future pairing | resolved (Rev 4 §6.4, user-approved; code and tests changed) |
 | K-27 | low | impl | Interface/API changes of the review-fix phase | documented |
 
 ## Entries
@@ -193,8 +193,8 @@ No change to the `SecurityStore`/`StoreTransaction`/`KeyProtector` interfaces or
 Draft Rev 3 §8.2.1 item 7 lists byte/integer checks of R only. Kotlin follows the draft: a canonical,
 non-small-order R that does not decode is PAIRING_DEFERRED and is rejected (INVALID_SIGNATURE) by the
 full rerun after pairing (`PreDeferralTest.undecodableCanonicalRAndWrongSignatureAreDeferredThenRejectedByFullRerun`).
-If SPEC-18 is approved the other way, `Ed25519Policy.isAcceptableSignatureEncoding` needs only a
-`decodesByProvider(R)` call (provider decoder, no curve math).
+Resolved in Draft Revision 4 (user-approved): R decodability is not a pre-deferral check, so the
+current behaviour is normative; corpus case `env-predefer-R-not-on-curve` (PAIRING_DEFERRED) passes.
 
 ## Review-fix phase (AI-assisted adversarial review of ws/kotlin e931001, branch review/kotlin 76fbe77)
 
@@ -297,13 +297,21 @@ IDENTITY_UNAVAILABLE (`open` → IDENTITY_UNAVAILABLE outcome), never a fresh hi
 * Java consumer tests exist and run in `./gradlew build`: `examples/java` (compile + `JavaConsumerTest`
   + `runJavaConsumer` in `check`) and `e2ee-core/src/test/java/.../review/JavaInteropReviewTest`.
 
-### K-26 — X25519 key squatting blocks future pairing (KR-R8; medium, spec — USER DECISION)
+### K-26 — X25519 key squatting blocks future pairing (KR-R8; medium, spec — resolved Rev 4)
 X25519 possession is never proven at pairing (§6.5), while §6.4 rejects reuse of either key across
 distinct known peer identities including tombstones. An attacker E paired once with A can embed B's
 public X25519 key in E's self-signed identity; A then cannot pair with B in either direction until A
 or B resets. Not changed here (normative). Current behaviour is pinned by
 `ReviewFindingsTest.r8_currentBehaviour_x25519KeySquattingBlocksFuturePairing_pendingUserDecision`;
 update it with any spec change.
+
+**Resolution (Draft Revision 4, user-approved 2026-11-30).** §6.4 now rejects (a) either local key,
+(b) a known peer's Ed25519 signing key in any relationship state, and (c) a known peer's X25519 key only
+while that peer has an ACTIVE relationship; "reuse" is byte equality with either key of the other
+identity. `E2ee.keyReuse` implements this and now also compares across key types (previously X with X and
+Ed with Ed only; Python already compared across types). The pinned "current behaviour" test was replaced
+by `r8_encryptionKeySquatterBlocksOnlyWhileActive`, `r8_crossTypeSquatOfSigningKeyBlocksOnlyWhileActive`
+and `r8_historicalSigningKeyReuseStillRejected`.
 
 ### K-27 — interface/API changes of the review-fix phase (low, impl)
 Backward compatible for existing `SecurityStore`/`StoreTransaction` implementations (no abstract

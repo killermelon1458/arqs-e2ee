@@ -1,7 +1,7 @@
 {
   "schema": "arqs-e2ee-v1/fixtures/1",
   "notice": "ALL PRIVATE KEYS, SEEDS AND EPHEMERAL SECRETS IN THIS FILE ARE PUBLIC, TEST-ONLY VALUES DERIVED FROM FIXED LABELS. NEVER USE THEM OUTSIDE TESTS.",
-  "spec": "PROTOCOL_V1.md Draft Revision 3",
+  "spec": "PROTOCOL_V1.md Draft Revision 4",
   "generator": {
     "command": "cd kotlin && ./gradlew :e2ee-testing:generateFixtures",
     "versions": {

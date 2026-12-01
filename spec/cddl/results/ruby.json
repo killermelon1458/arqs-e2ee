@@ -752,6 +752,18 @@
    "tool_valid": true
   },
   {
+   "file": "env-predefer-R-not-on-curve--plaintext.cbor",
+   "entry": "signed-message",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
+   "file": "env-predefer-R-not-on-curve.cbor",
+   "entry": "envelope",
+   "expect_valid": true,
+   "tool_valid": true
+  },
+  {
    "file": "env-predefer-R-sign-bit-x-zero--plaintext.cbor",
    "entry": "signed-message",
    "expect_valid": true,

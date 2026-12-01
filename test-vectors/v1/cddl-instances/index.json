@@ -750,6 +750,18 @@
   "case": "env-payload-over-limit"
  },
  {
+  "file": "env-predefer-R-not-on-curve--plaintext.cbor",
+  "entry": "signed-message",
+  "expect_valid": true,
+  "case": "env-predefer-R-not-on-curve--plaintext"
+ },
+ {
+  "file": "env-predefer-R-not-on-curve.cbor",
+  "entry": "envelope",
+  "expect_valid": true,
+  "case": "env-predefer-R-not-on-curve"
+ },
+ {
   "file": "env-predefer-R-sign-bit-x-zero--plaintext.cbor",
   "entry": "signed-message",
   "expect_valid": true,

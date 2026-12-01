@@ -1,8 +1,22 @@
-# Pending specification decisions — plain-language handoff
+# Specification decisions — plain-language handoff (resolved)
 
-Status 2026-11-30, Draft Revision 3. None of these is applied to the normative text. Each entry explains the
-issue for a reader who knows the E2EE architecture but not the cryptographic mathematics. Detailed evidence:
-`docs/FINDINGS.md` and the per-workstream findings files.
+**Status 2026-11-30: all seven decisions below were reviewed by the user and applied in Draft Revision 4**
+(PROTOCOL_V1.md Revision 4 changelog; implementation and test evidence in FINDINGS.md). The explanations
+below are kept as the rationale record; they describe Revision 3 behaviour. One remaining open question,
+K-07, was not part of this handoff (FINDINGS.md "Awaiting approval").
+
+| Finding | Authorized resolution | Differs from the recommendation below? |
+|---|---|---|
+| KR-R8 | Keep rejecting local-key reuse and historical signing-key reuse across distinct identities; reject encryption-key reuse across distinct **active** peers; allow explicit pairing when the encryption key was previously associated only with revoked relationships | Yes: an encryption key held by an ACTIVE peer still blocks (the recommendation allowed it with a warning) |
+| SPEC-18 | Curve-point decodability of R is not a pre-deferral check; fixture added; no custom curve mathematics | No |
+| SPEC-06 part b | MUST trim exactly surrounding ASCII SP, HT, CR, LF within existing limits | No |
+| PY-F06 part b | Kotlin's rule: cancellation unless reliable evidence independently establishes expiry | No |
+| PY-F08 (1)–(3) | All three, plus: never extend the deadline through retries or unrelated invitations; check new relationships before deleting ciphertext of consumed invitations; keep ciphertext on transient failure; remove permanently invalid messages promptly after complete revalidation | No |
+
+**Correction (PY-F08 case 3).** The "Current behaviour" text below says Kotlin kept a still-unverifiable
+message until its 24-hour deadline. That was wrong (taken from a Kotlin code comment): Kotlin already
+rejected it during reprocessing. Codifying the rules instead found that Python discarded held messages tied
+to a just-completed pairing when it detected a clock rollback; Python was changed. See FINDINGS.md.
 
 ## KR-R8 — Someone you once paired with can block a future pairing (medium)
 

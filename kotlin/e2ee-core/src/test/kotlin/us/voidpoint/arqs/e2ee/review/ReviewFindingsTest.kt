@@ -40,8 +40,8 @@ import java.util.concurrent.atomic.AtomicInteger
 /**
  * Regression tests for the independent AI-assisted adversarial review (not a professional audit),
  * findings KR-R1..R8 (docs/findings/kotlin.md K-19..K-26). The review's original tests PASSED while
- * each weakness was present; these are inverted and assert the fixed behaviour. KR-R8 is a
- * normative question left to the user: its test documents the CURRENT behaviour only.
+ * each weakness was present; these are inverted and assert the fixed behaviour. KR-R8 was resolved
+ * normatively in Rev 4 §6.4 (user-approved 2026-11-30); its tests assert the Rev 4 rule.
  */
 class ReviewFindingsTest {
 
@@ -332,34 +332,68 @@ class ReviewFindingsTest {
 
     // ------------------------------------------------------------------------------- KR-R8
 
-    /**
-     * KR-R8 — CURRENT BEHAVIOUR, NORMATIVE QUESTION PENDING USER DECISION (documents what the code
-     * does today; it is not an assertion of desired behaviour). X25519 possession is never proven at
-     * pairing (§6.5), but §6.4 rejects reuse of either key across distinct known peer identities
-     * INCLUDING tombstones. An attacker E that the victim A pairs with once can embed B's public
-     * X25519 key in E's own self-signed identity; A then cannot pair with B (either direction) until
-     * A or B resets its identity. If the specification changes, change this test with it.
-     */
-    @Test
-    fun r8_currentBehaviour_x25519KeySquattingBlocksFuturePairing_pendingUserDecision() {
-        val a = Party(); val b = Party(); val e = Party()
-        val bX = b.e.publicIdentity.x25519PublicKey()
-        val eEd = e.e.publicIdentity.ed25519PublicKey()
+    /** A completes pairing with a responder identity built from [x] (any bytes) and [signer]'s key. */
+    private fun squat(a: Party, x: ByteArray, signer: Party): RelationshipId {
         val inv = a.e.createInvitation()
-        val ii = e.e.inspect(inv.text()) as InspectedInvitation
+        val ii = signer.e.inspect(inv.text()) as InspectedInvitation
         val payload = Wire.encodeResponsePayload(ii.invitationId.toByteArray(), ii.invitationHash.toByteArray(),
-            us.voidpoint.arqs.e2ee.CTX, bX, eEd)
-        val resp = e.signInner(payload)
-        val ir = a.e.inspectBytes(resp) as InspectedResponse
-        val squat = a.e.completePairing(ir, PairingApproval.of(ir.peerIdentityId))
-        assertTrue(a.e.revokeRelationship(squat.relationshipId))
-        val binv = a.e.inspect(b.e.createInvitation().text()) as InspectedInvitation
-        expectError(ErrorCategory.KEY_REUSE) { a.e.acceptInvitation(binv, PairingApproval.of(binv.peerIdentityId)) }
+            us.voidpoint.arqs.e2ee.CTX, x, signer.e.publicIdentity.ed25519PublicKey())
+        val ir = a.e.inspectBytes(signer.signInner(payload)) as InspectedResponse
+        return a.e.completePairing(ir, PairingApproval.of(ir.peerIdentityId)).relationshipId
+    }
+
+    private fun bPairsWithA(a: Party, b: Party): () -> Unit {
         val inv2 = a.e.createInvitation()
         val i2 = b.e.inspect(inv2.text()) as InspectedInvitation
         val acc = b.e.acceptInvitation(i2, PairingApproval.of(i2.peerIdentityId))
         val r2 = a.e.inspect(acc.responseText()) as InspectedResponse
-        expectError(ErrorCategory.KEY_REUSE) { a.e.completePairing(r2, PairingApproval.of(r2.peerIdentityId)) }
-        assertArrayEquals(bX, a.e.relationships().single().peerIdentity.x25519PublicKey())
+        return { a.e.completePairing(r2, PairingApproval.of(r2.peerIdentityId)) }
+    }
+
+    /**
+     * KR-R8 (Rev 4 §6.4). X25519 possession is never proven at pairing (§6.5). An attacker E that A
+     * pairs with can embed B's public X25519 key in E's own self-signed identity. While E is ACTIVE,
+     * B is rejected; once E is revoked, B may pair explicitly (Rev 3 blocked B permanently).
+     */
+    @Test
+    fun r8_encryptionKeySquatterBlocksOnlyWhileActive() {
+        val a = Party(); val b = Party(); val e = Party()
+        val bX = b.e.publicIdentity.x25519PublicKey()
+        val squatRel = squat(a, bX, e)
+        val binv = a.e.inspect(b.e.createInvitation().text()) as InspectedInvitation
+        expectError(ErrorCategory.KEY_REUSE) { a.e.acceptInvitation(binv, PairingApproval.of(binv.peerIdentityId)) }
+        val completeB = bPairsWithA(a, b)
+        expectError(ErrorCategory.KEY_REUSE) { completeB() }
+        assertTrue(a.e.revokeRelationship(squatRel))
+        completeB()
+        val active = a.e.relationships().filter { it.state == RelationshipState.ACTIVE }
+        assertEquals(b.id, active.single().peerIdentity.identityId)
+        // B's key is now held by an ACTIVE peer again: a new squatter is rejected.
+        expectError(ErrorCategory.KEY_REUSE) { squat(a, bX, Party()) }
+    }
+
+    /** Cross-type: E's unproven encryption key equals B's signing key; revoked E does not block B. */
+    @Test
+    fun r8_crossTypeSquatOfSigningKeyBlocksOnlyWhileActive() {
+        val a = Party(); val e = Party()
+        var b = Party()
+        while (!us.voidpoint.arqs.e2ee.internal.X25519Policy.isAcceptable(b.e.publicIdentity.ed25519PublicKey())) b = Party()
+        val squatRel = squat(a, b.e.publicIdentity.ed25519PublicKey(), e)
+        val completeB = bPairsWithA(a, b)
+        expectError(ErrorCategory.KEY_REUSE) { completeB() }
+        assertTrue(a.e.revokeRelationship(squatRel))
+        completeB()
+    }
+
+    /** The proven signing key of a revoked peer stays reserved, as a signing or encryption key. */
+    @Test
+    fun r8_historicalSigningKeyReuseStillRejected() {
+        val a = Party()
+        var b = Party()
+        while (!us.voidpoint.arqs.e2ee.internal.X25519Policy.isAcceptable(b.e.publicIdentity.ed25519PublicKey())) b = Party()
+        val rel = pair(a, b).relationshipId
+        assertTrue(a.e.revokeRelationship(rel))
+        expectError(ErrorCategory.KEY_REUSE) { squat(a, Party().e.publicIdentity.x25519PublicKey(), b) }
+        expectError(ErrorCategory.KEY_REUSE) { squat(a, b.e.publicIdentity.ed25519PublicKey(), Party()) }
     }
 }

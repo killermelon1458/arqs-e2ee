@@ -87,17 +87,20 @@ All calls block on cryptography and storage I/O — never call them on a UI thre
 * **Untrusted input budget (§10)**: rate/concurrency/byte limits before calling `open`; recipient
   keys are public, so valid HPKE ciphertext can be produced by anyone.
 * **Deferral custody (§8.2, §8.2.1)**: `open` reports PAIRING_DEFERRED only after every
-  key-independent check of draft Rev 3 §8.2.1 passed (bounds, canonical envelope, header and
+  key-independent check of draft Rev 4 §8.2.1 passed (bounds, canonical envelope, header and
   recipient, strict `enc` + HPKE, canonical COSE_Sign1 and inner message, context/recipient/profile,
-  ID lengths and payload limit, signature encoding: 64 bytes, S < L, R canonical and not small-order;
+  ID lengths and payload limit, signature encoding: 64 bytes, S < L, R canonical and not small-order
+  (R curve-point decodability is not a pre-deferral check);
   no REVOKED relationship with the inner relationship ID — the unauthenticated sender ID is never a
   reject key; an eligible PENDING unexpired invitation; deferral capacity, i.e. `offer` would admit
   it). Any failure is PERMANENT_REJECT. Deferred input is still unauthenticated. If you take custody,
   use `deferredEnvelopes().offer(envelope, result)` with the exact result `open` returned for those
   bytes (anything else is NOT_DEFERRABLE) before releasing the transport copy and call `reprocess()` after
   `completePairing`; reprocessing runs the complete `open` + `acceptVerified` sequence again (nothing
-  from the earlier checks is reused). Entries whose reprocess outcome is TRANSIENT or still deferred
-  stay in custody until a later `reprocess()` reaches a terminal outcome or their deadline passes.
+  from the earlier checks is reused). Retention follows the Rev 4 §8.2 bookkeeping rules: entries tied
+  to a consumed invitation stay until reprocessed or their original deadline (never extended);
+  TRANSIENT entries stay for a later `reprocess()`; an entry still unverifiable after reprocessing is
+  rejected unless one of its own invitations is still pending.
   Emit no receipts for deferred input.
 * **Clock acknowledgment (§6.1)**: after a detected rollback, invitation operations fail with
   CLOCK_UNRELIABLE until `acknowledgeClockCorrection()` (returns the number of invitations it retired).

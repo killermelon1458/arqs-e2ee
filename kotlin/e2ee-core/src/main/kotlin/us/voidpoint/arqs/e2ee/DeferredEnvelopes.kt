@@ -24,8 +24,10 @@ import us.voidpoint.arqs.e2ee.store.StoreTransaction
  *    associated invitation ends, after which it is removed;
  *  - after pairing completion, [reprocess] re-opens entries from the start; an entry is removed only
  *    once it reprocessed to a terminal outcome (ACCEPTED/DUPLICATE: deleted; PERMANENT_REJECT:
- *    terminal marker) or its deadline passed. TRANSIENT, IDENTITY_UNAVAILABLE and still-deferred
- *    entries stay in custody for a later [reprocess] (review KR-R7);
+ *    terminal marker) or its deadline passed. TRANSIENT and IDENTITY_UNAVAILABLE entries stay in
+ *    custody for a later [reprocess] (review KR-R7). An entry still unverifiable after a complete
+ *    revalidation stays only while one of its own associated invitations is PENDING; otherwise it
+ *    is permanently rejected at once (Rev 4 §8.2, PY-F08 case 3);
  *  - [offer] only admits envelopes whose PAIRING_DEFERRED result was issued by this engine's
  *    `open()` for exactly those bytes (review KR-R3).
  *
@@ -141,9 +143,10 @@ public class DeferredEnvelopes private constructor(
      * Re-opens every stored entry from the beginning (call after pairing completion or another
      * eligible retry event). VERIFIED entries go through [E2ee.acceptVerified] with [handler];
      * ACCEPTED/DUPLICATE and permanent rejections release the entry (rejections leave a terminal
-     * marker). Still-deferred, TRANSIENT and IDENTITY_UNAVAILABLE entries remain in custody until a
-     * later reprocess reaches a terminal outcome or their deadline passes; the final sweep never
-     * removes them otherwise (KR-R7).
+     * marker). TRANSIENT and IDENTITY_UNAVAILABLE entries remain in custody until a later reprocess
+     * reaches a terminal outcome or their deadline passes; the final sweep never removes them
+     * otherwise (KR-R7). A still-deferred entry is kept only while one of its own associated
+     * invitations is PENDING, and is otherwise reported and recorded as PERMANENT_REJECT.
      */
     @Throws(E2eeException::class)
     public fun reprocess(handler: AcceptanceHandler): List<Reprocessed> {
@@ -153,12 +156,25 @@ public class DeferredEnvelopes private constructor(
         for (r in list) {
             val bytes = r.ciphertext ?: continue
             val opened = engine.open(bytes)
-            val (outcome, category) = when (opened.status) {
+            var (outcome, category) = when (opened.status) {
                 OpenResult.Status.VERIFIED -> {
                     val a = engine.acceptVerified(opened.verifiedMessage!!, handler)
                     a.outcome to a.category
                 }
                 else -> opened.outcome!! to opened.category
+            }
+            if (outcome == ReceiveOutcome.PAIRING_DEFERRED) {
+                // Still unverifiable after a complete, non-transient revalidation. It stays in custody
+                // only while one of ITS OWN invitations is still pending; an unrelated pending
+                // invitation never extends it (Rev 4 §8.2, PY-F08 case 3).
+                val ownPending = tx { t ->
+                    val p = engine.pendingInvitationIds(t)
+                    p != null && r.eligibleInvitationIds.any { e -> p.any { it.contentEquals(e) } }
+                }
+                if (!ownPending) {
+                    outcome = ReceiveOutcome.PERMANENT_REJECT
+                    category = ErrorCategory.UNKNOWN_PEER
+                }
             }
             when (outcome) {
                 ReceiveOutcome.ACCEPTED, ReceiveOutcome.DUPLICATE -> tx { t ->
