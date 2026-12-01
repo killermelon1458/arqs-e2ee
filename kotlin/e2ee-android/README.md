@@ -41,7 +41,7 @@ dependencyResolutionManagement { repositories {
 } }
 // app/build.gradle.kts
 dependencies {
-    implementation("us.voidpoint.arqs:arqs-e2ee-android:0.1.0-dev")
+    implementation("us.voidpoint.arqs:arqs-e2ee-android:0.2.0-dev.1")
     // Required guard if anything else (including a direct declaration) pulls arqs-e2ee-core:
     modules { module("com.google.crypto.tink:tink") {
         replacedBy("com.google.crypto.tink:tink-android", "ARQS E2EE on Android uses tink-android") } }

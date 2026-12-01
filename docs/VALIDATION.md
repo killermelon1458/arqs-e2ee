@@ -1,6 +1,6 @@
 # Validation record — Draft Revision 4 development preview
 
-**Status: experimental development preview (`0.1.0-dev`). Not frozen, not audited.** Reviews below are
+**Status: experimental development checkpoint (`0.2.0-dev.1`, see `docs/CHECKPOINT_0.2.0-dev.1.md`). Not frozen, not audited.** Reviews below are
 independent AI-assisted reviews in fresh contexts; they are not a professional security audit or a formal proof.
 
 Recorded 2026-11-30 on `main` for Draft Revision 4 including K-07 and the fixes from the independent Rev 4
@@ -71,6 +71,6 @@ ARQS server, and the Pumping Tracker application itself.
 6. Test on physical devices (Keystore hardware level, StrongBox) and intermediate API levels.
 7. ARQS carrier: uniform `received` ACK, durable quarantine/deferral custody, packet-size budget (256 KiB default
    server limit vs 1 MiB payload default), sender outbox and authenticated receipts.
-8. Consume published, versioned artifacts (not `0.1.0-dev` local builds).
+8. Consume published, versioned artifacts (not local development checkpoints such as `0.2.0-dev.1`).
 9. Resolve the remaining open specification decision (KR4-02/PR4-07, deadline clock for deferral entries awaiting reprocess) listed in `docs/FINDINGS.md`; K-07 is resolved.
 10. Rerun device tests (API 26 and 36.1) on the Revision 4 code and corpus.

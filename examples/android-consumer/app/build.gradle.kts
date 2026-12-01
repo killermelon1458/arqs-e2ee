@@ -12,7 +12,7 @@ android {
         minSdk = 26
         targetSdk = 36
         versionCode = 1
-        versionName = "0.1.0-dev"
+        versionName = "0.2.0-dev.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     compileOptions {
@@ -24,11 +24,11 @@ android {
 
 dependencies {
     // ---- What a consumer such as Pumping Tracker declares ------------------------------------
-    implementation("us.voidpoint.arqs:arqs-e2ee-android:0.1.0-dev")
+    implementation("us.voidpoint.arqs:arqs-e2ee-android:0.2.0-dev.1")
     // Guard: on Android, Tink must be tink-android. The adapter already excludes the JVM `tink`
     // artifact, but any other path to arqs-e2ee-core (declared directly, as here, or transitively)
     // would bring it back and fail with duplicate classes. This rule replaces it everywhere.
-    implementation("us.voidpoint.arqs:arqs-e2ee-core:0.1.0-dev")
+    implementation("us.voidpoint.arqs:arqs-e2ee-core:0.2.0-dev.1")
     modules {
         module("com.google.crypto.tink:tink") {
             replacedBy("com.google.crypto.tink:tink-android", "ARQS E2EE on Android uses tink-android (same classes)")

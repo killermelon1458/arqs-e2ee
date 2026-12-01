@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "arqs-e2ee"
-version = "0.1.0.dev0"
+version = "0.2.0.dev1"
 description = "ARQS E2EE Convention V1 (hpke-ed25519.v1) - independent Python implementation (experimental, unaudited)"
 readme = "README.md"
 requires-python = ">=3.10"
