@@ -8,7 +8,7 @@ version = "0.2.0.dev2"
 description = "ARQS E2EE Convention V1 (hpke-ed25519.v1) - independent Python implementation (experimental, unaudited)"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "UNLICENSED - project license to be decided by the lead" }
+license = { text = "Apache-2.0" }
 dependencies = [
   "cryptography==50.0.2",
   "PyNaCl==1.6.2",

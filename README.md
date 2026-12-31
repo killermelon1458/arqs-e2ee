@@ -61,5 +61,10 @@ Development checkpoints are local, versioned snapshots (`checkpoint/*` tags), cu
 
 ## Security and license
 
-Report vulnerabilities as described in [SECURITY.md](SECURITY.md). No open-source license has been
-granted yet: all rights are reserved by the author until a license file is added.
+Report vulnerabilities as described in [SECURITY.md](SECURITY.md).
+
+ARQS E2EE is licensed under the [Apache License, Version 2.0](LICENSE) (SPDX: `Apache-2.0`). This covers
+the specification, both implementations, the interoperability tooling, the project's own test vectors, the
+examples and the documentation. The third-party test files in `test-vectors/external/` keep their own
+licenses, listed in [PROVENANCE.md](test-vectors/external/PROVENANCE.md). The bundled Gradle wrapper
+(`kotlin/gradlew*`, `kotlin/gradle/wrapper/`) is third-party Gradle code, also under Apache-2.0.

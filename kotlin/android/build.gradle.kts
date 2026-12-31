@@ -37,7 +37,10 @@ project(":e2ee-core") {
             publications.create<MavenPublication>("core") {
                 artifactId = "arqs-e2ee-core"
                 from(components["java"])
-                pom { name.set("ARQS E2EE core (experimental development preview)") }
+                pom {
+                    name.set("ARQS E2EE core (experimental development preview)")
+                    licenses { license { name.set("Apache-2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0.txt") } }
+                }
             }
             repositories { maven { name = "arqsLocal"; url = uri(localMavenRepo) } }
         }

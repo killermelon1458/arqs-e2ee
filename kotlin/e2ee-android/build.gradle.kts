@@ -77,7 +77,10 @@ publishing {
         create<MavenPublication>("release") {
             artifactId = "arqs-e2ee-android"
             afterEvaluate { from(components["release"]) }
-            pom { name.set("ARQS E2EE Android adapter (experimental development preview)") }
+            pom {
+                name.set("ARQS E2EE Android adapter (experimental development preview)")
+                licenses { license { name.set("Apache-2.0"); url.set("https://www.apache.org/licenses/LICENSE-2.0.txt") } }
+            }
         }
     }
     repositories { maven { name = "arqsLocal"; url = uri(localMavenRepo) } }
